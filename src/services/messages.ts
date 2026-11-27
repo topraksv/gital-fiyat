@@ -1,0 +1,82 @@
+import type { ListingInput, ScoreOptions } from '../domain/index.ts';
+import type { Settings } from '../data/settings.ts';
+import type { SavedOffer, SavedRequest } from '../data/store.ts';
+
+export const PRODUCT_NAME = 'gital uygun fiyat';
+
+/**
+ * Work handed to the side panel:
+ * - "listing": a product read by the page button or typed via the context menu;
+ * - "active-tab": the toolbar icon was clicked: read the open page and search it if it is a product.
+ */
+export type PendingSearch =
+  | {
+      readonly kind: 'listing';
+      readonly listing: ListingInput;
+      readonly imageUrl: string | null;
+      readonly pageUrl: string | null;
+      readonly createdAt: number;
+    }
+  | { readonly kind: 'active-tab'; readonly createdAt: number };
+
+export const PENDING_SEARCH_KEY = 'pendingSearch';
+/** The last search, kept for the browser session so a reopened panel shows it again. */
+export const LAST_SNAPSHOT_KEY = 'lastSnapshot';
+
+export type Message =
+  | { readonly type: 'start-search'; readonly listing: ListingInput; readonly imageUrl: string | null; readonly pageUrl: string }
+  | { readonly type: 'read-product' }
+  | { readonly type: 'read-active-product' }
+  | { readonly type: 'fetch-via-tab'; readonly url: string; readonly waitMs: number }
+  | { readonly type: 'offscreen-parse'; readonly html: string }
+  /** Service worker → offscreen document: read one store product page. */
+  | { readonly type: 'parse-product'; readonly html: string; readonly url: string }
+  /** Service worker → offscreen document: run a full search for a tracked item. */
+  | { readonly type: 'full-search'; readonly request: SavedRequest; readonly settings: Settings; readonly options: ScoreOptions }
+  /** Panel → service worker: check tracked items now. */
+  | { readonly type: 'check-tracked-now' };
+
+export interface ParsedProduct {
+  readonly ok: boolean;
+  readonly price: number | null;
+  readonly inStock: boolean | null;
+  readonly title: string | null;
+}
+
+export interface FullSearchResult {
+  readonly ok: boolean;
+  readonly offers: readonly SavedOffer[];
+  readonly error?: string;
+}
+
+export interface CheckResult {
+  readonly checked: number;
+  readonly notes: readonly string[];
+}
+
+export interface StartSearchResponse {
+  readonly opened: boolean;
+}
+
+export interface ReadProductResponse {
+  readonly listing: ListingInput | null;
+  readonly imageUrl: string | null;
+  readonly pageUrl: string;
+}
+
+export type FetchViaTabResponse =
+  | { readonly ok: true; readonly html: string; readonly finalUrl: string; readonly title: string }
+  | { readonly ok: false; readonly error: string };
+
+export interface OffscreenParseResponse {
+  readonly ok: boolean;
+  readonly text: string;
+}
+
+/**
+ * Page titles of bot-protection interstitials: Cloudflare ("Attention Required!", "Just a moment..."),
+ * Hepsiburada ("Hepsiburada | Güvenlik"), Amazon ("Robot Check"). Product titles such as
+ * "Güvenlik Kamerası" must not match.
+ */
+export const CHALLENGE_TITLE =
+  /^\s*(?:attention required|just a moment|bir dakika|access denied)|\|\s*güvenlik\s*$|robot check|captcha/i;

@@ -1,0 +1,6 @@
+# Generated files, marked so tools stop treating them as written code.
+src/domain/dictionaries/brand-data.ts linguist-generated=true -diff
+src/domain/dictionaries/lexicon-data.ts linguist-generated=true -diff
+package-lock.json linguist-generated=true -diff
+bench/** linguist-generated=true -diff
+tests/fixtures/** linguist-generated=true -diff

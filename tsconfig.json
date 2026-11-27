@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noEmit": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    // Scripts and tools run under Node's own type stripping, which refuses TypeScript-only runtime syntax.
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    // The extension's code is checked without Node's types so that no Node API reaches the browser;
+    // tests read their gzipped fixtures through `tests/node-shim.d.ts`.
+    "types": ["chrome"]
+  },
+  "include": ["src", "tests"],
+  // The kit's repository tests read the installed tree and the scripts with Node: tsconfig.scripts.json.
+  "exclude": ["tests/repo"]
+}

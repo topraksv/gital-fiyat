@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>gital uygun fiyat</title>
+    <link rel="stylesheet" href="sidepanel.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <img class="brand-mark" src="icons/mark-96.png" alt="" width="30" height="30" />
+        <div class="brand-name"><span class="brand-gital">gital</span> <span class="brand-sub">uygun fiyat</span></div>
+        <button id="open-tracked" class="icon-button counted" type="button" aria-label="Takip ettiklerim" title="Takip ettiklerim"></button>
+        <button id="open-basket" class="icon-button counted" type="button" aria-label="Sepetim" title="Sepetim"></button>
+        <button id="toggle-settings" class="icon-button" type="button" aria-label="Ayarlar" title="Ayarlar"></button>
+      </div>
+      <form id="search-form" class="search" role="search">
+        <span class="search-icon" aria-hidden="true"></span>
+        <input id="q" type="search" placeholder="Ürün adı, model kodu ya da ürün linki" autocomplete="off" aria-label="Ara" />
+        <button type="submit" class="button primary">Ara</button>
+      </form>
+      <button id="from-page" class="button ghost page-button" type="button"></button>
+    </header>
+
+    <p id="message" class="message" role="status" hidden></p>
+    <section id="settings" class="settings" hidden></section>
+
+    <main id="content">
+      <section id="welcome" class="welcome"></section>
+      <section id="reference" class="reference card" hidden></section>
+      <section id="progress" class="progress" hidden></section>
+      <section id="hero" class="hero" hidden></section>
+      <nav id="tabs" class="tabs" role="tablist" hidden></nav>
+      <div id="filters" class="filters" hidden></div>
+      <section id="results" class="results" aria-live="polite"></section>
+    </main>
+    <section id="views" class="views" hidden></section>
+    <div id="compare-bar" class="compare-bar" hidden></div>
+    <script src="sidepanel.js"></script>
+  </body>
+</html>

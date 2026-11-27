@@ -1,0 +1,9 @@
+{
+  // The engine runs in the extension, on gital's phones (Hermes) and in tests: no DOM, no browser API.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": []
+  },
+  "include": ["src/domain"]
+}

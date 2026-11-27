@@ -1,0 +1,46 @@
+{
+  "name": "gital-fiyat",
+  "version": "0.4.0",
+  "license": "UNLICENSED",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "lint": "eslint",
+    "lint:ratchet": "node scripts/check-lint-ratchet.mjs",
+    "lint:record": "node scripts/check-lint-ratchet.mjs --record",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "node node_modules/typescript-7/bin/tsc --noEmit -p tsconfig.json && node node_modules/typescript-7/bin/tsc --noEmit -p tsconfig.domain.json && node node_modules/typescript-7/bin/tsc --noEmit -p tsconfig.scripts.json",
+    "verify": "npm run typecheck && npm run test:coverage && npm run lint:ratchet",
+    "verify:full": "npm run verify && npm run build",
+    "eval": "node scripts/eval-search.ts",
+    "replay": "node scripts/replay-capture.ts",
+    "pair": "node scripts/bench/pair.ts",
+    "bench": "node scripts/bench/evaluate.ts",
+    "bench:collect": "node scripts/bench/collect-akakce.ts",
+    "bench:live": "node scripts/bench/live-batch.ts",
+    "bench:review": "node scripts/bench/review.ts",
+    "lexicon": "node scripts/lexicon/build-lexicon.mjs",
+    "audit:unused": "npx --yes knip@6.32.0",
+    "audit:duplication": "npx --yes jscpd@5.0.16 src"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/chrome": "0.3.6",
+    "@types/node": "22.20.2",
+    "@vitest/coverage-v8": "5.0.5",
+    "esbuild": "0.28.2",
+    "eslint": "^9.39.5",
+    "linkedom": "0.18.14",
+    "typescript": "~6.0.3",
+    "typescript-7": "npm:typescript@7.0.2",
+    "typescript-eslint": "^8.74.0",
+    "vite": "8.3.5",
+    "vitest": "5.0.5"
+  }
+}

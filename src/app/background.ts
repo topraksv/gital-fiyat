@@ -1,0 +1,281 @@
+import { loadSettings, membershipPrograms } from '../data/settings.ts';
+import { loadFeedback, loadTracked, saveTracked, type SavedOffer, type TrackedItem } from '../data/store.ts';
+import { applyOffers } from '../data/watch.ts';
+import {
+  CHALLENGE_TITLE,
+  PENDING_SEARCH_KEY,
+  PRODUCT_NAME,
+  type CheckResult,
+  type FetchViaTabResponse,
+  type FullSearchResult,
+  type Message,
+  type ParsedProduct,
+  type PendingSearch,
+  type ReadProductResponse,
+  type StartSearchResponse,
+} from '../services/messages.ts';
+
+const MENU_ID = 'gital-uygun-fiyat-selection';
+
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.contextMenus.create({ id: MENU_ID, title: `${PRODUCT_NAME} ile ara: “%s”`, contexts: ['selection'] });
+  scheduleChecks();
+});
+chrome.runtime.onStartup.addListener(scheduleChecks);
+
+// ---------- Tracking: light check every 30 minutes, full search every 6 hours (docs/ARCHITECTURE.md) ----------
+
+const LIGHT = 'track-light';
+const FULL_EVERY_MS = 6 * 36e5;
+
+function scheduleChecks(): void {
+  void chrome.alarms.get(LIGHT).then((a) => {
+    if (!a) void chrome.alarms.create(LIGHT, { periodInMinutes: 30, delayInMinutes: 1 });
+  });
+}
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === LIGHT) void checkTracked();
+});
+
+async function ensureOffscreen(): Promise<void> {
+  try {
+    await chrome.offscreen.createDocument({
+      url: 'offscreen.html',
+      reasons: [chrome.offscreen.Reason.DOM_PARSER],
+      justification: 'Takip edilen ürünlerin mağaza sayfalarındaki fiyatı okumak',
+    });
+  } catch (e) {
+    if (!/single offscreen|already/i.test(String(e))) throw e;
+  }
+}
+
+const sendToOffscreen = <T>(message: Message): Promise<T> => chrome.runtime.sendMessage(message) as Promise<T>;
+
+/** Reads one store page in the offscreen document. Aggregator search pages (Cimri) have nothing to read. */
+async function lightCheck(offer: SavedOffer): Promise<SavedOffer> {
+  if (/\/arama\?/.test(offer.url)) return offer;
+  try {
+    const res = await fetch(offer.url, { credentials: 'include' });
+    if (!res.ok) return res.status === 404 ? { ...offer, inStock: false } : offer;
+    const parsed = await sendToOffscreen<ParsedProduct>({ type: 'parse-product', html: await res.text(), url: res.url });
+    if (!parsed?.ok || parsed.price === null) return { ...offer, inStock: parsed?.inStock ?? offer.inStock };
+    // The owner's cost changes with the price; membership and shipping stay as the search found them.
+    const extra = offer.cost !== null && offer.price !== null ? offer.cost - offer.price : (offer.shipping ?? 0);
+    return { ...offer, price: parsed.price, cost: parsed.price + Math.max(0, extra), inStock: parsed.inStock ?? offer.inStock };
+  } catch {
+    return offer;
+  }
+}
+
+let checking: Promise<CheckResult> | null = null;
+
+/** Re-checks every tracked item and notifies the owner of drops, target prices, stock and store changes. */
+function checkTracked(): Promise<CheckResult> {
+  checking ??= (async () => {
+    const items = await loadTracked();
+    if (!items.length) return { checked: 0, notes: [] };
+    await ensureOffscreen();
+    const settings = await loadSettings();
+    const feedback = await loadFeedback();
+    const notes: string[] = [];
+    const next: TrackedItem[] = [];
+    for (const item of items) {
+      const now = Date.now();
+      let offers: readonly SavedOffer[] = item.offers;
+      let kind: 'light' | 'full' = 'light';
+      if (now - item.lastFull >= FULL_EVERY_MS) {
+        const full = await sendToOffscreen<FullSearchResult>({
+          type: 'full-search',
+          request: item.request,
+          settings,
+          options: { memberships: membershipPrograms(settings.memberships), match: settings.accept, feedback },
+        });
+        if (full?.ok && full.offers.length) {
+          offers = full.offers;
+          kind = 'full';
+        }
+      }
+      if (kind === 'light') offers = await Promise.all(item.offers.map(lightCheck));
+      const result = applyOffers(item, offers, now, kind);
+      next.push(result.item);
+      for (const note of result.notes) {
+        notes.push(`${item.title}: ${note}`);
+        const top = [...result.item.offers].sort((a, b) => (a.cost ?? Infinity) - (b.cost ?? Infinity))[0];
+        notify(item, note, top?.url ?? null);
+      }
+    }
+    // Items removed in the meantime by the panel stay removed.
+    const current = new Set((await loadTracked()).map((i) => i.id));
+    await saveTracked(next.filter((i) => current.has(i.id)));
+    await chrome.offscreen.closeDocument().catch(() => undefined);
+    return { checked: items.length, notes };
+  })().finally(() => {
+    checking = null;
+  });
+  return checking;
+}
+
+function notify(item: TrackedItem, note: string, url: string | null): void {
+  const id = `track:${item.id}:${Date.now()}`;
+  if (url) void chrome.storage.session.set({ [id]: url });
+  void chrome.notifications.create(id, {
+    type: 'basic',
+    iconUrl: 'icons/icon-128.png',
+    title: item.title.slice(0, 80),
+    message: note,
+    priority: 1,
+  });
+}
+
+chrome.notifications.onClicked.addListener((id) => {
+  void chrome.storage.session.get(id).then((v) => {
+    const url = v[id] as string | undefined;
+    if (url) void chrome.tabs.create({ url });
+    void chrome.notifications.clear(id);
+  });
+});
+
+// The icon opens the panel *and* searches the open page, so the panel is opened here, not by Edge.
+chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(() => undefined);
+
+chrome.action.onClicked.addListener((tab) => {
+  // open() must run before any await to keep the user gesture.
+  if (tab.id !== undefined) chrome.sidePanel.open({ tabId: tab.id }).catch(() => undefined);
+  void setPending({ kind: 'active-tab', createdAt: Date.now() });
+});
+
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId !== MENU_ID || !info.selectionText) return;
+  if (tab?.id !== undefined) chrome.sidePanel.open({ tabId: tab.id }).catch(() => undefined);
+  void setPending({
+    kind: 'listing',
+    listing: { title: info.selectionText.trim().slice(0, 300) },
+    imageUrl: null,
+    pageUrl: tab?.url ?? null,
+    createdAt: Date.now(),
+  });
+});
+
+chrome.runtime.onMessage.addListener((message: Message, sender, sendResponse) => {
+  switch (message.type) {
+    case 'start-search': {
+      const tabId = sender.tab?.id;
+      const opening = tabId === undefined ? Promise.resolve(false) : chrome.sidePanel.open({ tabId }).then(() => true, () => false);
+      void setPending({
+        kind: 'listing',
+        listing: message.listing,
+        imageUrl: message.imageUrl,
+        pageUrl: message.pageUrl,
+        createdAt: Date.now(),
+      });
+      void opening.then((opened) => sendResponse({ opened } satisfies StartSearchResponse));
+      return true;
+    }
+    case 'read-active-product':
+      void readActiveProduct().then(sendResponse);
+      return true;
+    case 'fetch-via-tab':
+      void fetchViaTab(message.url, message.waitMs).then(sendResponse);
+      return true;
+    case 'check-tracked-now':
+      void checkTracked().then(sendResponse, (e: unknown) => sendResponse({ checked: 0, notes: [`Kontrol hata verdi: ${String(e)}`] } satisfies CheckResult));
+      return true;
+    default:
+      // Messages for other contexts (offscreen document) are not answered here.
+      return false;
+  }
+});
+
+async function setPending(pending: PendingSearch): Promise<void> {
+  await chrome.storage.session.set({ [PENDING_SEARCH_KEY]: pending });
+}
+
+async function readActiveProduct(): Promise<ReadProductResponse> {
+  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  const pageUrl = tab?.url ?? '';
+  const none: ReadProductResponse = { listing: null, imageUrl: null, pageUrl };
+  if (tab?.id === undefined || !pageUrl.startsWith('https://')) return none;
+  const ask = () => chrome.tabs.sendMessage(tab.id as number, { type: 'read-product' } satisfies Message) as Promise<ReadProductResponse>;
+  try {
+    return await ask();
+  } catch {
+    // The tab was opened before the extension was installed or reloaded: inject the content script.
+    try {
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] });
+      return await ask();
+    } catch {
+      return none;
+    }
+  }
+}
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Opens the page in a background tab so the browser itself passes bot checks and runs the page's
+ * JavaScript, then returns the rendered HTML and closes the tab.
+ */
+async function fetchViaTab(url: string, waitMs: number): Promise<FetchViaTabResponse> {
+  let tabId: number | undefined;
+  try {
+    const tab = await chrome.tabs.create({ url, active: false });
+    tabId = tab.id;
+    if (tabId === undefined) return { ok: false, error: 'Sekme açılamadı' };
+    await waitForLoad(tabId, 20_000);
+    let snapshot = await readTab(tabId);
+    const deadline = Date.now() + 15_000;
+    while (snapshot && CHALLENGE_TITLE.test(snapshot.title) && Date.now() < deadline) {
+      await sleep(1000);
+      snapshot = await readTab(tabId);
+    }
+    if (!snapshot) return { ok: false, error: 'Sayfa okunamadı' };
+    if (CHALLENGE_TITLE.test(snapshot.title)) return { ok: false, error: 'Bot doğrulaması geçilemedi' };
+    await sleep(waitMs);
+    snapshot = (await readTab(tabId)) ?? snapshot;
+    return { ok: true, html: snapshot.html, finalUrl: snapshot.url, title: snapshot.title };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  } finally {
+    if (tabId !== undefined) chrome.tabs.remove(tabId).catch(() => undefined);
+  }
+}
+
+function waitForLoad(tabId: number, timeoutMs: number): Promise<void> {
+  return new Promise((resolve) => {
+    const listener = (id: number, info: { status?: string }) => {
+      if (id === tabId && info.status === 'complete') done();
+    };
+    const timer = setTimeout(() => done(), timeoutMs);
+    function done() {
+      clearTimeout(timer);
+      chrome.tabs.onUpdated.removeListener(listener);
+      resolve();
+    }
+    chrome.tabs.onUpdated.addListener(listener);
+    chrome.tabs
+      .get(tabId)
+      .then((t) => {
+        if (t.status === 'complete') done();
+      })
+      .catch(() => done());
+  });
+}
+
+interface TabSnapshot {
+  readonly title: string;
+  readonly html: string;
+  readonly url: string;
+}
+
+async function readTab(tabId: number): Promise<TabSnapshot | null> {
+  try {
+    const [result] = await chrome.scripting.executeScript({
+      target: { tabId },
+      func: () => ({ title: document.title, html: document.documentElement.outerHTML, url: location.href }),
+    });
+    return (result?.result as TabSnapshot | undefined) ?? null;
+  } catch {
+    return null;
+  }
+}

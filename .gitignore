@@ -1,0 +1,48 @@
+# Dependencies and logs
+node_modules/
+*.log
+
+# Local environment and secrets; the extension has none, and nothing here may ever hold one.
+.env*
+!.env.example
+*.key
+*.pem
+*.p8
+*.p12
+
+# Build output: dist/ is what Edge loads unpacked.
+/dist/
+*.tsbuildinfo
+
+# Test and analysis output
+/coverage/
+/reports/
+.eslintcache
+
+# Supabase CLI state
+supabase/.temp/
+
+# Editor and OS debris
+.DS_Store
+.idea/
+*.orig
+*.rej
+*.swp
+
+# Material kept only on this machine: Uyguna Bul's unlicensed package and its readable copy, raw
+# measurements, and the word lists the lexicon is built from. Neither repository carries it.
+/reference/
+
+# How this repository is worked on, rather than what it builds.
+#
+# The instruction files, the agent surface, the collaboration memory and the design and architecture notes
+# are the owner's working material. They stay on disk, where every session still reads them, and out of the
+# published tree. `<repo>-private` carries them: `.claude/scripts/push-both.sh` stages this same working tree
+# into `.private.git` with these paths forced in, minus the machine-local state listed in that script.
+/.claude/
+/AGENTS.md
+/CLAUDE.md
+/docs/
+
+# The private mirror lives in its own git directory beside this one.
+/.private.git/

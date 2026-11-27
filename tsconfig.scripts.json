@@ -1,0 +1,11 @@
+{
+  // Measurement and build tools and the kit's repository tests: Node, and the browser code the tools drive
+  // through linkedom. `allowJs` lets a test import the kit's `.mjs` scripts.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "types": ["node", "chrome"]
+  },
+  "include": ["scripts", "src", "tests/repo"],
+  "exclude": []
+}
