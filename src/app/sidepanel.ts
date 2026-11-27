@@ -5,7 +5,7 @@ import {
   type PendingSearch,
   type ReadProductResponse,
 } from '../services/messages.ts';
-import { feedbackKey, rankOffers, scoreOffers, type ScoreOptions, type ScoredOffer } from '../domain/index.ts';
+import { feedbackKey, rankOffers, scoreOffers, type ScoreOptions, type ScoredOffer, type SearchRequest, type SearchSnapshot } from '../domain/index.ts';
 import { installmentText } from '../domain/installments.ts';
 import type { CheckResult } from '../services/messages.ts';
 import { readProductFromDocument } from '../sources/product-reader.ts';
@@ -36,7 +36,7 @@ import { CAPTURE_DIR, saveCaptures, testOffscreen } from '../services/diagnostic
 import { h } from '../ui/dom.ts';
 import { fetchHtml } from '../services/fetcher.ts';
 import { icon } from '../ui/icons.ts';
-import { runSearch, type SearchRequest, type SearchSnapshot } from '../services/search.ts';
+import { runSearch } from '../services/search.ts';
 import {
   DEFAULT_FILTERS,
   filterResults,

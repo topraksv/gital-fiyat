@@ -7,7 +7,8 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { DOMParser } from 'linkedom';
 import { DEFAULT_SETTINGS } from '../../src/data/settings.ts';
-import { runSearch, type SearchSnapshot } from '../../src/services/search.ts';
+import { runSearch } from '../../src/services/search.ts';
+import type { SearchSnapshot } from '../../src/domain/index.ts';
 import { SOURCES } from '../../src/sources/registry.ts';
 
 export const DEFAULT_QUERIES = [

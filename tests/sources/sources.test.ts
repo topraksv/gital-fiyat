@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseHTML } from 'linkedom';
-import { extractIdentity, rankOffers, scoreOffers } from '../../src/domain/index.ts';
+import { extractIdentity, hostOf, rankOffers, scoreOffers, SOURCE_INFO } from '../../src/domain/index.ts';
 import { akakce } from '../../src/sources/akakce.ts';
 import { amazon } from '../../src/sources/amazon.ts';
 import { mediamarkt, vatan } from '../../src/sources/registry.ts';
 import { readProductFromDocument } from '../../src/sources/product-reader.ts';
+import { readPage } from '../../src/sources/page.ts';
 import akakceSearch from '../fixtures/pages/akakce-search.html?raw';
 import akakceProduct from '../fixtures/pages/akakce-product.html?raw';
 import amazonSearch from '../fixtures/pages/amazon-search.html?raw';
@@ -107,5 +108,44 @@ describe('product page reader', () => {
       expect(p?.listing.title.length).toBeGreaterThan(5);
       expect(p?.price).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('the page a WebView loaded (gital)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const open = (html: string, href: string) => {
+    vi.stubGlobal('document', doc(html));
+    vi.stubGlobal('location', { href });
+  };
+
+  it('reads it with the same reader the extension uses', () => {
+    const search = 'https://www.akakce.com/arama/?q=iphone+17+pro+256';
+    open(akakceSearch, search);
+    expect(readPage('search', 'akakce')).toEqual(akakce.parseSearch(doc(akakceSearch), search));
+    expect(readPage('search', 'nowhere')).toBeNull();
+
+    const sellers = 'https://www.akakce.com/cep-telefonu/en-ucuz-iphone-17-pro-max-256-gb-fiyati,1.html';
+    open(akakceProduct, sellers);
+    expect(readPage('sellers', 'akakce')).toEqual(akakce.parseProductPage?.(doc(akakceProduct), sellers));
+    expect(readPage('sellers', 'amazon')).toBeNull();
+
+    const product = 'https://www.vatanbilgisayar.com/iphone.html';
+    open(vatanProduct, product);
+    expect(readPage('product', 'vatan')).toEqual(readProductFromDocument(doc(vatanProduct), product));
+  });
+});
+
+describe('the source catalog', () => {
+  it('builds every search URL on its own site', () => {
+    for (const s of SOURCE_INFO) expect(hostOf(s.searchUrl('HD9650/90 airfryer'))).toBe(hostOf(s.origin));
+    // Vatan's query is a path segment: the slash is dropped.
+    expect(SOURCE_INFO.find((s) => s.id === 'vatan')?.searchUrl('HD9650/90')).toBe('https://www.vatanbilgisayar.com/arama/HD9650%2090/');
+  });
+
+  it('reads a host without URL, as Hermes may lack it', () => {
+    expect(hostOf('HTTPS://WWW.Akakce.com:8443/arama?q=x#y')).toBe('www.akakce.com:8443');
+    expect(hostOf('https://www.akakce.com')).toBe('www.akakce.com');
+    expect(hostOf('ftp://x.com/a')).toBeNull();
+    expect(hostOf('/arama')).toBeNull();
   });
 });

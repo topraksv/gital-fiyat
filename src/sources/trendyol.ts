@@ -1,17 +1,15 @@
 import { isObject, str, type JsonObject } from './jsonld.ts';
 import { absoluteUrl, balancedJson, makeOffer } from './parse-utils.ts';
 import { genericSource } from './generic.ts';
-import type { ParseResult, SourceAdapter } from './types.ts';
+import type { SourceAdapter } from './types.ts';
+import { TRENDYOL, type ParseResult } from '../domain/index.ts';
 
-const ORIGIN = 'https://www.trendyol.com';
-const meta = { id: 'trendyol', name: 'Trendyol', kind: 'store' as const };
+const meta = { id: TRENDYOL.id, name: TRENDYOL.name, kind: TRENDYOL.kind };
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null);
 
 /** Card markup reader, used when the page has no embedded result data. */
 const fallback = genericSource({
-  ...meta,
-  origin: ORIGIN,
-  searchUrl: (s) => `${ORIGIN}/sr?q=${encodeURIComponent(s)}`,
+  ...TRENDYOL,
   linkPattern: /-p-\d+/,
   titleSelectors: ['[data-testid="product-name"]', '.prdct-desc-cntnr-name', '[class*="product-name"]', 'h3', 'h2'],
   brandSelectors: ['[data-testid="brand-name"]', '.prdct-desc-cntnr-ttl', '[class*="brand-name"]'],
@@ -66,7 +64,7 @@ function fromProps(doc: Document): ParseResult | null {
   if (!products.length) return null;
   const offers = products.flatMap((p) => {
     const name = str(p['name']);
-    const url = absoluteUrl(str(p['url']), ORIGIN);
+    const url = absoluteUrl(str(p['url']), TRENDYOL.origin);
     if (!name || !url) return [];
     const priceObj = isObject(p['price']) ? p['price'] : null;
     const price = num(priceObj?.['current']) ?? num(priceObj?.['discountedPrice']);

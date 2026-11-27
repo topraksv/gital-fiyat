@@ -1,15 +1,12 @@
-import { parseTrPrice } from '../domain/index.ts';
+import { AMAZON, parseTrPrice } from '../domain/index.ts';
 import { cleanText, makeOffer } from './parse-utils.ts';
 import type { SourceAdapter } from './types.ts';
 
-const ORIGIN = 'https://www.amazon.com.tr';
-const meta = { id: 'amazon', name: 'Amazon TR', kind: 'store' as const };
+const meta = { id: AMAZON.id, name: AMAZON.name, kind: AMAZON.kind };
 
 /** Search results are div[data-component-type="s-search-result"] with a data-asin (measured 2026-11-23). */
 export const amazon: SourceAdapter = {
-  ...meta,
-  origin: ORIGIN,
-  searchUrl: (q) => `${ORIGIN}/s?k=${encodeURIComponent(q)}`,
+  ...AMAZON,
   parseSearch(doc) {
     const offers = Array.from(doc.querySelectorAll('[data-component-type="s-search-result"][data-asin]')).flatMap((item) => {
       const asin = item.getAttribute('data-asin');
@@ -23,7 +20,7 @@ export const amazon: SourceAdapter = {
       return [
         makeOffer(meta, {
           title,
-          url: `${ORIGIN}/dp/${asin}`,
+          url: `${AMAZON.origin}/dp/${asin}`,
           price: parseTrPrice(priceEl?.textContent),
           imageUrl: item.querySelector('img.s-image')?.getAttribute('src') ?? null,
           listing: { sponsored },

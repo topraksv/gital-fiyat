@@ -1,4 +1,4 @@
-import type { SourceKind } from '../domain/index.ts';
+import type { ParseResult, SourceInfo } from '../domain/index.ts';
 import {
   absoluteUrl,
   cardToOffer,
@@ -10,7 +10,7 @@ import {
   type LinkCardOptions,
   type RawCard,
 } from './parse-utils.ts';
-import type { ParseResult, SourceAdapter } from './types.ts';
+import type { SourceAdapter } from './types.ts';
 
 /** Explicit card markup, when known from a real page. */
 export interface CardSelectors {
@@ -21,17 +21,9 @@ export interface CardSelectors {
   readonly code?: string;
 }
 
-export interface GenericSourceConfig extends LinkCardOptions {
-  readonly id: string;
-  readonly name: string;
-  readonly kind: SourceKind;
-  readonly origin: string;
-  readonly searchUrl: (query: string) => string;
+export interface GenericSourceConfig extends LinkCardOptions, SourceInfo {
   readonly cards?: CardSelectors;
   readonly memberProgram?: string;
-  readonly renderInTab?: boolean;
-  readonly acceptsCodeQueries?: boolean;
-  readonly experimental?: boolean;
 }
 
 /**

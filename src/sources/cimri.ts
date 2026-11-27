@@ -1,10 +1,8 @@
-import { findTrPrices } from '../domain/index.ts';
+import { CIMRI, findTrPrices } from '../domain/index.ts';
 import { cardToOffer, cardsFromLinks, type RawCard } from './parse-utils.ts';
 import type { SourceAdapter } from './types.ts';
 
-const ORIGIN = 'https://www.cimri.com';
-const meta = { id: 'cimri', name: 'Cimri', kind: 'aggregator' as const };
-const searchUrl = (q: string) => `${ORIGIN}/arama?q=${encodeURIComponent(q)}`;
+const meta = { id: CIMRI.id, name: CIMRI.name, kind: CIMRI.kind };
 
 /**
  * Cimri renders search results as cards inside [data-module="products"]: the product name (h3 and the
@@ -22,17 +20,14 @@ function productCards(doc: Document): RawCard[] {
       const productImage = images.find((img) => (img.getAttribute('alt') ?? '') === title) ?? images[0];
       const store = images.find((img) => img !== productImage && img.getAttribute('alt'))?.getAttribute('alt') ?? null;
       const price = findTrPrices(card.textContent ?? '')[0] ?? null;
-      cards.push({ title, url: searchUrl(title), price, image: productImage?.getAttribute('src') ?? null, brand: null, sellerCount: null, seller: store });
+      cards.push({ title, url: CIMRI.searchUrl(title), price, image: productImage?.getAttribute('src') ?? null, brand: null, sellerCount: null, seller: store });
     }
   }
   return cards;
 }
 
 export const cimri: SourceAdapter = {
-  ...meta,
-  origin: ORIGIN,
-  acceptsCodeQueries: true,
-  searchUrl,
+  ...CIMRI,
 
   parseSearch(doc, pageUrl) {
     const cards = productCards(doc);

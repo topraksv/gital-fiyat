@@ -5,10 +5,10 @@
 //   npm run eval -- "IKEA MORUM yolluk 80x250"
 //   npm run eval -- https://www.ikea.com.tr/urun/morum-bej-80x250-cm-yolluk-00624164
 import { DOMParser } from 'linkedom';
-import { BAND_LABEL, BAND_ORDER, type ListingInput } from '../src/domain/index.ts';
+import { BAND_LABEL, BAND_ORDER, type ListingInput, type SearchSnapshot } from '../src/domain/index.ts';
 import { readProductFromDocument } from '../src/sources/product-reader.ts';
 import { DEFAULT_SETTINGS } from '../src/data/settings.ts';
-import { runSearch, type SearchSnapshot } from '../src/services/search.ts';
+import { runSearch } from '../src/services/search.ts';
 import { SOURCES } from '../src/sources/registry.ts';
 
 const OPEN_SOURCES = ['akakce', 'amazon', 'mediamarkt', 'vatan'];

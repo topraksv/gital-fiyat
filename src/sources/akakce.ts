@@ -1,9 +1,9 @@
 import { isObject, str, type JsonObject } from './jsonld.ts';
 import { absoluteUrl, astroIslandProps, cardToOffer, cardsFromLinks, jsonLdCards, makeOffer } from './parse-utils.ts';
+import { AKAKCE } from '../domain/index.ts';
 import type { SourceAdapter } from './types.ts';
 
-const ORIGIN = 'https://www.akakce.com';
-const meta = { id: 'akakce', name: 'Akakçe', kind: 'aggregator' as const };
+const meta = { id: AKAKCE.id, name: AKAKCE.name, kind: AKAKCE.kind };
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null);
 const list = (v: unknown): JsonObject[] => (Array.isArray(v) ? v.filter(isObject) : []);
@@ -18,10 +18,7 @@ const MEMBER_VENDOR = /\b(plus|premium|prime)\b/i;
  * Measured 2026-11-23.
  */
 export const akakce: SourceAdapter = {
-  ...meta,
-  origin: ORIGIN,
-  acceptsCodeQueries: true,
-  searchUrl: (q) => `${ORIGIN}/arama/?q=${encodeURIComponent(q)}`,
+  ...AKAKCE,
 
   parseSearch(doc, pageUrl) {
     const props = astroIslandProps(doc, 'SearchWrapper');
@@ -29,7 +26,7 @@ export const akakce: SourceAdapter = {
     const productList = isObject(data?.['productList']) ? data['productList'] : null;
     const offers = list(productList?.['products']).flatMap((p) => {
       const name = str(p['name']);
-      const url = absoluteUrl(str(p['url']), ORIGIN);
+      const url = absoluteUrl(str(p['url']), AKAKCE.origin);
       if (!name || !url) return [];
       // Each product's own category is the first path segment ("/plaj-semsiyesi/en-ucuz-…");
       // the search's related categories describe the whole search, not this product.
@@ -69,7 +66,7 @@ export const akakce: SourceAdapter = {
       const vendor = str(row['vdName']) ?? 'Mağaza';
       const params = isObject(row['params']) ? row['params'] : null;
       const redirect = str(params?.['f']);
-      const url = redirect ? `${ORIGIN}${decodeURIComponent(redirect)}` : pageUrl;
+      const url = redirect ? `${AKAKCE.origin}${decodeURIComponent(redirect)}` : pageUrl;
       const member = MEMBER_VENDOR.test(vendor) ? vendor : null;
       return [
         makeOffer(

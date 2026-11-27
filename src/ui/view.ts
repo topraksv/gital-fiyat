@@ -1,9 +1,17 @@
-import { BAND_LABEL, type Band, type Condition, type ScoredOffer, type Warranty } from '../domain/index.ts';
+import {
+  BAND_LABEL,
+  type Band,
+  type Condition,
+  type ScoredOffer,
+  type SearchPhase,
+  type SearchSnapshot,
+  type SourceStatus,
+  type Warranty,
+} from '../domain/index.ts';
 import type { Memberships } from '../data/settings.ts';
 import type { PricePoint } from '../data/store.ts';
 import { formatPrice, h, safeUrl, timeAgo } from './dom.ts';
 import { icon, ring, setRing, type IconName } from './icons.ts';
-import type { SearchPhase, SearchSnapshot, SourceStatus } from '../services/search.ts';
 
 export type Tab = Exclude<Band, 'unrelated'>;
 export const TABS: readonly Tab[] = ['same', 'near', 'similar', 'weak'];

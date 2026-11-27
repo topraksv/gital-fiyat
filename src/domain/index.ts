@@ -39,3 +39,21 @@ export { planBasket } from './offers/basket.ts';
 export type { BasketChoice, BasketLine, BasketPlan, PlannedLine, StorePlan } from './offers/basket.ts';
 
 export { MATERIAL_LABEL } from './dictionaries/materials.ts';
+
+export { AKAKCE, AMAZON, CIMRI, HEPSIBURADA, hostOf, IKEA, MEDIAMARKT, N11, PTTAVM, SOURCE_INFO, TEKNOSA, TRENDYOL, VATAN } from './sources.ts';
+export type { SourceInfo } from './sources.ts';
+export { runSearch } from './search.ts';
+export type {
+  AggregatePage,
+  Cancellation,
+  PageRead,
+  ParseResult,
+  ProductPage,
+  SearchPhase,
+  SearchPorts,
+  SearchRequest,
+  SearchSettings,
+  SearchSnapshot,
+  SourceState,
+  SourceStatus,
+} from './search.ts';

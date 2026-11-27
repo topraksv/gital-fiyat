@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DOMParser as LinkedomParser } from 'linkedom';
 import { DEFAULT_SETTINGS } from '../../src/data/settings.ts';
-import { runSearch, type SearchSnapshot } from '../../src/services/search.ts';
+import type { SearchSnapshot } from '../../src/domain/index.ts';
+import { runSearch } from '../../src/services/search.ts';
 import akakceSearch from '../fixtures/pages/akakce-search.html?raw';
 import akakceProduct from '../fixtures/pages/akakce-product.html?raw';
 import amazonSearch from '../fixtures/pages/amazon-search.html?raw';
