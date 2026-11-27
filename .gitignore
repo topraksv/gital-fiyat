@@ -19,8 +19,6 @@ node_modules/
 /reports/
 .eslintcache
 
-# Supabase CLI state
-supabase/.temp/
 
 # Editor and OS debris
 .DS_Store
