@@ -1,16 +1,32 @@
 import { describe, expect, it } from 'vitest';
-import { scrubPersonal } from '../../src/services/scrub.ts';
+import { scrubCapture } from '../../src/services/scrub.ts';
 
 describe('diagnostics capture', () => {
   it('empties personal and session fields and replaces email addresses', () => {
     // Shapes found in the owner's 2026-11-23 capture (Trendyol, n11, Cimri), with made-up values.
     const page = `{"email":"ad.soyad@hotmail.com","address":"Mahalle/Semt:ÖRNEK MAH.","accessToken":"4372-abc","userId":123456,"title":"Kahve Makinesi"}
       <script>dl.user_customerid = 'C-99'; var x = {token: 'f00d'};</script> Destek: yardim@magaza.com`;
-    const clean = scrubPersonal(page);
+    const clean = scrubCapture(page);
     expect(clean).not.toMatch(/ad\.soyad|ÖRNEK MAH|4372-abc|123456|C-99|f00d|yardim@magaza/);
     expect(clean).toContain('"title":"Kahve Makinesi"');
     expect(clean).toContain('"email":""');
     // An embedded state the readers parse stays valid JSON.
     expect(() => JSON.parse(clean.slice(0, clean.indexOf('}') + 1))).not.toThrow();
+  });
+
+  it('empties the credentials a store ships in its page and keeps ordinary keys', () => {
+    // Shapes found in the Vatan, MediaMarkt, Pazarama and PttAVM pages. The values are made up and built here,
+    // so this file carries nothing shaped like a key for a secret scanner to report.
+    const token = (n: number) => 'Ab9'.repeat(Math.ceil(n / 3)).slice(0, n);
+    const googleKey = ['AIza', token(35)].join('');
+    const jwt = ['eyJ' + token(20), 'eyJ' + token(30), token(43)].join('.');
+    const page = `vapidKey: '${token(55)}' {"loadbeeAPIKey":"${token(32)}","MIXPANEL_TOKEN":"${token(32)}",
+      "M2M_PASSWORD":"${token(36)}","key":"price","sortKey":"asc"} src="https://maps.googleapis.com/maps/api/js?key=${googleKey}"
+      self.push("{\\"key\\":\\"${token(40)}\\",\\"email\\":\\"ad.soyad@hotmail.com\\",\\"session\\":\\"${jwt}\\"}")`;
+    const clean = scrubCapture(page);
+    expect(clean).not.toContain(token(16));
+    expect(clean).not.toContain('ad.soyad');
+    expect(clean).toContain('"key":"price"');
+    expect(clean).toContain('"sortKey":"asc"');
   });
 });

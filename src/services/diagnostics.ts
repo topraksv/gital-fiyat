@@ -1,7 +1,7 @@
 import type { Message, OffscreenParseResponse } from './messages.ts';
 import { loadSettings } from '../data/settings.ts';
 import { fetchLog } from './fetcher.ts';
-import { scrubPersonal } from './scrub.ts';
+import { scrubCapture } from './scrub.ts';
 
 /** Folder under the browser's download directory where captures are saved. */
 export const CAPTURE_DIR = 'gital-uygun-fiyat-tani';
@@ -30,7 +30,7 @@ export async function saveCaptures(lastQuery: string | null): Promise<{ folder: 
     if (!e.result.html) continue;
     i++;
     const name = `${String(i).padStart(2, '0')}-${e.sourceId}-${e.purpose}.html`;
-    await download(`<!-- ${e.url} -->\n${scrubPersonal(e.result.html)}`, 'text/html', `${folder}/${name}`);
+    await download(`<!-- ${e.url} -->\n${scrubCapture(e.result.html)}`, 'text/html', `${folder}/${name}`);
   }
   const summary = {
     savedAt: new Date().toISOString(),

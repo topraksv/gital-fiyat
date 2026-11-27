@@ -13,5 +13,5 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 - Aranan ürünün fiyatının çok altındaki "aynı ürün" ilanı parça ya da yanlış ilan sayılıp "Az benzer"e iniyor; fiyatlar paket başına değil adet başına karşılaştırılıyor.
 - Bebek bezinde numara ayırt ediliyor; Prima, Pampers olarak tanınıyor; LEGO ve Korkmaz marka sayılıyor.
 - Bir kaynakta ikinci, gevşek sorgu yalnız ilki yeterince sonuç getirmediğinde gönderiliyor.
-- Tanılama kaydı, sayfalardaki e-posta, adres ve oturum anahtarlarını silerek kaydediliyor.
+- Tanılama kaydı, sayfalardaki e-posta, adres ve oturum bilgileriyle mağazaların sayfaya gömdüğü anahtar ve şifreleri silerek kaydediliyor.
 - Takip, bildirim, fiyat geçmişi, sepet planı, "Sana maliyeti", "Aynı / Farklı" düzeltmeleri, karşılaştırma ve kaynak sağlığı.

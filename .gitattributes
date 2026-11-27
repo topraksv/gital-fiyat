@@ -1,6 +1,7 @@
-# Generated files, marked so tools stop treating them as written code.
-src/domain/dictionaries/brand-data.ts linguist-generated=true -diff
-src/domain/dictionaries/lexicon-data.ts linguist-generated=true -diff
-package-lock.json linguist-generated=true -diff
-bench/** linguist-generated=true -diff
-tests/fixtures/** linguist-generated=true -diff
+# Generated files, marked so GitHub folds them away. No `-diff`: it turns a file's diff into "Binary files
+# differ", and the secret scan in `push-both.sh` reads diffs (it hid a store's Google key in a fixture).
+src/domain/dictionaries/brand-data.ts linguist-generated=true
+src/domain/dictionaries/lexicon-data.ts linguist-generated=true
+package-lock.json linguist-generated=true
+bench/** linguist-generated=true
+tests/fixtures/** linguist-generated=true
