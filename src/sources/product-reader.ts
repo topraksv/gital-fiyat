@@ -1,9 +1,29 @@
 import { parseTrPrice } from '../domain/index.ts';
-import { hasType, isObject, jsonLdObjects, productFromJsonLd, str, type JsonLdProduct, type JsonObject } from './jsonld.ts';
+import { hasType, inLira, isObject, jsonLdObjects, offersForeign, productFromJsonLd, str, type JsonLdProduct, type JsonObject } from './jsonld.ts';
 
 const text = (el: Element | null | undefined): string | null => el?.textContent?.replace(/\s+/g, ' ').trim() || null;
 const meta = (doc: Document, key: string): string | null =>
   doc.querySelector(`meta[property="${key}"], meta[name="${key}"]`)?.getAttribute('content')?.trim() || null;
+
+/**
+ * The product on a page, and `name`: the name the page gives it, for gital's wish. The listing's title is the
+ * one matching reads, the most informative candidate, which can be the shop's whole `<title>` sentence.
+ */
+export interface ReadProduct extends JsonLdProduct {
+  readonly name: string | null;
+}
+
+/** A picture made whole against the page (JSON-LD's is often relative), the secure one first. */
+function pictureOf(candidates: readonly (string | null | undefined)[], base: string): string | null {
+  const whole = candidates.flatMap((src) => {
+    try {
+      return src ? [new URL(src, base).href] : [];
+    } catch {
+      return [];
+    }
+  });
+  return whole.find((src) => src.startsWith('https:')) ?? whole[0] ?? null;
+}
 
 /** Stores that sell only their own brand: their structured "brand" field often holds the series. */
 const SITE_BRANDS: Readonly<Record<string, string>> = {
@@ -31,14 +51,14 @@ const foldLabel = (s: string): string =>
  * the breadcrumb as category, codes from the spec table, and the main image.
  * Returns null on pages that are not a single product.
  */
-export function readProductFromDocument(doc: Document, url: string): JsonLdProduct | null {
+export function readProductFromDocument(doc: Document, url: string): ReadProduct | null {
   let host = '';
   try {
     host = new URL(url).hostname;
   } catch {
     // Keep empty host.
   }
-  if (/(^|\.)amazon\./.test(host)) {
+  if (/(^|\.)amazon\.com\.tr$/.test(host)) {
     const amazon = readAmazonProduct(doc, url);
     if (amazon) return amazon;
   }
@@ -53,9 +73,17 @@ export function readProductFromDocument(doc: Document, url: string): JsonLdProdu
   if (!fromLd && !(ogTitle && (ogType === 'product' || ogPrice))) return null;
 
   const ldName = fromLd?.listing.title ?? null;
-  const title = bestTitle([ldName, text(doc.querySelector('h1')), ogTitle, doc.title], ldName);
+  const h1 = text(doc.querySelector('h1'));
+  const title = bestTitle([ldName, h1, ogTitle, doc.title], ldName);
   const codes = specCodes(doc);
-  const price = fromLd?.price ?? parseTrPrice(ogPrice) ?? domPrice(doc);
+  // JSON-LD's price is already the lira's; past it, a currency said anywhere else leaves the page unpriced.
+  const itemCurrency = doc.querySelector('[itemprop="priceCurrency"]');
+  const lira =
+    [meta(doc, 'product:price:currency'), meta(doc, 'og:price:currency'), itemCurrency?.getAttribute('content') ?? text(itemCurrency)].every(inLira) &&
+    !offersForeign([main?.['offers'], ...(Array.isArray(main?.['hasVariant']) ? main['hasVariant'].map((v) => (isObject(v) ? v['offers'] : null)) : [])]);
+  const price = fromLd?.price ?? (lira ? (parseTrPrice(ogPrice) ?? domPrice(doc)) : null);
+  const own = ldName ?? h1;
+  const name = own ? cleanCandidate(own) : shopless(ogTitle ?? doc.title);
   const siteBrand = SITE_BRANDS[host];
   return {
     listing: {
@@ -69,8 +97,9 @@ export function readProductFromDocument(doc: Document, url: string): JsonLdProdu
     },
     price,
     url: fromLd?.url ?? url,
-    image: fromLd?.image ?? meta(doc, 'og:image'),
+    image: pictureOf([fromLd?.image, meta(doc, 'og:image')], url),
     inStock: fromLd?.inStock ?? null,
+    name: name || null,
   };
 }
 
@@ -82,6 +111,13 @@ function cleanCandidate(s: string): string {
     .replace(/\s+/g, ' ')
     .trim();
 }
+
+/** A shop's `<title>` sentence as the product's name: "Kupa seti fiyatı ve yorumları - Mağaza" → "Kupa seti". */
+const shopless = (s: string): string =>
+  cleanCandidate(s)
+    .replace(/\s[-–]\s[^-–]{2,30}$/, '')
+    .replace(/\s+fiyat(?:ı|ları)?(?:\s.*)?$/i, '')
+    .trim();
 
 const SPEC_PATTERN = /\d\s*(?:x|×)\s*\d|\d\s*(?:gb|tb|ml|lt|litre|kg|cm|mm|inç|inch|")/i;
 
@@ -159,9 +195,9 @@ function domPrice(doc: Document): number | null {
   return null;
 }
 
-/** Amazon product pages have no JSON-LD. */
-function readAmazonProduct(doc: Document, url: string): JsonLdProduct | null {
-  const title = text(doc.querySelector('#productTitle'));
+/** Amazon product pages have no JSON-LD; the phone's page has `#title` and `#main-image` instead. */
+function readAmazonProduct(doc: Document, url: string): ReadProduct | null {
+  const title = text(doc.querySelector('#productTitle')) ?? text(doc.querySelector('#title'));
   if (!title) return null;
   const priceText =
     text(doc.querySelector('#corePrice_feature_div .a-offscreen')) ??
@@ -177,6 +213,7 @@ function readAmazonProduct(doc: Document, url: string): JsonLdProduct | null {
     .map((a) => text(a))
     .filter(Boolean);
   const price = parseTrPrice(priceText);
+  const picture = doc.querySelector('#landingImage, #main-image');
   return {
     listing: {
       title,
@@ -188,7 +225,9 @@ function readAmazonProduct(doc: Document, url: string): JsonLdProduct | null {
     },
     price,
     url,
-    image: doc.querySelector('#landingImage')?.getAttribute('src') ?? null,
+    // The full size: `src` is the 300-pixel preview, blurred on a phone's screen.
+    image: picture?.getAttribute('data-old-hires') || picture?.getAttribute('data-a-hires') || (picture?.getAttribute('src') ?? null),
     inStock: availability ? !/stokta yok|mevcut değil|currently unavailable/i.test(availability) : null,
+    name: title,
   };
 }

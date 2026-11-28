@@ -10,7 +10,7 @@ export default defineConfig({
       // the records kept for tracking. A glob, so a new file is gated the day it lands.
       include: ["src/domain/**/*.ts", "src/sources/**/*.ts", "src/data/**/*.ts"],
       reportsDirectory: "coverage",
-      reporter: ["text", "json-summary"],
+      reporter: ["text"],
       // The measured whole as a floor, until each file meets the family's per-file floors (docs/BACKLOG.md
       // "Measured debt").
       thresholds: {

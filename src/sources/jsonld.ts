@@ -58,6 +58,13 @@ export function brandName(v: unknown): string | null {
   return str(v);
 }
 
+/** No currency said, or the lira's. */
+export const inLira = (currency: unknown): boolean => /^(?:TRY|TL|₺)?$/i.test(str(currency) ?? '');
+
+/** Whether an Offer, AggregateOffer (with the offers it holds) or list of offers names a currency other than the lira. */
+export const offersForeign = (offers: unknown): boolean =>
+  Array.isArray(offers) ? offers.some(offersForeign) : isObject(offers) && (!inLira(offers['priceCurrency']) || offersForeign(offers['offers']));
+
 /** Lowest price of an Offer, AggregateOffer or list of offers. */
 export function offerPrice(offers: unknown): number | null {
   if (Array.isArray(offers)) {
@@ -65,6 +72,8 @@ export function offerPrice(offers: unknown): number | null {
     return prices.length ? Math.min(...prices) : null;
   }
   if (!isObject(offers)) return null;
+  // A price in another currency is not one the owner pays in lira.
+  if (!inLira(offers['priceCurrency'])) return null;
   const spec = isObject(offers['priceSpecification']) ? offers['priceSpecification']['price'] : null;
   return parseTrPrice(str(offers['price']) ?? str(offers['lowPrice']) ?? str(spec));
 }
@@ -80,7 +89,8 @@ export function offerInStock(offers: unknown): boolean | null {
 
 export function imageOf(v: unknown): string | null {
   if (Array.isArray(v)) return imageOf(v[0]);
-  if (isObject(v)) return str(v['url']) ?? str(v['contentUrl']);
+  // ImageObject's url or contentUrl may be a list too (Trendyol).
+  if (isObject(v)) return imageOf(v['url'] ?? v['contentUrl']);
   return str(v);
 }
 
@@ -125,7 +135,7 @@ export function productFromJsonLd(p: JsonObject): JsonLdProduct | null {
     },
     price,
     url: str(p['url']),
-    image: imageOf(p['image']),
+    image: imageOf(p['image'] ?? variant?.['image']),
     inStock: offerInStock(offers),
   };
 }

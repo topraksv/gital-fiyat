@@ -74,6 +74,7 @@ describe('Amazon', () => {
     const p = readProductFromDocument(doc(amazonProduct), 'https://www.amazon.com.tr/dp/B0FQFYN66J');
     expect(p?.listing.title).toMatch(/iPhone/);
     expect(p?.price).toBeGreaterThan(1000);
+    expect(p?.image).toBe('https://m.media-amazon.com/images/I/716Bo6d914L._AC_SL1500_.jpg');
   });
 });
 
@@ -108,6 +109,59 @@ describe('product page reader', () => {
       expect(p?.listing.title.length).toBeGreaterThan(5);
       expect(p?.price).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('a product page in pieces', () => {
+  const ld = (node: unknown) => `<script type="application/ld+json">${JSON.stringify(node)}</script>`;
+  const read = (html: string) => readProductFromDocument(doc(`<html><head>${html}</head><body></body></html>`), 'https://shop.example/p');
+
+  it('takes a picture from an ImageObject that lists several', () => {
+    const p = read(ld({ '@type': 'Product', name: 'Krups KM480D10', image: { contentUrl: ['https://a.example/1.jpg', 'https://a.example/2.jpg'] }, offers: { price: '6749.00', priceCurrency: 'TRY' } }));
+    expect(p).toMatchObject({ image: 'https://a.example/1.jpg', price: 6749 });
+  });
+
+  it('keeps no price said in another currency, in JSON-LD or Open Graph', () => {
+    expect(read(ld({ '@type': 'Product', name: 'Kupa seti', offers: { price: '30', priceCurrency: 'USD' } }))?.price).toBeNull();
+    const og = (currency: string) =>
+      read(`<meta property="og:title" content="Kupa seti"><meta property="og:type" content="product"><meta property="product:price:amount" content="249,90"><meta property="product:price:currency" content="${currency}">`)?.price;
+    expect(og('TRY')).toBe(249.9);
+    expect(og('₺')).toBe(249.9);
+    expect(og('EUR')).toBeNull();
+    const marked = (currency: string) => read(`<meta property="og:title" content="Kupa seti"><meta property="og:type" content="product"><meta itemprop="priceCurrency" content="${currency}"><meta itemprop="price" content="30">`)?.price;
+    expect(marked('TRY')).toBe(30);
+    expect(marked('USD')).toBeNull();
+    const held = { '@type': 'AggregateOffer', offers: [{ price: '30', priceCurrency: 'USD' }] };
+    for (const node of [{ '@type': 'Product', name: 'Kupa seti', offers: held }, { '@type': 'ProductGroup', name: 'Kupa seti', hasVariant: [{ '@type': 'Product', offers: { price: '30', priceCurrency: 'USD' } }] }])
+      expect(read(ld(node) + '<meta itemprop="price" content="30">')?.price).toBeNull();
+  });
+
+  it("names the product as the page does, not by the shop's title sentence", () => {
+    const p = readProductFromDocument(
+      doc(`<html><head><meta property="og:type" content="product"><meta property="og:title" content="Kupa seti 6'lı fiyatı ve yorumları - Mağaza"></head><body><h1>Kupa seti 6'lı</h1></body></html>`),
+      'https://shop.example/p',
+    );
+    expect(p?.name).toBe("Kupa seti 6'lı");
+    expect(read(`<title>Kupa seti 6'lı Fiyatları ve Modelleri - Mağaza</title><meta property="og:type" content="product"><meta property="og:title" content="Kupa seti 6'lı fiyatı ve yorumları - Mağaza"><meta property="product:price:amount" content="30">`)?.name).toBe("Kupa seti 6'lı");
+    expect(readProductFromDocument(doc(pazaramaProduct), 'https://www.pazarama.com/p')?.name).toBe('Apple iPhone 17 Pro Max 256 GB Turuncu Cep Telefonu (Apple Türkiye Garantili)');
+  });
+
+  it("makes a relative picture whole, and takes a variant's", () => {
+    const group = ld({ '@type': 'ProductGroup', name: 'Kupa seti', hasVariant: [{ '@type': 'Product', image: '/v/1.jpg', offers: { price: '30', priceCurrency: 'TRY' } }] });
+    expect(read(group)?.image).toBe('https://shop.example/v/1.jpg');
+  });
+
+  it("reads the phone's Amazon page, and no other country's Amazon", () => {
+    const page = doc(
+      `<html><body><h1 id="title"> Apple iPhone 17 Pro 256 GB </h1><div id="corePrice_feature_div"><span class="a-offscreen">103.999,00TL</span></div>` +
+        `<img id="main-image" src="https://m.media-amazon.com/images/I/716Bo6d914L._AC_UF350,350_QL50_.jpg" data-a-hires="https://m.media-amazon.com/images/I/716Bo6d914L._AC_UF1000,1000_QL80_.jpg"></body></html>`,
+    );
+    expect(readProductFromDocument(page, 'https://www.amazon.com.tr/dp/B0FQFYN66J')).toMatchObject({
+      name: 'Apple iPhone 17 Pro 256 GB',
+      price: 103999,
+      image: 'https://m.media-amazon.com/images/I/716Bo6d914L._AC_UF1000,1000_QL80_.jpg',
+    });
+    expect(readProductFromDocument(page, 'https://www.amazon.de/dp/B0FQFYN66J')).toBeNull();
   });
 });
 
