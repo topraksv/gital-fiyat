@@ -5,6 +5,7 @@ import {
   CHALLENGE_TITLE,
   PENDING_SEARCH_KEY,
   PRODUCT_NAME,
+  externalRequest,
   type CheckResult,
   type FetchViaTabResponse,
   type FullSearchResult,
@@ -185,6 +186,34 @@ chrome.runtime.onMessage.addListener((message: Message, sender, sendResponse) =>
       // Messages for other contexts (offscreen document) are not answered here.
       return false;
   }
+});
+
+/** gital's searches are a person's clicks: a page sending in a loop would otherwise open tab after tab. */
+const EXTERNAL_GAP_MS = 3000;
+let lastExternalSearch = 0;
+
+chrome.runtime.onMessageExternal.addListener((message: unknown, sender, sendResponse) => {
+  const now = Date.now();
+  const request = externalRequest(message, sender.url, now);
+  if (!request) return false;
+  if (request.kind === 'ping') {
+    sendResponse({ ok: true, version: chrome.runtime.getManifest().version });
+    return false;
+  }
+  if (now - lastExternalSearch < EXTERNAL_GAP_MS) {
+    sendResponse({ ok: false, opened: false });
+    return false;
+  }
+  lastExternalSearch = now;
+  // open() before any await, as the click's gesture reaches it; where Edge refuses, the panel opens as a tab.
+  const tabId = sender.tab?.id;
+  const opening = tabId === undefined ? Promise.resolve(false) : chrome.sidePanel.open({ tabId }).then(() => true, () => false);
+  void setPending(request.pending).then(async () => {
+    const opened = await opening;
+    if (!opened) await chrome.tabs.create({ url: chrome.runtime.getURL('sidepanel.html') });
+    sendResponse({ ok: true, opened });
+  });
+  return true;
 });
 
 async function setPending(pending: PendingSearch): Promise<void> {

@@ -54,6 +54,29 @@ export interface CheckResult {
   readonly notes: readonly string[];
 }
 
+/**
+ * gital's web app asks for a search (docs/ARCHITECTURE.md "gital's web asks the extension"). Edge lets only
+ * pages `externally_connectable` names send it; the handler admits gital's own path on that host. The path
+ * is not a boundary: the host's other apps are the owner's, of the same origin.
+ */
+export const GITAL_WEB = 'https://topraksv.github.io/gital/';
+
+export type ExternalRequest = { readonly kind: 'ping' } | { readonly kind: 'search'; readonly pending: PendingSearch };
+
+const TITLE_MAX = 300;
+const URL_MAX = 2048;
+
+/** What a message from a web page may ask, or null: anything not exactly gital's is ignored. */
+export function externalRequest(message: unknown, senderUrl: string | undefined, now: number): ExternalRequest | null {
+  if (!senderUrl?.startsWith(GITAL_WEB) || typeof message !== 'object' || message === null) return null;
+  const { type, title, pageUrl, price } = message as Record<string, unknown>;
+  if (type === 'gital-ping') return { kind: 'ping' };
+  if (type !== 'gital-search' || typeof title !== 'string' || title.trim() === '' || title.length > TITLE_MAX) return null;
+  const page = typeof pageUrl === 'string' && pageUrl.length <= URL_MAX && /^https:\/\//i.test(pageUrl) ? pageUrl : null;
+  const known = typeof price === 'number' && Number.isFinite(price) && price > 0 ? price : null;
+  return { kind: 'search', pending: { kind: 'listing', listing: { title: title.trim(), price: known }, imageUrl: null, pageUrl: page, createdAt: now } };
+}
+
 export interface StartSearchResponse {
   readonly opened: boolean;
 }

@@ -25,7 +25,8 @@ const OUT = 'reference/wordlists/akakce-brands.txt';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const decode = (s) =>
-  s.replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+  // &amp; last, or "&amp;lt;" would become "<".
+  s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
 /** Brand names in the page's Astro props: filter groups named "Markası" and product mkName fields. */
 function brandsIn(html) {

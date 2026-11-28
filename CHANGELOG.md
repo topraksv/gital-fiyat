@@ -7,6 +7,7 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 
 ## 0.4.0
 
+- gital'ın web sürümündeki istek panelinden gelen arama, eklentinin panelinde açılıyor.
 - Sonuçlar artık her aramada bütün olarak değerlendiriliyor: başka cins ürünler ve başka ürünlerin aksesuarları gizleniyor, "Benzer" en yakın 20, "Az benzer" en yakın 12 sonucu gösteriyor.
 - "X ile uyumlu", "yedek" ve parça adıyla biten ilanlar aksesuar sayılıyor; bir ürünün kodunu taşıyan filtre o ürün sanılmıyor.
 - Farklı ürün hatlarının model kodları ("SMS4HVI33E" ile "MUM58359"), seri numaraları ("3000 Serisi") ve kısa model adları ("MX Master" ile "MX Anywhere") ayırt ediliyor.
