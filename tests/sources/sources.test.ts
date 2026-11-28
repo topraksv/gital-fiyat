@@ -14,6 +14,7 @@ import mediamarktSearch from '../fixtures/pages/mediamarkt-search.html?raw';
 import vatanSearch from '../fixtures/pages/vatan-search.html?raw';
 import vatanProduct from '../fixtures/pages/vatan-product.html?raw';
 import pazaramaProduct from '../fixtures/pages/pazarama-product.html?raw';
+import amazonPhone from '../fixtures/pages/amazon-product-phone.html?raw';
 
 // Fixtures were captured on 2026-11-23 with a plain request ("iphone 17 pro 256" searches).
 const doc = (html: string): Document => parseHTML(html).document as unknown as Document;
@@ -75,6 +76,10 @@ describe('Amazon', () => {
     expect(p?.listing.title).toMatch(/iPhone/);
     expect(p?.price).toBeGreaterThan(1000);
     expect(p?.image).toBe('https://m.media-amazon.com/images/I/716Bo6d914L._AC_SL1500_.jpg');
+    expect(p?.name).toBe('Apple iPhone 17 Pro 256 GB');
+    // Only sales copy after ": " goes, and only after a model's number: these are whole names.
+    for (const name of ['LEGO Star Wars: Millennium Falcon 75192 Yapım Seti, Koleksiyonluk Model', 'CANON RF 85MM F:2 IS STM MACRO LENS'])
+      expect(readProductFromDocument(doc(`<span id="productTitle">${name}</span>`), 'https://www.amazon.com.tr/dp/B0')?.name).toBe(name);
   });
 });
 
@@ -144,6 +149,9 @@ describe('a product page in pieces', () => {
     expect(p?.name).toBe("Kupa seti 6'lı");
     expect(read(`<title>Kupa seti 6'lı Fiyatları ve Modelleri - Mağaza</title><meta property="og:type" content="product"><meta property="og:title" content="Kupa seti 6'lı fiyatı ve yorumları - Mağaza"><meta property="product:price:amount" content="30">`)?.name).toBe("Kupa seti 6'lı");
     expect(readProductFromDocument(doc(pazaramaProduct), 'https://www.pazarama.com/p')?.name).toBe('Apple iPhone 17 Pro Max 256 GB Turuncu Cep Telefonu (Apple Türkiye Garantili)');
+    // A colon and a shop word are part of a name: only a result row's title loses what follows them.
+    for (const name of ['LEGO Star Wars: Millennium Falcon 75192', 'PlayStation Store 500 TL Cüzdan Kodu'])
+      expect(read(ld({ '@type': 'Product', name, offers: { price: '30', priceCurrency: 'TRY' } }))?.name).toBe(name);
   });
 
   it("makes a relative picture whole, and takes a variant's", () => {
@@ -152,10 +160,8 @@ describe('a product page in pieces', () => {
   });
 
   it("reads the phone's Amazon page, and no other country's Amazon", () => {
-    const page = doc(
-      `<html><body><h1 id="title"> Apple iPhone 17 Pro 256 GB </h1><div id="corePrice_feature_div"><span class="a-offscreen">103.999,00TL</span></div>` +
-        `<img id="main-image" src="https://m.media-amazon.com/images/I/716Bo6d914L._AC_UF350,350_QL50_.jpg" data-a-hires="https://m.media-amazon.com/images/I/716Bo6d914L._AC_UF1000,1000_QL80_.jpg"></body></html>`,
-    );
+    // As a phone gets it: `#title`, `#main-image` and no `#productTitle` (curl with an iPhone's user agent).
+    const page = doc(amazonPhone);
     expect(readProductFromDocument(page, 'https://www.amazon.com.tr/dp/B0FQFYN66J')).toMatchObject({
       name: 'Apple iPhone 17 Pro 256 GB',
       price: 103999,

@@ -28,5 +28,14 @@ describe('diagnostics capture', () => {
     expect(clean).not.toContain('ad.soyad');
     expect(clean).toContain('"key":"price"');
     expect(clean).toContain('"sortKey":"asc"');
+    const tags = scrubCapture(`<meta name="anti-csrftoken-a2z" content="${token(48)}"><input type="hidden" value='${token(40)}' id="csrfToken"><meta name="title" content="${token(20)}">`);
+    expect(tags).not.toContain(token(40));
+    expect(tags).toContain('content=""');
+    expect(tags).toContain(`content="${token(20)}"`);
+    // Amazon writes its state into an attribute, quoted as &quot;, with an @ in the value.
+    const attribute = scrubCapture(`data-a-state="{&quot;csrfToken&quot;:&quot;1@${token(40)}&quot;,&quot;key&quot;:&quot;price&quot;}"`);
+    expect(attribute).not.toContain(token(16));
+    expect(attribute).toContain('&quot;key&quot;:&quot;price&quot;');
+    expect(scrubCapture(`P.declare('aapi-token-puis', "1@${token(40)}");`)).not.toContain(token(16));
   });
 });

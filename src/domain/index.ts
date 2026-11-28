@@ -1,4 +1,4 @@
-export { cleanTitle, extractIdentity, stripGifts } from './identity/extract.ts';
+export { cleanTitle, extractIdentity, stripGifts, stripSiteSuffix } from './identity/extract.ts';
 export { extractCodes, normalizeGtin } from './identity/codes.ts';
 export type {
   Attributes,

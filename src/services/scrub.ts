@@ -14,8 +14,8 @@ const PERSONAL_KEY =
 
 const QUOTED = `(?:"(?:[^"\\\\]|\\\\.)*"|'(?:[^'\\\\]|\\\\.)*')`;
 
-/** An opening quote, escaped too: state embedded in a script string writes `\"key\":\"…\"`. */
-const MARK = `\\\\?["']`;
+/** An opening quote, escaped too: state embedded in a script string writes `\"key\":\"…\"`, an attribute `&quot;`. */
+const MARK = `(?:&quot;|\\\\?["'])`;
 
 /** `"email": "…"`, `userId: 123`, `dl.user_customerid = '…'`: the key stays, the value is emptied. */
 const PERSONAL_FIELD = new RegExp(
@@ -24,14 +24,20 @@ const PERSONAL_FIELD = new RegExp(
 );
 
 /**
- * A field named like a credential (`apiKey`, `MIXPANEL_TOKEN`, `M2M_PASSWORD`, `vapidKey`, `key`) holding a
- * token-shaped value of 16 or more characters. Short values (`"key": "price"`) are ordinary data and stay.
+ * A field named like a credential (`apiKey`, `MIXPANEL_TOKEN`, `M2M_PASSWORD`, `vapidKey`, `key`, Amazon's
+ * `P.declare('aapi-token-puis', …)`) holding a token-shaped value of 16 or more characters. Short values
+ * (`"key": "price"`) are ordinary data and stay.
  */
 const CREDENTIAL_FIELD =
-  /((?:\\?["'])?)([\w$-]*?(?:key|token|secret|password|passwd))\1(\s*[:=]\s*)(\\?["'])[A-Za-z0-9_+/=.:-]{16,}\4/gi;
+  /((?:&quot;|\\?["'])?)([\w$-]*?(?:key|token|secret|password|passwd)(?:-[a-z]+)?)\1(\s*[:=,]\s*)(&quot;|\\?["'])[A-Za-z0-9_+/=.:@-]{16,}\4/gi;
 
 /** A JSON Web Token anywhere: a session, whatever field holds it. */
 const JWT = /eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+/g;
+
+/** A tag whose `name` or `id` is a credential's (Amazon's `anti-csrftoken-a2z`, a form's `csrfToken`). */
+const CREDENTIAL_TAG = /<[a-z]+\b[^>]*?\b(?:name|id)\s*=\s*["'][^"']*(?:csrf|token|secret|password)[^"']*["'][^>]*>/gi;
+/** Its value, in whichever attribute carries it. */
+const TAG_VALUE = /(\b(?:content|value)\s*=\s*)(["'])[^"']{16,}\2/gi;
 
 const GOOGLE_API_KEY = /AIza[0-9A-Za-z_-]{35}/g;
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
@@ -41,6 +47,7 @@ export function scrubCapture(html: string): string {
     .replace(JWT, 'jwt-gizli')
     .replace(PERSONAL_FIELD, (_all, quote: string, key: string, colon: string, mark?: string) => `${quote}${key}${quote}${colon}${mark ? mark + mark : '""'}`)
     .replace(CREDENTIAL_FIELD, (_all, quote: string, key: string, colon: string, mark: string) => `${quote}${key}${quote}${colon}${mark}${mark}`)
+    .replace(CREDENTIAL_TAG, (tag) => tag.replace(TAG_VALUE, '$1$2$2'))
     .replace(GOOGLE_API_KEY, 'AIza-gizli')
     .replace(EMAIL, 'gizli@ornek.com');
 }

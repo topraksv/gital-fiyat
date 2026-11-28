@@ -77,16 +77,14 @@ const SEO_SUFFIX = /\s+(?:en\s+ucuz\s+)?fiyat(?:[ıi]|lar[ıi])(?:\s*(?:ve|,)\s*
 /** A reseller's name written before the product ("Misda Store Dercos …", "Ayka Shop …"). */
 const SELLER_PREFIX = /^[\p{L}\d&.'-]{2,20}\s+(?:store|shop|market|mağaza|magaza|online|outlet|butik)\s+(?=\S)/iu;
 
+/** Removes the site name and "Fiyatı, Yorumları" a shop writes after a product's name, and nothing of the name. */
+export function stripSiteSuffix(raw: string): string {
+  return raw.replace(/\s+/g, ' ').trim().replace(SITE_SUFFIX, '').replace(SEO_SUFFIX, '').replace(/\s*[-|–—]\s*$/, '').trim();
+}
+
 /** Removes "Sponsorlu Reklam -" prefixes, site suffixes and the marketing tail after a colon (Amazon style titles). */
 export function cleanTitle(raw: string): { title: string; sponsored: boolean; tail: string } {
-  let title = raw
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(SITE_SUFFIX, '')
-    .replace(SEO_SUFFIX, '')
-    .replace(/\s*[-|–—]\s*$/, '')
-    .replace(SELLER_PREFIX, '')
-    .trim();
+  let title = stripSiteSuffix(raw).replace(SELLER_PREFIX, '').trim();
   let sponsored = false;
   const prefix = /^(?:sponsorlu(?:\s+reklam)?|sponsored|reklam)\s*[-–—:|]\s*/i;
   if (prefix.test(title)) {

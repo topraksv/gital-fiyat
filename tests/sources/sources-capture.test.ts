@@ -78,6 +78,12 @@ describe('readers on pages captured in the owner’s browser', () => {
     const hb = readProductFromDocument(page('hepsiburada-product'), 'https://www.hepsiburada.com/x');
     expect(hb?.listing.brand).toBe('Owersea');
     expect(hb?.price).toBe(299);
+    // gital names a wish by `name`: the shop's words go from it as from the identity.
+    expect([n11, ty, hb].map((p) => p?.name)).toEqual([
+      'Sensörlü Otomatik Plastik Çöp Kovası 12 Litre + Deterjan Hazneli Silikon Klozet Fırçası Beyaz',
+      'naft Ultra Büyük Eşya Mobilya Sarma Koruma Ambalaj Streci Taşıma Taşınma Koli Palet Streç 1000 gr 50x100',
+      'Owersea Palet Streç 1000 gr 50 x 200 1kg Ultra Büyük Eşya Mobilya Sarma Koruma Ambalaj Streci',
+    ]);
   });
 });
 

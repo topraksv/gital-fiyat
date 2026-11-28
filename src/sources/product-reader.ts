@@ -1,4 +1,4 @@
-import { parseTrPrice } from '../domain/index.ts';
+import { parseTrPrice, stripSiteSuffix } from '../domain/index.ts';
 import { hasType, inLira, isObject, jsonLdObjects, offersForeign, productFromJsonLd, str, type JsonLdProduct, type JsonObject } from './jsonld.ts';
 
 const text = (el: Element | null | undefined): string | null => el?.textContent?.replace(/\s+/g, ' ').trim() || null;
@@ -83,7 +83,7 @@ export function readProductFromDocument(doc: Document, url: string): ReadProduct
     !offersForeign([main?.['offers'], ...(Array.isArray(main?.['hasVariant']) ? main['hasVariant'].map((v) => (isObject(v) ? v['offers'] : null)) : [])]);
   const price = fromLd?.price ?? (lira ? (parseTrPrice(ogPrice) ?? domPrice(doc)) : null);
   const own = ldName ?? h1;
-  const name = own ? cleanCandidate(own) : shopless(ogTitle ?? doc.title);
+  const name = nameOf(own, ogTitle ?? (doc.title || null));
   const siteBrand = SITE_BRANDS[host];
   return {
     listing: {
@@ -99,7 +99,7 @@ export function readProductFromDocument(doc: Document, url: string): ReadProduct
     url: fromLd?.url ?? url,
     image: pictureOf([fromLd?.image, meta(doc, 'og:image')], url),
     inStock: fromLd?.inStock ?? null,
-    name: name || null,
+    name,
   };
 }
 
@@ -112,12 +112,28 @@ function cleanCandidate(s: string): string {
     .trim();
 }
 
-/** A shop's `<title>` sentence as the product's name: "Kupa seti fiyatı ve yorumları - Mağaza" → "Kupa seti". */
-const shopless = (s: string): string =>
-  cleanCandidate(s)
-    .replace(/\s[-–]\s[^-–]{2,30}$/, '')
-    .replace(/\s+fiyat(?:ı|ları)?(?:\s.*)?$/i, '')
-    .trim();
+/**
+ * The name the page gives its product, less what shops write after it: "… Fiyatları ve Özellikleri" even in
+ * JSON-LD (N11). A `<title>` or og:title also loses its last " - Shop". Not `cleanTitle`: its colon and seller
+ * cuts read a result row, and on a page's own name they cut "LEGO Star Wars: Millennium Falcon 75192".
+ */
+function nameOf(own: string | null, sentence: string | null): string | null {
+  const name = own ? cleanCandidate(own) : sentence ? cleanCandidate(sentence).replace(/\s[-–]\s[^-–]{2,30}$/, '') : '';
+  return stripSiteSuffix(name) || null;
+}
+
+/**
+ * Amazon writes its sales copy after a colon and a space: "Apple iPhone 17 Pro 256 GB: 6,3 inç ekran, …". The
+ * tail goes when the head already names a model, by a number, and is the shorter part: "LEGO Star Wars: …",
+ * "URBAN Care No: 4 …" and a lens's "F:1.8" stay whole (measured on the live pools' Amazon titles).
+ */
+function amazonName(title: string | null): string | null {
+  const name = nameOf(title, null);
+  const colon = name?.search(/:\s/) ?? -1;
+  if (!name || colon < 0) return name;
+  const head = name.slice(0, colon).trim();
+  return /\d/.test(head) && head.length < name.length - colon ? head : name;
+}
 
 const SPEC_PATTERN = /\d\s*(?:x|×)\s*\d|\d\s*(?:gb|tb|ml|lt|litre|kg|cm|mm|inç|inch|")/i;
 
@@ -228,6 +244,6 @@ function readAmazonProduct(doc: Document, url: string): ReadProduct | null {
     // The full size: `src` is the 300-pixel preview, blurred on a phone's screen.
     image: picture?.getAttribute('data-old-hires') || picture?.getAttribute('data-a-hires') || (picture?.getAttribute('src') ?? null),
     inStock: availability ? !/stokta yok|mevcut değil|currently unavailable/i.test(availability) : null,
-    name: title,
+    name: amazonName(title),
   };
 }
