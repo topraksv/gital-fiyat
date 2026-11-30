@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
-import { compareIdentities, extractIdentity, rankOffers, scoreOffers } from '../../src/domain/index.ts';
+import { decide, extractIdentity, rankOffers, scoreOffers } from '../../src/domain/index.ts';
 import { readProductFromDocument } from '../../src/sources/product-reader.ts';
 import { SOURCES, sourceById } from '../../src/sources/registry.ts';
 
@@ -49,14 +49,6 @@ describe('readers on pages captured in the owner’s browser', () => {
     expect(ptt.offers[0]).toMatchObject({ price: 1499.9, title: 'Sensörlü Çöp Kovası Plastik 12 Litre + Deterjan Hazneli Silikon Klozet Fırçası' });
   });
 
-  it('Cimri: result cards with the store that has the price', () => {
-    const r = search('cimri');
-    expect(r.method).toBe('cards');
-    expect(r.offers).toHaveLength(6);
-    expect(r.offers[1]).toMatchObject({ price: 1469.9, seller: 'Trendyol' });
-    expect(r.offers[1]?.url).toMatch(/^https:\/\/www\.cimri\.com\/arama\?q=Geseus/);
-  });
-
   it('Teknosa and IKEA: unrelated results are read but never matched', () => {
     const ref = extractIdentity({ title: 'Geseus Sensörlü Çöp Kovası Plastik 12 Litre + Deterjan Hazneli Silikon Klozet Fırçası', brand: 'Geseus' });
     for (const id of ['teknosa', 'ikea']) {
@@ -90,7 +82,7 @@ describe('readers on pages captured in the owner’s browser', () => {
 describe('the Geseus search, all captured sources together', () => {
   // The owner's report: a metal detergent bucket was shown as "Birebir aynı" at 100%.
   const ref = extractIdentity({ title: 'Geseus Sensörlü Çöp Kovası Plastik 12 Litre + Deterjan Hazneli Silikon Klozet Fırçası - Fiyatı', brand: 'Geseus' });
-  const offers = SOURCES.filter((s) => ['trendyol', 'hepsiburada', 'n11', 'pttavm', 'cimri', 'teknosa', 'ikea'].includes(s.id)).flatMap(
+  const offers = SOURCES.filter((s) => ['trendyol', 'hepsiburada', 'n11', 'pttavm', 'teknosa', 'ikea'].includes(s.id)).flatMap(
     (s) => s.parseSearch(page(`${s.id}-search`), s.searchUrl('x')).offers,
   );
   const ranked = rankOffers(scoreOffers(ref, offers));
@@ -112,7 +104,54 @@ describe('the Geseus search, all captured sources together', () => {
 
   it('never calls a detergent bucket, the slim 9-litre bin or another product the same', () => {
     const detergent = extractIdentity({ title: 'Yıldıray Metal Metal Bölmeli Çamaşır Bulaşık Deterjan Kovası Krem Tek Ebat', price: 899 });
-    expect(compareIdentities(ref, detergent).sameProduct).toBe(false);
+    expect(decide(ref, detergent).sameProduct).toBe(false);
     for (const s of ranked.filter((x) => /Slim|9 Lt/.test(x.offer.title))) expect(s.match.sameProduct).toBe(false);
+  });
+});
+
+// Search pages recorded in the owner's browser on 2026-11-29 (see fixtures/captures/2026-11-29/README.md).
+const page1129 = (id: string): Document =>
+  parseHTML(gunzipSync(readFileSync(new URL(`../fixtures/captures/2026-11-29/${id}-search.html.gz`, import.meta.url))).toString('utf8'))
+    .document as unknown as Document;
+
+describe('store readers on the search pages recorded on 2026-11-29', () => {
+  const cases: readonly [id: string, query: string, method: string, min: number, price: number, title: string][] = [
+    ['itopya', 'Logitech G PRO SUPERLIGHT 2 SE', 'links', 4, 4999, 'LOGITECH PRO X SUPERLIGHT 2C SE 44000 DPI 1000Hz Kablosuz Siyah Gaming Mouse'],
+    ['gurgencler', 'JBL Flip 6', 'cards', 12, 8091, 'JBL Flip 7 Bluetooth Hoparlör - Kırmızı'],
+    ['koctas', 'Arzum OK004 Okka Minio', 'cards', 16, 9299, 'Grundig Tcm 7061 D Türk Kahvesi Makinesi'],
+    ['karaca', 'BRITA Marella XL 3x MAXTRA PRO 3,5 Litre', 'json-ld', 33, 1589, 'Brita BRITA Marella XL 3x Maxtra Pro All-In-1 Filtreli Su Arıtma Sürahisi – Mavi (3,5 L)'],
+    ['vivense', 'çift kişilik nevresim takımı', 'cards', 10, 2539, 'Sahil Nevresim Takımı, Mavi, Çift Kişilik'],
+    ['dr', 'LEGO Technic Kazıcı Yükleyici 42197', 'cards', 20, 231.2, 'Lego Technic Mighty Machines 42233'],
+    ['kitapyurdu', 'Atatürk', 'cards', 14, 360.36, 'Atatürk'],
+    ['lcw', 'Tonny Black Poli Bot Kadın', 'catalog-model', 16, 1443.97, 'Kadın Siyah Kalın Poli Taban İçi Astarlı Süet Görünümlü Günlük Bot'],
+    ['koton', 'The North Face Glacier Fleece', 'cards', 8, 499.99, 'Pamuklu Şerit Detaylı Havlu Şort'],
+    ['defacto', 'U.S. Polo Assn. Mom High Waist Fit Jean Pantolon Kadın', 'cards', 23, 623.99, 'Mom Fit Yüksek Bel Jean'],
+    ['flo', 'adidas Samba Crib Unisex', 'cards', 3, 2599, 'JI2758 SAMBA CRIB Unisex Çocuk Günlük Spor Ayakkabısı'],
+    ['gratis', "L'Oreal Paris L'Oreal Revitalift 30 ml", 'links', 7, 974.5, 'Loreal Paris Revitalift Lazer Saf Retinol Gece Serumu 30 ml'],
+  ];
+  it.each(cases)('%s: %s', (id, query, method, min, price, title) => {
+    const source = sourceById(id);
+    if (!source) throw new Error(id);
+    const r = source.parseSearch(page1129(id), source.searchUrl(query));
+    expect(r.method).toBe(method);
+    expect(r.offers.length).toBeGreaterThanOrEqual(min);
+    const host = new URL(source.origin).hostname;
+    expect(r.offers.every((o) => o.price !== null && new URL(o.url).hostname === host)).toBe(true);
+    // Which search found it is no part of the link: the same product found again keeps its id.
+    expect(r.offers.some((o) => /[?&](?:filter_name|s_token|s_time|waw_keyword)=/.test(o.url))).toBe(false);
+    expect(r.offers[0]).toMatchObject({ price, title });
+  });
+
+  // FLO writes the brand in an element of its own, LC Waikiki in its catalogue; Koton and DeFacto sell only their own labels.
+  it.each([
+    ['flo', 'adidas Samba Crib Unisex', 'adidas'],
+    ['lcw', 'Tonny Black Poli Bot Kadın', 'TONNY BLACK'],
+    ['koton', 'The North Face Glacier Fleece', 'Koton'],
+    ['defacto', 'U.S. Polo Assn. Mom High Waist Fit Jean Pantolon Kadın', 'DeFacto'],
+  ])("gives %s's cards their brand, so a branded search keeps or drops them", (id, query, brand) => {
+    const source = sourceById(id);
+    if (!source) throw new Error(id);
+    const r = source.parseSearch(page1129(id), source.searchUrl(query));
+    expect(r.offers.every((o) => o.listing.brand === brand)).toBe(true);
   });
 });

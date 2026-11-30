@@ -25,6 +25,8 @@ describe('identity extraction from real titles (2026-11-23)', () => {
     expect(i.brand).toMatchObject({ name: 'apple', source: 'series' });
     expect(i.modelTokens).toEqual(['iphone', '17', 'pro']);
     expect(i.color?.family).toBe('orange');
+    // Trendyol's colour field can hold the variant's capacity: the title's colour is the one read.
+    expect(id('Apple iPhone 18 Pro 2TB Burgundy', { color: '2 TB' }).color).toEqual(id('Apple iPhone 18 Pro 2TB Burgundy').color);
   });
 
   it('separates RAM from storage and reads the Apple part number', () => {
@@ -102,6 +104,8 @@ describe('query generation', () => {
 
   it('works for free text', () => {
     expect(generateQueries(id('iphone 17 pro 256'))[0]?.text).toBe('Apple iphone 17 pro 256 GB');
+    // The word before the type is both the unknown brand's place and a model word: it is written once.
+    expect(generateQueries(id('kapsül kahve makinesi'))[0]?.text).toBe('kapsül kahve makinesi');
   });
 });
 
@@ -134,6 +138,11 @@ describe('types, gifts and brands (v2)', () => {
     expect(r.keyTokens).toEqual(['morum']);
     expect(r.attributes.dimensions).toBe('80x250');
     expect(generateQueries(r)[0]?.text).toBe('IKEA MORUM yolluk 80x250');
+    // The breadcrumb names the kind the title leaves out; the query keeps the title's own word for it.
+    const food = id('Royal Canin Poodle Adult - Poodle Maması 3 kg', { brand: 'Royal Canin', category: 'Pet Shop > Köpek Maması' });
+    expect(food.productType?.id).toBe('dog-food');
+    expect(generateQueries(food)[0]?.text).toBe('Royal Canin Poodle Maması 3 kg');
+    expect(id('Pro Plan Sterilised Somonlu Kedi Maması 10 kg').productType?.id).toBe('cat-food');
   });
 
   it('keeps an unconfirmed brand field as a model word', () => {
@@ -145,6 +154,50 @@ describe('types, gifts and brands (v2)', () => {
   });
 
   it('does not take a color word for a type', () => {
-    expect(id('Krem Rengi Örgü Kazak').productType?.id).toBe('top');
+    expect(id('Krem Rengi Örgü Kazak').productType?.id).toBe('knitwear');
+    // Nor a word inside a feature ("Taşma Önleyici" folds to the word for a collar); a metal is a colour.
+    const okka = id('Arzum OK004 Okka Minio Türk Kahvesi Makinesi Taşma Önleyici Sistem 4 Fincan Kapasiteli Bakır');
+    expect(okka.productType?.id).toBe('coffee-machine');
+    expect(okka.color?.family).toBe('copper');
+    // A book's barcode makes it a book, whatever its title says.
+    expect(id('Nutuk (Mustafa Kemal Atatürk)', { gtin: '9789759914288' }).productType?.id).toBe('book');
+  });
+});
+
+describe('reading what decides the group (2026-11-29)', () => {
+  it('tells a part or a listing made for other models from the product', () => {
+    expect(id('Xiaomi Mi Vacuum S10T Robot Süpürge Sağ Tekerlek').isAccessory).toBe(true);
+    expect(id('Xiaomi S10T Robot Süpürge Fan Motoru').isAccessory).toBe(true);
+    expect(id('İcanpares Bosch Uyumlu BBS711ANM, BBS711TR, BBS711W, BBS712A Şarjlı Dikey Süpürge Duvar Askı Aparatı').isAccessory).toBe(true);
+    expect(id('Xiaomi Mi Robot Vacuum S10T Robot Süpürge').isAccessory).toBe(false);
+    // "İçin" after who uses it, and a type head written without its suffix, are the product.
+    expect(id('PUMA Suede Xl Spor Ayakkabı Erkekler İçin Kauçuk Tabanlı Süet Malzeme ile Konforlu Tasarım - Siyah').isAccessory).toBe(false);
+    expect(id('Prima Premium Care Külot Bez Ultra Fırsat Paketi 4 Numara 88 Adet Bebek Bezi').isAccessory).toBe(false);
+    expect(id('Arzum OK004 Okka Minio Rezistans Orjinal').isAccessory).toBe(true);
+  });
+
+  it('reads a pack written as a count of packs or a count times a weight', () => {
+    expect(id('Prima Premium Care Külot Bez 4 Numara 88 Adet Bebek Bezi (2 paketi)').packCount).toBe(176);
+    const food = id('Royal Canin Poodle Yetişkin Köpek Maması 2 x 3 KG');
+    expect(food).toMatchObject({ packCount: 2, attributes: { capacityKg: 3 }, nameTokens: ['poodle', 'yetiskin'] });
+    expect(id('Nescafe Xpress Vanilla Soğuk Kahve 24x250 ML')).toMatchObject({ packCount: 24, attributes: { volumeMl: 250 } });
+    // Said twice, it is one count.
+    expect(id("Fairy Bulaşık Makinesi Kapsülü 4'lü Paket 4 Adet").packCount).toBe(4);
+    // A letter size goes, the same letter inside a word stays.
+    expect(id('Defacto Standart Fit Kapüşonlu Sweatshirt Antrasit S').nameTokens[0]).toBe('standart');
+  });
+
+  it('reads what is sold with the product, not as the product', () => {
+    expect(id('Philips Airfryer Xxl Connected Fritöz Siyah 5000 SERİ + Dijital Mutfak Tartısı Hediye').bundle).toBe(true);
+    expect(id('Oral-B Diş Eti Bakımı Derinlemesine Temizlik Diş Macunu 65 ML + Diş Fırçası').bundle).toBe(true);
+    const shaver = id('Philips OneBlade QP2724/20 Tıraş Makinesi + 2 Yedek Bıçak');
+    expect(shaver).toMatchObject({ bundle: true, isAccessory: false });
+    expect(id('Xiaomi Redmi Note 14 Pro+ 5G 256 GB').bundle).toBe(false);
+    // The gift goes, the colour before it stays.
+    expect(id('Apple iPhone 17 Pro 256 GB Kozmik Turuncu Kılıf Hediyeli').color?.family).toBe('orange');
+  });
+
+  it('reads the model name from the clause that names it, not from a code alone', () => {
+    expect(id('LOGITECH 910-006929, MX Anywhere 3S, Siyah, Bluetooth, 8000dpi, Lazer, Mouse').nameTokens).toEqual(['mx', 'anywhere', '3s']);
   });
 });

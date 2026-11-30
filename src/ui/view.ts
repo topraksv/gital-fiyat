@@ -1,5 +1,6 @@
 import {
-  BAND_LABEL,
+  quotable,
+  type ModelRow,
   type Band,
   type Condition,
   type ScoredOffer,
@@ -11,10 +12,7 @@ import {
 import type { Memberships } from '../data/settings.ts';
 import type { PricePoint } from '../data/store.ts';
 import { formatPrice, h, safeUrl, timeAgo } from './dom.ts';
-import { icon, ring, setRing, type IconName } from './icons.ts';
-
-export type Tab = Exclude<Band, 'unrelated'>;
-export const TABS: readonly Tab[] = ['same', 'near', 'similar', 'weak'];
+import { icon, type IconName } from './icons.ts';
 
 export interface Filters {
   readonly warranty: 'all' | 'official' | 'no-importer';
@@ -50,19 +48,15 @@ export interface ProgressExtras {
   readonly onCapture: () => void;
 }
 
-const TAB_SHORT: Readonly<Record<Tab, string>> = {
-  same: 'Birebir aynı',
-  near: 'Neredeyse',
-  similar: 'Benzer',
-  weak: 'Az benzer',
-};
-
-const TAB_HINT: Readonly<Record<Tab, string>> = {
-  same: 'Aradığın ürünün kendisi. En ucuzu en üstte.',
-  near: 'Aynı ürün; renk, beden, kapasite, garanti ya da durum farkı var veya model doğrulanamadı.',
-  similar: 'Aynı cins, yakın fiyatlı başka ürünler: yerine geçebilir. En yakın 20 tanesi, benzerliğe göre sıralı.',
-  weak: 'Bu ürünün aksesuarları, çok farklı fiyatlı aynı cins ürünler ve yakın türler; en yakın 12 tanesi.',
-};
+/**
+ * One list, in three groups (docs/SPEC.md 9.2). "Farklı" puts a listing among the other models, where the owner
+ * can take the verdict back.
+ */
+const GROUPS: readonly { readonly title: string; readonly hint: string; readonly bands: readonly Band[] }[] = [
+  { title: 'Aynı', hint: 'Aradığın ürünün kendisi; en ucuzu en üstte.', bands: ['same'] },
+  { title: 'Benzer', hint: 'Aynı ürünün başka seçeneği: renk, beden, kapasite, garanti ya da durum farkı.', bands: ['near'] },
+  { title: 'Başka modeller', hint: 'Aynı markanın aynı cins başka modelleri.', bands: ['similar', 'weak'] },
+];
 
 const PHASE_LABEL: Readonly<Record<SearchPhase, string>> = {
   search: 'Mağazalar taranıyor',
@@ -141,7 +135,7 @@ export function renderWelcome(el: HTMLElement, notice: string | null): void {
       {},
       h('li', {}, icon('target'), h('span', {}, 'Ürün sayfasında simgeye ya da sayfadaki ', h('b', {}, 'Uygun fiyatı bul'), ' düğmesine bas.')),
       h('li', {}, icon('search'), h('span', {}, 'Ya da ürünün adını, model kodunu veya linkini yukarıya yaz.')),
-      h('li', {}, icon('sparkle'), h('span', {}, 'Her teklifte benzerlik oranı ve "Neden?" açıklaması var.')),
+      h('li', {}, icon('sparkle'), h('span', {}, 'Sonuçlar Aynı, Benzer ve Başka modeller diye ayrılır; her ilanın "Neden?" açıklaması var.')),
     ),
   );
   el.hidden = false;
@@ -192,7 +186,9 @@ const PHASE_SHARE: Readonly<Record<SearchPhase, [number, number]>> = {
 const seconds = (ms: number | null): string => (ms === null ? '–' : `${(ms / 1000).toFixed(1).replace('.', ',')} sn`);
 
 export function renderProgress(el: HTMLElement, s: SearchSnapshot, extras: ProgressExtras | null = null): void {
-  const active = s.sources.filter((x) => x.state !== 'disabled');
+  // An aggregator is asked only to find stores' offers: the owner sees the stores alone.
+  const shown = s.sources.filter((x) => !x.background);
+  const active = shown.filter((x) => x.state !== 'disabled');
   const finished = active.filter((x) => x.state !== 'waiting' && x.state !== 'running').length;
   const [from, to] = PHASE_SHARE[s.phase];
   const share = s.phase === 'search' && active.length ? from + (to - from) * (finished / active.length) : s.phase === 'done' ? 1 : from;
@@ -202,7 +198,7 @@ export function renderProgress(el: HTMLElement, s: SearchSnapshot, extras: Progr
   let fill = el.querySelector<HTMLElement>('.bar-fill');
   if (!fill) {
     fill = h('div', { class: 'bar-fill' });
-    el.replaceChildren(h('div', { class: 'progress-head' }), h('div', { class: 'bar' }, fill), h('div', { class: 'sources' }), h('div', { class: 'aggregates' }));
+    el.replaceChildren(h('div', { class: 'progress-head' }), h('div', { class: 'bar' }, fill), h('div', { class: 'sources' }));
   }
   fill.style.width = `${Math.round(share * 100)}%`;
   const head = el.querySelector<HTMLElement>('.progress-head');
@@ -214,9 +210,9 @@ export function renderProgress(el: HTMLElement, s: SearchSnapshot, extras: Progr
       : h('span', { title: 'İlk teklif · ilk birebir aynı teklif · toplam' }, `ilk sonuç ${seconds(t?.firstOffer ?? null)} · toplam ${seconds(t?.done ?? null)}`),
   );
   let warning = el.querySelector<HTMLElement>('.health');
-  const broken = extras?.broken ?? [];
+  const broken = (extras?.broken ?? []).filter((id) => shown.some((x) => x.id === id));
   if (broken.length) {
-    const names = broken.map((id) => s.sources.find((x) => x.id === id)?.name ?? id).join(', ');
+    const names = broken.map((id) => shown.find((x) => x.id === id)?.name ?? id).join(', ');
     const signature = names;
     if (!warning) {
       warning = h('div', { class: 'health' });
@@ -236,7 +232,7 @@ export function renderProgress(el: HTMLElement, s: SearchSnapshot, extras: Progr
   // One chip per source, changed only when its state or count changes (its icon pops once then).
   const sources = el.querySelector<HTMLElement>('.sources');
   if (sources) {
-    const chips = s.sources.map((src) => {
+    const chips = shown.map((src) => {
       const signature = `${src.state}|${src.count}`;
       let chip = sources.querySelector<HTMLElement>(`[data-source="${src.id}"]`);
       if (chip && chip.dataset['signature'] === signature) return chip;
@@ -249,22 +245,6 @@ export function renderProgress(el: HTMLElement, s: SearchSnapshot, extras: Progr
       return chip;
     });
     reconcile(sources, chips);
-  }
-  const aggregates = el.querySelector<HTMLElement>('.aggregates');
-  if (aggregates) {
-    aggregates.replaceChildren(
-      ...(s.aggregatePages.length
-        ? [
-            'Satıcıları okunan: ',
-            ...s.aggregatePages.flatMap((p, i) => {
-              const href = safeUrl(p.url);
-              const label = `${p.title.split(':')[0]}${p.sellerCount ? ` · ${p.sellerCount} satıcı` : ''}`;
-              const attrs = { href, target: '_blank', rel: 'noopener noreferrer', title: p.title };
-              return [i ? ', ' : '', href ? h('a', attrs, label) : label];
-            }),
-          ]
-        : []),
-    );
   }
   el.hidden = false;
 }
@@ -294,7 +274,7 @@ function priceVerdict(best: ScoredOffer, history: readonly PricePoint[]): HTMLEl
   const price = best.netPrice;
   const storeBadge = best.offer.tags?.find((t) => /düşük fiyat/i.test(t));
   const earlier = history.filter((p) => Date.now() - p.at > 36e5);
-  if (price === null || (!earlier.length && !storeBadge)) return storeBadge ? h('div', { class: 'verdict good' }, icon('check', 13), storeBadge) : null;
+  if (price === null || !earlier.length) return storeBadge ? h('div', { class: 'verdict good' }, icon('check', 13), storeBadge) : null;
   const lowest = earlier.reduce((a, b) => (b.best < a.best ? b : a), earlier[0] as PricePoint);
   const average = earlier.reduce((s, p) => s + p.best, 0) / earlier.length;
   const diff = (price - lowest.best) / lowest.best;
@@ -330,14 +310,14 @@ function sparkline(points: readonly PricePoint[], current: number | null): HTMLE
 }
 
 export function renderHero(el: HTMLElement, results: readonly ScoredOffer[], done: boolean, extras: HeroExtras | null = null): void {
-  const same = results.filter((s) => s.match.band === 'same' && s.netPrice !== null && !s.suspicious);
-  const pool = same.length ? same : results.filter((s) => s.match.band === 'near' && s.netPrice !== null && !s.suspicious);
+  const pool = quotable(results);
+  const same = pool.filter((s) => s.match.band === 'same');
   const best = pool[0];
   if (!best || best.netPrice === null) {
     el.hidden = !done;
     if (el.dataset['signature'] !== 'empty') {
       el.dataset['signature'] = 'empty';
-      el.replaceChildren(h('div', { class: 'eyebrow' }, 'En uygun'), h('p', { class: 'hero-empty' }, 'Birebir aynı ürün bulunamadı. Benzer ürünlere göz at.'));
+      el.replaceChildren(h('div', { class: 'eyebrow' }, 'En uygun'), h('p', { class: 'hero-empty' }, 'Aynı ürün bulunamadı. Benzer ilanlara göz at.'));
     }
     shownBest = null;
     return;
@@ -368,7 +348,7 @@ export function renderHero(el: HTMLElement, results: readonly ScoredOffer[], don
       })()
     : null;
   const children: (HTMLElement | null)[] = [
-    h('div', { class: 'eyebrow' }, icon('sparkle', 13), same.length ? 'Sana maliyeti · birebir aynı' : 'En yakın seçenek · neredeyse aynı'),
+    h('div', { class: 'eyebrow' }, icon('sparkle', 13), same.length ? 'Sana maliyeti · aynı ürün' : 'En yakın seçenek · benzer'),
     h('div', { class: 'hero-row' }, h('div', { class: 'hero-price' }, priceValue, h('small', {}, 'TL')), extras ? sparkline(extras.history, best.netPrice) : null),
     h('div', { class: 'hero-store' }, [best.offer.seller, best.offer.sellerCount === null ? best.offer.sourceName : null].filter(Boolean).join(' · ')),
     best.cost?.notes.length ? h('div', { class: 'hero-sub' }, best.cost.notes.join(' · ')) : null,
@@ -385,33 +365,6 @@ export function renderHero(el: HTMLElement, results: readonly ScoredOffer[], don
   el.replaceChildren(...children.filter((c): c is HTMLElement => c !== null));
   countTo(priceValue, shownBest, best.netPrice);
   shownBest = best.netPrice;
-  el.hidden = false;
-}
-
-export function renderTabs(el: HTMLElement, results: readonly ScoredOffer[], active: Tab, onSelect: (tab: Tab) => void): void {
-  const count = (tab: Tab) => results.filter((s) => s.match.band === tab).length;
-  let indicator = el.querySelector<HTMLElement>('.tab-indicator');
-  if (!indicator) {
-    indicator = h('span', { class: 'tab-indicator', 'aria-hidden': 'true' });
-    el.style.position = 'sticky';
-  }
-  const buttons = TABS.map((tab) => {
-    const b = h(
-      'button',
-      { type: 'button', role: 'tab', class: `tab band-${tab}`, 'aria-selected': String(tab === active), title: BAND_LABEL[tab] },
-      h('span', { class: 'count' }, count(tab)),
-      TAB_SHORT[tab],
-    );
-    b.addEventListener('click', () => onSelect(tab));
-    return b;
-  });
-  el.replaceChildren(indicator, ...buttons);
-  const index = TABS.indexOf(active);
-  requestAnimationFrame(() => {
-    const width = (el.clientWidth - 6) / TABS.length;
-    indicator.style.width = `${width}px`;
-    indicator.style.transform = `translateX(${index * width}px)`;
-  });
   el.hidden = false;
 }
 
@@ -440,9 +393,45 @@ export function renderSkeleton(el: HTMLElement): void {
   el.replaceChildren(sk(), sk(), sk());
 }
 
+/** Typed text: the models the stores sell under it, most stores first; one opens that model's exact search. */
+export function renderModels(el: HTMLElement, s: SearchSnapshot, onPick: (row: ModelRow) => void): void {
+  if (s.phase !== 'done') {
+    if (el.dataset['signature'] !== 'waiting') renderSkeleton(el);
+    el.dataset['signature'] = 'waiting';
+    return;
+  }
+  const rows = s.models ?? [];
+  const signature = rows.map((r) => `${r.representative.offer.id}:${r.cheapest.netPrice}`).join('|') || 'none';
+  if (el.dataset['signature'] === signature) return;
+  el.dataset['signature'] = signature;
+  if (!rows.length) {
+    el.replaceChildren(h('p', { class: 'empty' }, 'Bu yazıyla satılan bir model bulamadım. Daha belirgin yaz: ürünün türünü ("buharlı temizleyici") ya da markasını ve modelini ("Karcher SC 3").'));
+    return;
+  }
+  el.replaceChildren(
+    h('h3', { class: 'subhead' }, h('span', {}, 'Bulunan modeller', h('b', {}, ` ${rows.length}`)), h('small', {}, 'En çok mağazada satılanlar üstte. Birine dokun, o modelin bütün fiyatlarını arayayım.')),
+    ...rows.map((r) => {
+      const button = h(
+        'button',
+        { type: 'button', class: 'offer model' },
+        thumb(r.representative.offer.imageUrl ?? r.cheapest.offer.imageUrl),
+        h(
+          'div',
+          { class: 'offer-body' },
+          h('div', { class: 'price' }, h('small', {}, 'en ucuz '), formatPrice(r.cheapest.netPrice)),
+          h('span', { class: 'title' }, r.title),
+          h('div', { class: 'meta' }, icon('store', 13), `${r.stores} mağazada · ${r.offers} ilan`),
+        ),
+      );
+      button.addEventListener('click', () => onPick(r));
+      return button;
+    }),
+  );
+}
+
 /**
- * Cards are created once per offer and updated in place: the entrance and ring animations run once, an
- * open "Neden?" stays open, and a card that moves in the ranking slides to its new place.
+ * Cards are created once per offer and updated in place: the entrance animation runs once, an open "Neden?"
+ * stays open, and a card that moves in the ranking slides to its new place.
  */
 const cards = new Map<string, { el: HTMLElement; signature: string }>();
 const PAGE = 40;
@@ -451,11 +440,6 @@ let shown = PAGE;
 /** A new search: every card is new. */
 export function resetCards(): void {
   cards.clear();
-  shown = PAGE;
-}
-
-/** Another tab: cards already shown keep their state (no replayed animation); the list starts short. */
-export function resetPaging(): void {
   shown = PAGE;
 }
 
@@ -470,33 +454,39 @@ function reconcile(parent: HTMLElement, nodes: readonly HTMLElement[]): void {
 
 const reducedMotion = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Sub-headings of the "Neredeyse aynı" tab: an option difference, or a match the titles cannot confirm. */
-const NEAR_GROUPS = {
-  variant: h('h3', { class: 'subhead' }, 'Aynı ürün, farklı seçenek', h('small', {}, 'renk, beden, hacim, garanti ya da durum farkı')),
-  unconfirmed: h('h3', { class: 'subhead' }, 'Muhtemelen aynı', h('small', {}, 'başlıklar uyuyor ama marka ya da model doğrulanamadı')),
-};
+/** A group's heading, made once so the list moves only what changed. */
+const heads = new Map<string, HTMLElement>();
+function groupHead(title: string, hint: string, count: number): HTMLElement {
+  let head = heads.get(title);
+  if (!head) {
+    head = h('h3', { class: 'subhead' });
+    heads.set(title, head);
+  }
+  const signature = `${count}`;
+  if (head.dataset['signature'] !== signature) {
+    head.dataset['signature'] = signature;
+    head.replaceChildren(h('span', {}, title, h('b', {}, ` ${count}`)), h('small', {}, hint));
+  }
+  return head;
+}
 
 export function renderResults(
   el: HTMLElement,
   results: readonly ScoredOffer[],
-  tab: Tab,
   done: boolean,
   memberships: Memberships,
   onMore?: () => void,
   actions?: CardActions,
 ): void {
-  const inTab = results.filter((s) => s.match.band === tab);
-  // "Neredeyse aynı": confirmed option differences first, unconfirmed matches after them.
-  const all = tab === 'near' ? [...inTab.filter((s) => s.match.relation !== 'unconfirmed'), ...inTab.filter((s) => s.match.relation === 'unconfirmed')] : inTab;
+  delete el.dataset['signature'];
+  const groups = GROUPS.map((g) => ({ ...g, offers: results.filter((s) => g.bands.includes(s.match.band)) })).filter((g) => g.offers.length);
+  const all = groups.flatMap((g) => g.offers);
   if (all.length === 0) {
     if (!done && results.length === 0) renderSkeleton(el);
-    else el.replaceChildren(h('p', { class: 'empty' }, done ? 'Bu grupta sonuç yok.' : 'Sonuçlar geliyor…'));
+    else el.replaceChildren(h('p', { class: 'empty' }, done ? 'Bu ürün mağazalarda bulunamadı.' : 'Sonuçlar geliyor…'));
     return;
   }
-  const list = all.slice(0, shown);
-  const hint = el.querySelector<HTMLElement>(':scope > .hint') ?? h('p', { class: 'hint' });
-  const hidden = results.filter((s) => s.match.band === 'unrelated').length;
-  hint.textContent = tab === 'weak' && hidden ? `${TAB_HINT[tab]} Başka cins ya da çok uzak bulunan ${hidden} sonuç gösterilmiyor.` : TAB_HINT[tab];
+  const list = new Set(all.slice(0, shown));
 
   // FLIP: remember where the visible cards are, place them, then slide them from there.
   const before = new Map<HTMLElement, number>();
@@ -507,8 +497,8 @@ export function renderResults(
   }
 
   let fresh = 0;
-  const nodes = list.map((s) => {
-    const signature = JSON.stringify([s.match.score, s.match.band, s.netPrice, s.offer.price, s.offer.verified, s.offer.inStock, s.offer.title, s.suspicious, s.match.reasons.map((r) => r.text), s.offer.imageUrl, actions?.verdictOf(s), actions?.isCompared(s.offer.id)]);
+  const card = (s: ScoredOffer): HTMLElement => {
+    const signature = JSON.stringify([s.match.band, s.netPrice, s.offer.price, s.offer.verified, s.offer.inStock, s.offer.title, s.match.reasons.map((r) => r.text), s.offer.imageUrl, actions?.verdictOf(s), actions?.isCompared(s.offer.id)]);
     const cached = cards.get(s.offer.id);
     if (cached && cached.signature === signature) return cached.el;
     if (cached) {
@@ -516,18 +506,22 @@ export function renderResults(
       cached.signature = signature;
       return cached.el;
     }
-    const card = offerCard(s, memberships, actions);
-    card.classList.add('enter');
-    card.style.setProperty('--delay', `${Math.min(fresh++ * 35, 350)}ms`);
-    card.addEventListener('animationend', () => card.classList.remove('enter'), { once: true });
-    cards.set(s.offer.id, { el: card, signature });
-    return card;
+    const made = offerCard(s, memberships, actions);
+    made.classList.add('enter');
+    made.style.setProperty('--delay', `${Math.min(fresh++ * 35, 350)}ms`);
+    made.addEventListener('animationend', () => made.classList.remove('enter'), { once: true });
+    cards.set(s.offer.id, { el: made, signature });
+    return made;
+  };
+  const nodes = groups.flatMap((g) => {
+    const shownHere = g.offers.filter((s) => list.has(s));
+    return shownHere.length ? [groupHead(g.title, g.hint, g.offers.length), ...shownHere.map(card)] : [];
   });
 
   const more =
-    all.length > list.length
+    all.length > list.size
       ? (() => {
-          const button = h('button', { type: 'button', class: 'button ghost more' }, `${all.length - list.length} sonuç daha göster`);
+          const button = h('button', { type: 'button', class: 'button ghost more' }, `${all.length - list.size} sonuç daha göster`);
           button.addEventListener('click', () => {
             shown += PAGE;
             onMore?.();
@@ -535,17 +529,10 @@ export function renderResults(
           return button;
         })()
       : null;
-  // Sub-headings between the two groups of "Neredeyse aynı".
-  const withHeads: HTMLElement[] = [];
-  if (tab === 'near') {
-    const firstUnconfirmed = list.findIndex((s) => s.match.relation === 'unconfirmed');
-    nodes.forEach((node, i) => {
-      if (i === 0 && firstUnconfirmed !== 0) withHeads.push(NEAR_GROUPS.variant);
-      if (i === firstUnconfirmed) withHeads.push(NEAR_GROUPS.unconfirmed);
-      withHeads.push(node);
-    });
-  } else withHeads.push(...nodes);
-  reconcile(el, [hint, ...withHeads, ...(more ? [more] : [])]);
+  // The owner sees that far results were left out, not the results.
+  const hidden = results.filter((s) => s.match.band === 'unrelated').length;
+  const note = done && hidden && !more ? h('p', { class: 'hint' }, `Başka ürün, parça ya da aksesuar olan ${hidden} ilan gösterilmiyor.`) : null;
+  reconcile(el, [...nodes, ...(more ? [more] : []), ...(note ? [note] : [])]);
 
   for (const [node, top] of before) {
     if (!node.isConnected) continue;
@@ -561,15 +548,9 @@ export function renderResults(
   }
 }
 
-/** Refreshes a card's content, keeping its ring (it slides to the new score) and an open "Neden?". */
+/** Refreshes a card's content, keeping its image and an open "Neden?". */
 function updateCard(el: HTMLElement, s: ScoredOffer, memberships: Memberships, actions?: CardActions): void {
   const next = offerCard(s, memberships, actions);
-  const oldRing = el.querySelector<SVGSVGElement>('svg.ring');
-  const newRing = next.querySelector<SVGSVGElement>('svg.ring');
-  if (oldRing && newRing) {
-    setRing(oldRing, s.match.score);
-    newRing.replaceWith(oldRing);
-  }
   const wasOpen = el.querySelector('details')?.open ?? false;
   if (wasOpen) next.querySelector('details')?.setAttribute('open', '');
   const oldThumb = el.querySelector('.thumb');
@@ -589,8 +570,6 @@ function hasMembership(program: string | null, m: Memberships): boolean {
   return false;
 }
 
-const ELECTRONICS = new Set(['phone', 'tablet', 'laptop', 'desktop', 'wearable', 'console', 'camera']);
-
 function offerCard(s: ScoredOffer, memberships: Memberships, actions?: CardActions): HTMLElement {
   const o = s.offer;
   const href = safeUrl(o.url);
@@ -598,19 +577,17 @@ function offerCard(s: ScoredOffer, memberships: Memberships, actions?: CardActio
   const badges: [string, string, IconName?][] = [];
   const w = WARRANTY_BADGE[s.identity.warranty];
   if (w) badges.push([w[0], w[1], 'shield']);
-  else if (ELECTRONICS.has(s.identity.category ?? '') && s.match.reasons.some((r) => r.code === 'warranty-unknown')) badges.push(['Garanti yazmıyor', 'warn', 'shield']);
   const c = CONDITION_BADGE[s.identity.condition];
   if (c) badges.push([c[0], c[1]]);
-  if (s.suspicious) badges.push(['Şüpheli ucuz', 'bad', 'alert']);
   if (s.identity.sponsored) badges.push(['Sponsorlu', '']);
   if (o.verified) badges.push(['Mağazada doğrulandı', 'good', 'check']);
-  if (o.listing.groupConfirmed) badges.push([`${o.listing.groupConfirmed} eşleştirdi`, 'good']);
   if (o.inStock === false) badges.push(['Stokta yok', 'bad']);
-  if (o.sellerCount) badges.push([`${o.sellerCount} satıcı`, '', 'store']);
   for (const tag of (o.tags ?? []).slice(0, 2)) badges.push([tag, /düşük fiyat|resmi/i.test(tag) ? 'good' : '', /taksit/i.test(tag) ? 'tag' : undefined]);
   if (s.match.sameProduct && s.match.confidence === 'low') badges.push(['Bilgi eksik', 'warn']);
+  // An option the listing leaves out: still the product, but not sure enough to be its price (docs/MATCHING.md §4).
+  if (s.match.band === 'same') for (const r of s.match.reasons.filter((x) => x.code.endsWith('-unstated'))) badges.push([r.text, 'warn']);
 
-  const meta = [o.seller, o.sourceKind === 'aggregator' && o.seller ? `${o.sourceName} üzerinden` : o.sourceName, o.deliveryText, timeAgo(o.updatedAt)]
+  const meta = [o.seller, o.sourceName, o.deliveryText, timeAgo(o.updatedAt)]
     .filter(Boolean)
     .join(' · ');
   // The price shown is what the owner pays; the public price stays visible when a membership lowers it.
@@ -619,6 +596,8 @@ function offerCard(s: ScoredOffer, memberships: Memberships, actions?: CardActio
   const sub = cost ? cost.notes.filter((n) => n !== 'kargo bilinmiyor').join(' · ') : '';
   const hasMember = o.memberPrice !== null && hasMembership(o.memberProgram, memberships);
 
+  // What sets it apart from the product searched for, as gital writes it: the first reason against it.
+  const difference = s.match.band === 'same' ? null : (s.match.reasons.find((r) => r.tone === 'bad')?.text ?? null);
   const verdict = actions?.verdictOf(s) ?? null;
   const verdictButton = (value: Verdict, label: string, ic: IconName) => {
     const b = h('button', { type: 'button', class: `chip-button${verdict === value ? ' on' : ''}`, 'aria-pressed': String(verdict === value), title: value === 'same' ? 'Bu ilan aradığım ürünün aynısı' : 'Bu ilan başka bir ürün' }, icon(ic, 12), label);
@@ -636,7 +615,7 @@ function offerCard(s: ScoredOffer, memberships: Memberships, actions?: CardActio
 
   return h(
     'article',
-    { class: `offer band-${s.match.band}${s.suspicious ? ' suspicious' : ''}` },
+    { class: `offer band-${s.match.band}` },
     thumb(o.imageUrl),
     h(
       'div',
@@ -651,14 +630,9 @@ function offerCard(s: ScoredOffer, memberships: Memberships, actions?: CardActio
           sub ? h('div', { class: 'price-sub' }, icon('truck', 13), sub) : null,
           !cost?.program && hasMember ? h('div', { class: 'member' }, `${o.memberProgram} ile ${formatPrice(o.memberPrice)}`) : null,
         ),
-        h(
-          'div',
-          { class: `sim band-${s.match.band}`, title: `Benzerlik %${s.match.score} · ${BAND_LABEL[s.match.band]}`, 'aria-label': `Benzerlik yüzde ${s.match.score}` },
-          ring(s.match.score),
-          h('span', { class: 'sim-value' }, `%${s.match.score}`),
-        ),
       ),
       href ? h('a', { class: 'title', href, target: '_blank', rel: 'noopener noreferrer', title: o.title }, o.title) : h('span', { class: 'title' }, o.title),
+      difference ? h('div', { class: 'difference' }, difference) : null,
       h('div', { class: 'meta' }, icon('store', 13), meta),
       badges.length ? h('div', { class: 'badges' }, ...badges.map(([text, tone, ic]) => h('span', { class: `badge ${tone}` }, ic ? icon(ic, 12) : null, text))) : null,
       h(
@@ -667,7 +641,7 @@ function offerCard(s: ScoredOffer, memberships: Memberships, actions?: CardActio
         h(
           'details',
           { class: 'why' },
-          h('summary', {}, `Neden %${s.match.score}?`, icon('chevron', 14)),
+          h('summary', {}, 'Neden?', icon('chevron', 14)),
           h(
             'ul',
             {},

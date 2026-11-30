@@ -30,7 +30,9 @@ const ECOMMERCE_DESCRIPTORS = [
   'sensorlu', 'sensor', 'pedalli', 'teleskopik', 'rayli', 'hazneli', 'bolmeli', 'kapakli', 'kapaksiz', 'tekerlekli',
   'sikmali', 'katlanir', 'surround', 'mikrofon', 'pivot', 'flat', 'curved', 'kavisli', 'monitoru', 'standart',
   'induksiyon', 'difuzyon', 'yapismaz', 'kaplama', 'vakumlu', 'sisme', 'kapusonlu', 'kisa', 'uzun', 'kollu', 'yaka',
-  'dik', 'bilekli', 'dusuk', 'yuruyus', 'kosu', 'gunluk', 'trekking', 'sehir', 'dag', 'yol', 'yaris', 'gezi',
+  'dik', 'bilekli', 'dusuk', 'yuruyus', 'kosu', 'gunluk', 'trekking', 'sehir', 'dag', 'yol', 'yaris', 'gezi', 'kuru', 'bakim',
+  // Patterns, like colours, are options of a garment, not its name.
+  'ekose', 'kareli', 'puantiyeli', 'leopar', 'kamuflaj', 'zebra', 'etnik', 'geometrik', 'cicekli', 'floral', 'jakarli',
   'intel', 'amd', 'nvidia', 'geforce', 'radeon', 'snapdragon', 'mediatek', 'helio', 'dimensity', 'exynos',
 ];
 
@@ -44,7 +46,7 @@ const FLUFF = new Set([
   'nesil', 'stil', 'sezon', 'koleksiyon', 'hediyelik', 'set', 'seti', 'takim', 'adet', 'parca', 'li', 'lu',
   'malzeme', 'malzemeli', 'konforlu', 'comfort', 'kolaylik', 'kolayligi', 'kolayligiyla', 'kalitede', 'etkili', 'karsi', 'karsiti', 'ozelligi', 'ozellikli',
   // Words that end brand names ("Rovigo Home", "Misda Store").
-  'home', 'store', 'shop', 'design', 'life', 'living', 'concept', 'collection', 'dekor', 'decor', 'official', 'boy',
+  'home', 'store', 'shop', 'design', 'life', 'living', 'concept', 'collection', 'dekor', 'decor', 'official', 'boy', 'ticaret',
 ]);
 
 /** Built on first use: the word list is large and most bundles (the page script) never need it. */
@@ -83,14 +85,10 @@ export function isDescriptor(token: string): boolean {
   if (/\d/.test(token)) return false;
   if (DISCRIMINATORS.has(token) || FORCED_IDENTIFIERS.has(token)) return false;
   if (CURATED.has(token) || isCommon(token)) return true;
+  // An everyday word in the plural or with a case ending is still everyday ("Kuru Ciltler İçin", "Kedilere").
+  const stem = token.replace(/(?:lar|ler)(?:i|in|a|e|da|de|dan|den)?$/, '');
+  if (stem !== token && stem.length >= 3 && isCommon(stem)) return true;
   return token.length >= 5 && DESCRIPTIVE_SUFFIX.test(token);
-}
-
-/** Weight of a model word when two titles are compared. */
-export function tokenWeight(token: string): number {
-  if (/\d/.test(token)) return 2;
-  if (DISCRIMINATORS.has(token)) return 1;
-  return isDescriptor(token) ? 0.3 : 1.5;
 }
 
 /** Light Turkish stemming, for matching only: kovası → kova, kulaklığı → kulaklık, yollukları → yolluk. */

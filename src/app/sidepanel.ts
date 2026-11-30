@@ -5,7 +5,7 @@ import {
   type PendingSearch,
   type ReadProductResponse,
 } from '../services/messages.ts';
-import { feedbackKey, rankOffers, scoreOffers, type ScoreOptions, type ScoredOffer, type SearchRequest, type SearchSnapshot } from '../domain/index.ts';
+import { feedbackKey, namesAProduct, quotable, rankOffers, scoreOffers, type ScoreOptions, type ScoredOffer, type SearchRequest, type SearchSnapshot } from '../domain/index.ts';
 import { installmentText } from '../domain/installments.ts';
 import type { CheckResult } from '../services/messages.ts';
 import { readProductFromDocument } from '../sources/product-reader.ts';
@@ -44,15 +44,13 @@ import {
   renderHero,
   renderProgress,
   renderReference,
+  renderModels,
   renderResults,
   renderSkeleton,
-  resetPaging,
-  renderTabs,
   renderWelcome,
   resetCards,
   type CardActions,
   type Filters,
-  type Tab,
   type Verdict,
 } from '../ui/view.ts';
 
@@ -63,7 +61,6 @@ const byId = <T extends HTMLElement>(id: string): T => {
 };
 
 const els = {
-  header: document.querySelector<HTMLElement>('.top') as HTMLElement,
   form: byId<HTMLFormElement>('search-form'),
   input: byId<HTMLInputElement>('q'),
   fromPage: byId<HTMLButtonElement>('from-page'),
@@ -73,7 +70,6 @@ const els = {
   reference: byId('reference'),
   progress: byId('progress'),
   hero: byId('hero'),
-  tabs: byId('tabs'),
   filters: byId('filters'),
   results: byId('results'),
   settings: byId('settings'),
@@ -86,7 +82,6 @@ const els = {
 
 let settings: Settings = DEFAULT_SETTINGS;
 let snapshot: SearchSnapshot | null = null;
-let tab: Tab = 'same';
 let filters: Filters = DEFAULT_FILTERS;
 let controller: AbortController | null = null;
 let feedback: FeedbackRecord[] = [];
@@ -108,9 +103,6 @@ els.fromPage.append(icon('target', 15), 'Bu sayfadaki ürünü ara');
 els.openTracked.append(icon('bell', 17), document.createElement('b'));
 els.openBasket.append(icon('cart', 17), document.createElement('b'));
 
-const syncHeaderHeight = () => document.documentElement.style.setProperty('--header-h', `${els.header.offsetHeight}px`);
-new ResizeObserver(syncHeaderHeight).observe(els.header);
-
 function showMessage(text: string, tone: 'info' | 'error' = 'info'): void {
   els.message.textContent = text;
   els.message.className = `message ${tone}`;
@@ -119,7 +111,7 @@ function showMessage(text: string, tone: 'info' | 'error' = 'info'): void {
 
 function showResultsArea(visible: boolean): void {
   els.welcome.hidden = visible;
-  for (const el of [els.reference, els.progress, els.hero, els.tabs, els.filters, els.results]) el.hidden = !visible;
+  for (const el of [els.reference, els.progress, els.hero, els.filters, els.results]) el.hidden = !visible;
 }
 
 const refKey = (): string => (snapshot ? feedbackKey(snapshot.reference.title) : '');
@@ -301,20 +293,29 @@ async function toggleBasket(): Promise<void> {
 }
 
 /** Once per finished search: price history, source health, and fresh prices for tracked and basket items. */
-async function recordFinished(s: SearchSnapshot): Promise<void> {
-  if (recorded.has(s.startedAt)) return;
-  recorded.add(s.startedAt);
-  const key = feedbackKey(s.reference.title);
-  const same = s.results.filter((r) => r.match.band === 'same' && r.netPrice !== null && !r.suspicious);
-  const best = same[0];
-  if (best?.netPrice) history = await recordHistory(key, { at: s.startedAt, best: best.netPrice, store: storeOf(best.offer) });
+function healthOf(s: SearchSnapshot): Record<string, HealthEntry> {
   const entries: Record<string, HealthEntry> = {};
   for (const src of s.sources) {
     if (src.state === 'disabled' || src.state === 'waiting' || src.state === 'running') continue;
     entries[src.id] = { at: s.startedAt, state: src.state, count: src.count, method: src.method || 'none' };
   }
+  return entries;
+}
+
+async function recordFinished(s: SearchSnapshot): Promise<void> {
+  if (recorded.has(s.startedAt)) return;
+  recorded.add(s.startedAt);
+  const key = feedbackKey(s.reference.title);
+  // Typed text is no product: it has no price to remember, no tracked item to update.
+  if (s.request.models) {
+    if (s.sources.filter((x) => x.count > 0).length >= 2) broken = brokenSources(await recordHealth(healthOf(s)));
+    return;
+  }
+  // The price the hero quotes, and only the item's own: a listing that leaves out its colour is not its best price.
+  const best = quotable(s.results).find((r) => r.match.band === 'same');
+  if (best?.netPrice) history = await recordHistory(key, { at: s.startedAt, best: best.netPrice, store: storeOf(best.offer) });
   // A reader is only suspect when other sources found something in the same search.
-  if (s.sources.filter((x) => x.count > 0).length >= 2) broken = brokenSources(await recordHealth(entries));
+  if (s.sources.filter((x) => x.count > 0).length >= 2) broken = brokenSources(await recordHealth(healthOf(s)));
   const offers = offersToKeep(s.results);
   if (tracked.some((t) => t.id === key) && offers.length) {
     tracked = tracked.map((t) => (t.id === key ? applyOffers(t, offers, Date.now(), 'full').item : t));
@@ -336,8 +337,21 @@ function render(): void {
   showResultsArea(true);
   renderReference(els.reference, snapshot);
   renderProgress(els.progress, snapshot, { broken, onCapture: () => void captureNow() });
+  if (snapshot.request.models) {
+    els.hero.hidden = true;
+    els.filters.hidden = true;
+    const s = snapshot;
+    renderModels(els.results, s, (row) => {
+      const offer = row.representative.offer;
+      els.input.value = offer.title;
+      void search({ listing: offer.listing, imageUrl: offer.imageUrl, pageUrl: offer.url });
+    });
+    els.compareBar.hidden = true;
+    if (s.phase === 'done') void recordFinished(s);
+    return;
+  }
   const visible = filterResults(snapshot.results, filters);
-  const best = visible.find((r) => r.match.band === 'same' && r.netPrice !== null);
+  const best = quotable(visible)[0];
   renderHero(els.hero, visible, snapshot.phase === 'done', {
     history,
     installment: installmentText(snapshot.reference.category, best?.netPrice ?? null, snapshot.reference.condition === 'refurbished'),
@@ -346,12 +360,7 @@ function render(): void {
     onTrack: () => void toggleTrack(),
     onBasket: () => void toggleBasket(),
   });
-  renderTabs(els.tabs, visible, tab, (t) => {
-    tab = t;
-    resetPaging();
-    render();
-  });
-  renderResults(els.results, visible, tab, snapshot.phase === 'done', settings.memberships, render, cardActions);
+  renderResults(els.results, visible, snapshot.phase === 'done', settings.memberships, render, cardActions);
   renderCompareBar();
   if (snapshot.phase === 'done') void recordFinished(snapshot);
 }
@@ -386,7 +395,6 @@ function persist(): void {
 async function search(request: SearchRequest): Promise<void> {
   controller?.abort();
   controller = new AbortController();
-  tab = 'same';
   snapshot = null;
   compared.clear();
   showView('search');
@@ -422,7 +430,11 @@ async function searchText(value: string): Promise<void> {
     await searchLink(text);
     return;
   }
-  await search({ listing: { title: text } });
+  if (!namesAProduct(text)) {
+    showMessage('Daha belirgin yaz: ürünün türünü ("buharlı temizleyici") ya da markasını ve modelini ("Karcher SC 3").', 'info');
+    return;
+  }
+  await search({ listing: { title: text }, models: true });
 }
 
 async function searchLink(url: string): Promise<void> {
@@ -464,7 +476,11 @@ async function takePending(): Promise<boolean> {
   await chrome.storage.session.remove(PENDING_SEARCH_KEY);
   if (Date.now() - stored.createdAt > 2 * 60_000) return false;
   if (stored.kind === 'active-tab') await searchActivePage(true);
-  else await search({ listing: stored.listing, imageUrl: stored.imageUrl, pageUrl: stored.pageUrl });
+  // A wish with no link sends only its name: typed text, as in the search box.
+  else if (!stored.pageUrl) {
+    els.input.value = stored.listing.title;
+    await searchText(stored.listing.title);
+  } else await search({ listing: stored.listing, imageUrl: stored.imageUrl, pageUrl: stored.pageUrl });
   return true;
 }
 
@@ -570,6 +586,8 @@ function renderSettings(): void {
     const r = await saveCaptures(snapshot?.request.listing.title ?? null);
     diagOut.textContent = `Kaydedildi: İndirilenler/${r.folder} (${r.files} dosya).`;
   });
+  const bench = h('button', { type: 'button', class: 'button' }, 'Test modunu aç');
+  bench.addEventListener('click', () => void chrome.tabs.create({ url: chrome.runtime.getURL('bench.html') }));
   const offscreen = h('button', { type: 'button', class: 'button' }, 'Arka plan ayrıştırma testi');
   offscreen.addEventListener('click', async () => {
     diagOut.textContent = 'Deneniyor…';
@@ -609,6 +627,7 @@ function renderSettings(): void {
       h('p', { class: 'note' }, `Sayfalar yalnız bu bilgisayardaki İndirilenler/${CAPTURE_DIR} klasörüne kaydedilir; hiçbir yere gönderilmez.`),
       capture,
       offscreen,
+      bench,
       exportFeedback,
       diagOut,
     ),
@@ -650,7 +669,6 @@ void (async () => {
   broken = brokenSources(await loadHealth());
   updateHeaderCounts();
   mountFilters();
-  syncHeaderHeight();
   // Opening the panel never starts a search by itself: only the icon, the page button or the owner do.
   if (await takePending()) return;
   if (await restoreLast()) return;

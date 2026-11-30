@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AKAKCE, AMAZON, runSearch, TRENDYOL, VATAN, type Offer, type SearchPorts, type SearchSnapshot } from '../../src/domain/index.ts';
+import { AKAKCE, AMAZON, IKEA, runSearch, TRENDYOL, VATAN, type Offer, type SearchPorts, type SearchSnapshot } from '../../src/domain/index.ts';
 import { makeOffer } from '../../src/sources/parse-utils.ts';
 
 // The pipeline over hand-made ports: what gital's WebView ports must answer, with no page and no DOM.
@@ -58,12 +58,32 @@ describe('the search pipeline over ports', () => {
     expect(last?.phase).toBe('done');
     const state = Object.fromEntries(last?.sources.map((s) => [s.id, s.state]) ?? []);
     expect(state).toEqual({ akakce: 'ok', amazon: 'ok', trendyol: 'blocked', vatan: 'disabled' });
-    expect(last?.aggregatePages).toHaveLength(1);
-    expect(last?.results.some((r) => r.offer.sellerCount !== null)).toBe(false);
+    expect(last?.sources.filter((s) => s.background).map((s) => s.id)).toEqual([AKAKCE.id]);
+    expect(last?.results.some((r) => r.offer.sourceKind === 'aggregator')).toBe(false);
     const amazon = last?.results.find((r) => r.offer.sourceId === AMAZON.id);
     expect(amazon?.offer).toMatchObject({ verified: true, price: 6300 });
     expect(amazon?.offer.listing.imageHash).toBe('0f0f0f0f0f0f0f0f');
-    expect(last?.results.find((r) => r.offer.seller === 'MediaMarkt')?.offer.verified).toBe(false);
+    // The seller row's redirect stayed on Akakçe: the store's own price was never read, so it is not shown.
+    expect(last?.results.some((r) => /MediaMarkt/.test(`${r.offer.sourceName} ${r.offer.seller}`))).toBe(false);
+  });
+
+  it("shows an aggregator's seller row as the store's own offer once the store's page gives its price", async () => {
+    const store = 'https://www.mediamarkt.com.tr/tr/product/_philips-hd9650.html';
+    const last = (await search(ports({
+      readProductPage: async (sourceId, url) => ({
+        ok: true,
+        finalUrl: sourceId === AKAKCE.id ? `${store}?utm_source=akakce&tag=akakcetr-21&magaza=a` : url,
+        via: 'fetch',
+        value: { listing: { title: TITLE }, price: 5950, image: null, inStock: true },
+      }),
+    }))).at(-1);
+    const row = last?.results.find((r) => r.offer.sourceName === 'MediaMarkt');
+    expect(row?.offer).toMatchObject({ sourceKind: 'store', seller: null, verified: true, price: 5950, url: `${store}?magaza=a` });
+  });
+
+  it('asks only the stores that sell the kind of product', async () => {
+    const last = (await search(ports({ sources: [AKAKCE, AMAZON, IKEA] }))).at(-1);
+    expect(last?.sources.map((s) => s.id)).toEqual([AKAKCE.id, AMAZON.id]);
   });
 
   it('keeps going when the host cannot read a page or draw an image', async () => {

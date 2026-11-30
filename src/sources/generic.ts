@@ -19,11 +19,15 @@ export interface CardSelectors {
   readonly title: string;
   readonly price: string;
   readonly code?: string;
+  /** The brand, where a card writes it apart from the name (FLO). */
+  readonly brand?: string;
 }
 
 export interface GenericSourceConfig extends LinkCardOptions, SourceInfo {
   readonly cards?: CardSelectors;
   readonly memberProgram?: string;
+  /** A store that sells only its own labels: the brand of a card that writes none (DeFacto, Koton). */
+  readonly houseBrand?: string;
 }
 
 /**
@@ -33,7 +37,7 @@ export interface GenericSourceConfig extends LinkCardOptions, SourceInfo {
 export function genericSource(c: GenericSourceConfig): SourceAdapter {
   const meta = { id: c.id, name: c.name, kind: c.kind };
   const toResult = (cards: readonly RawCard[], method: string): ParseResult => ({
-    offers: cards.filter((x) => x.title).map((x) => cardToOffer(meta, x, c.memberProgram ?? null)),
+    offers: cards.filter((x) => x.title).map((x) => cardToOffer(meta, { ...x, brand: x.brand ?? c.houseBrand ?? null }, c.memberProgram ?? null)),
     method,
   });
 
@@ -43,6 +47,7 @@ export function genericSource(c: GenericSourceConfig): SourceAdapter {
     renderInTab: c.renderInTab,
     acceptsCodeQueries: c.acceptsCodeQueries,
     experimental: c.experimental,
+    sells: c.sells,
     searchUrl: c.searchUrl,
     parseSearch(doc, pageUrl) {
       if (c.cards) {
@@ -68,7 +73,8 @@ function cardsFromSelectors(doc: Document, base: string, s: CardSelectors): RawC
     if (!url || !title) continue;
     const priceText = cleanText(card.querySelector(s.price)?.textContent);
     const code = s.code ? cleanText(card.querySelector(s.code)?.textContent) || null : null;
-    out.push({ title, url, price: parsePrice(priceText), code });
+    const brand = s.brand ? cleanText(card.querySelector(s.brand)?.textContent) || null : null;
+    out.push({ title, url, price: parsePrice(priceText), code, brand });
   }
   return out;
 }

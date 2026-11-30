@@ -46,7 +46,13 @@ function specText(id: Identity): string {
   return '';
 }
 
-const join = (...parts: string[]): string => parts.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+// A word written twice in a row is once: an unknown brand's place can hold the model word ("kapsül kapsül kahve makinesi").
+const join = (...parts: string[]): string =>
+  parts
+    .join(' ')
+    .split(/\s+/)
+    .filter((w, i, all) => w && fold(w) !== fold(all[i - 1] ?? ''))
+    .join(' ');
 
 /** Up to three words before the first type word, when no brand was recognized. */
 function unknownBrandPrefix(id: Identity): string {

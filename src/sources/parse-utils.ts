@@ -1,4 +1,4 @@
-import { findTrPrices, parseTrPrice, type ListingInput, type Offer } from '../domain/index.ts';
+import { findTrPrices, parseTrPrice, withoutTracking, type ListingInput, type Offer } from '../domain/index.ts';
 import {
   brandName,
   hasType,
@@ -45,7 +45,8 @@ export interface OfferDraft {
 
 type SourceMeta = Pick<SourceAdapter, 'id' | 'name' | 'kind'>;
 
-export function makeOffer(source: SourceMeta, d: OfferDraft, key?: string): Offer {
+export function makeOffer(source: SourceMeta, draft: OfferDraft, key?: string): Offer {
+  const d = { ...draft, url: withoutTracking(draft.url) };
   return {
     id: `${source.id}:${key ?? d.url.split('#')[0]}`,
     sourceId: source.id,

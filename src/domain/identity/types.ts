@@ -114,6 +114,8 @@ export interface Identity {
   /** Group used for matching rules; "accessory" for add-ons such as cases and chargers. */
   readonly category: CategoryId | null;
   readonly isAccessory: boolean;
+  /** Sold with something else: "… + Cam Başlığı", "… Kılıf Hediyeli". */
+  readonly bundle: boolean;
   readonly codes: Codes;
   /**
    * Every informative word of the title in order, product-type words included; brand, colors, warranty,
@@ -135,6 +137,11 @@ export interface Identity {
    * ("Sound Pocket", "Ingenio Exception"). Sellers may leave them out when a model number is written.
    */
   readonly softKeys: readonly string[];
+  /**
+   * The model part's words in order (dictionary words included), without the brand, a seller's name before it,
+   * long codes, colours, sizes, units and type words. Two listings of one family name the same ones.
+   */
+  readonly nameTokens: readonly string[];
   /** Size or cut words in the model part ("kısa", "büyük", "midi"). */
   readonly cutWords: readonly string[];
   /** Identifying words after the model part (feature lists, seller codes); they only add similarity. */

@@ -34,10 +34,13 @@ const CREDENTIAL_FIELD =
 /** A JSON Web Token anywhere: a session, whatever field holds it. */
 const JWT = /eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+/g;
 
-/** A tag whose `name` or `id` is a credential's (Amazon's `anti-csrftoken-a2z`, a form's `csrfToken`). */
-const CREDENTIAL_TAG = /<[a-z]+\b[^>]*?\b(?:name|id)\s*=\s*["'][^"']*(?:csrf|token|secret|password)[^"']*["'][^>]*>/gi;
+/** A tag whose `name` or `id` is a credential's (Amazon's `anti-csrftoken-a2z`, a form's `csrfToken`, Magento's `form_key`). */
+const CREDENTIAL_TAG = /<[a-z]+\b[^>]*?\b(?:name|id)\s*=\s*["'][^"']*(?:csrf|token|secret|password|key)[^"']*["'][^>]*>/gi;
 /** Its value, in whichever attribute carries it. */
 const TAG_VALUE = /(\b(?:content|value)\s*=\s*)(["'])[^"']{16,}\2/gi;
+
+/** A credential in a link's query (Kitapyurdu's `s_token` on every product link). */
+const QUERY_CREDENTIAL = /([?&](?:amp;)?[\w-]*(?:token|secret|key)=)[A-Za-z0-9_.%-]{16,}/gi;
 
 const GOOGLE_API_KEY = /AIza[0-9A-Za-z_-]{35}/g;
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
@@ -49,5 +52,6 @@ export function scrubCapture(html: string): string {
     .replace(CREDENTIAL_FIELD, (_all, quote: string, key: string, colon: string, mark: string) => `${quote}${key}${quote}${colon}${mark}${mark}`)
     .replace(CREDENTIAL_TAG, (tag) => tag.replace(TAG_VALUE, '$1$2$2'))
     .replace(GOOGLE_API_KEY, 'AIza-gizli')
+    .replace(QUERY_CREDENTIAL, '$1gizli')
     .replace(EMAIL, 'gizli@ornek.com');
 }

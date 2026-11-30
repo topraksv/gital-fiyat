@@ -1,0 +1,1167 @@
+{
+ "id": "set-2026-11-29",
+ "items": [
+  {
+   "id": "t001",
+   "source": "trendyol",
+   "query": "iphone 16 128 gb",
+   "pick": 0,
+   "cat": "phone"
+  },
+  {
+   "id": "t002",
+   "source": "hepsiburada",
+   "query": "samsung galaxy s25 256 gb",
+   "pick": 0,
+   "cat": "phone"
+  },
+  {
+   "id": "t003",
+   "source": "amazon",
+   "query": "xiaomi redmi note 14 pro 256 gb",
+   "pick": 0,
+   "cat": "phone"
+  },
+  {
+   "id": "t004",
+   "source": "n11",
+   "query": "apple airpods pro 2",
+   "pick": 0,
+   "cat": "audio"
+  },
+  {
+   "id": "t005",
+   "source": "mediamarkt",
+   "query": "sony wh-1000xm5",
+   "pick": 0,
+   "cat": "audio"
+  },
+  {
+   "id": "t006",
+   "source": "vatan",
+   "query": "lenovo ideapad slim 3",
+   "pick": 0,
+   "cat": "computer"
+  },
+  {
+   "id": "t007",
+   "source": "teknosa",
+   "query": "macbook air m3 13",
+   "pick": 0,
+   "cat": "computer"
+  },
+  {
+   "id": "t008",
+   "source": "hepsiburada",
+   "query": "logitech mx master 3s",
+   "pick": 0,
+   "cat": "computer"
+  },
+  {
+   "id": "t009",
+   "source": "amazon",
+   "query": "samsung 990 pro 2tb",
+   "pick": 0,
+   "cat": "computer"
+  },
+  {
+   "id": "t010",
+   "source": "trendyol",
+   "query": "jbl flip 6",
+   "pick": 0,
+   "cat": "audio"
+  },
+  {
+   "id": "t011",
+   "source": "pttavm",
+   "query": "anker powerbank 20000",
+   "pick": 0,
+   "cat": "phone"
+  },
+  {
+   "id": "t012",
+   "source": "mediamarkt",
+   "query": "samsung 55 inç qled",
+   "pick": 0,
+   "cat": "tv"
+  },
+  {
+   "id": "t013",
+   "source": "vatan",
+   "query": "apple watch series 10 46 mm",
+   "pick": 0,
+   "cat": "wearable"
+  },
+  {
+   "id": "t014",
+   "source": "amazon",
+   "query": "kindle paperwhite",
+   "pick": 0,
+   "cat": "computer"
+  },
+  {
+   "id": "t015",
+   "source": "teknosa",
+   "query": "playstation 5 slim",
+   "pick": 0,
+   "cat": "tv"
+  },
+  {
+   "id": "t016",
+   "source": "n11",
+   "query": "tp-link archer ax55",
+   "pick": 0,
+   "cat": "computer"
+  },
+  {
+   "id": "t017",
+   "source": "hepsiburada",
+   "query": "ipad 11. nesil 128 gb",
+   "pick": 0,
+   "cat": "computer"
+  },
+  {
+   "id": "t018",
+   "source": "amazon",
+   "query": "sandisk extreme 128 gb microsd",
+   "pick": 0,
+   "cat": "computer"
+  },
+  {
+   "id": "t019",
+   "source": "trendyol",
+   "query": "philips oneblade",
+   "pick": 0,
+   "cat": "small-appliance"
+  },
+  {
+   "id": "t020",
+   "source": "vatan",
+   "query": "rtx 4070 ekran kartı",
+   "pick": 0,
+   "cat": "computer"
+  },
+  {
+   "id": "t021",
+   "source": "teknosa",
+   "query": "jbl tune 520bt",
+   "pick": 0,
+   "cat": "audio"
+  },
+  {
+   "id": "t022",
+   "source": "pttavm",
+   "query": "samsung galaxy buds 3",
+   "pick": 0,
+   "cat": "audio"
+  },
+  {
+   "id": "t023",
+   "source": "mediamarkt",
+   "query": "apple magic mouse",
+   "pick": 0,
+   "cat": "computer"
+  },
+  {
+   "id": "t024",
+   "source": "vatan",
+   "query": "27 inç gaming monitör",
+   "pick": 0,
+   "cat": "computer"
+  },
+  {
+   "id": "t025",
+   "url": "https://www.itopya.com/gigabyte-geforce-rtx-5060ti-windforce-max-oc-8g-gddr7-128-bit-ekran-karti_u36014",
+   "cat": "computer"
+  },
+  {
+   "id": "t026",
+   "url": "https://www.pazarama.com/philips-hd9285-96-xxl-connected-wi-fi-baglanti-7-l-airfryer-p-8720389015144",
+   "cat": "small-appliance"
+  },
+  {
+   "id": "t027",
+   "source": "trendyol",
+   "query": "samsung galaxy tab s9 fe",
+   "pick": 1,
+   "cat": "computer"
+  },
+  {
+   "id": "t028",
+   "source": "hepsiburada",
+   "query": "xiaomi mi band 9",
+   "pick": 0,
+   "cat": "wearable"
+  },
+  {
+   "id": "t029",
+   "source": "amazon",
+   "query": "logitech g pro x superlight",
+   "pick": 1,
+   "cat": "computer"
+  },
+  {
+   "id": "t030",
+   "source": "trendyol",
+   "query": "philips airfryer xxl",
+   "pick": 0,
+   "cat": "small-appliance"
+  },
+  {
+   "id": "t031",
+   "source": "hepsiburada",
+   "query": "karcher sc 3 buharlı temizleyici",
+   "pick": 0,
+   "cat": "small-appliance"
+  },
+  {
+   "id": "t032",
+   "source": "amazon",
+   "query": "dyson v15 detect",
+   "pick": 0,
+   "cat": "small-appliance"
+  },
+  {
+   "id": "t033",
+   "source": "mediamarkt",
+   "query": "delonghi magnifica s ecam22",
+   "pick": 0,
+   "cat": "small-appliance"
+  },
+  {
+   "id": "t034",
+   "source": "n11",
+   "query": "arzum okka minio",
+   "pick": 0,
+   "cat": "small-appliance"
+  },
+  {
+   "id": "t035",
+   "source": "teknosa",
+   "query": "philips buharlı ütü",
+   "pick": 0,
+   "cat": "small-appliance"
+  },
+  {
+   "id": "t036",
+   "source": "pttavm",
+   "query": "fakir buharlı temizlik makinesi",
+   "pick": 0,
+   "cat": "small-appliance"
+  },
+  {
+   "id": "t037",
+   "source": "hepsiburada",
+   "query": "xiaomi robot süpürge",
+   "pick": 0,
+   "cat": "small-appliance"
+  },
+  {
+   "id": "t038",
+   "source": "trendyol",
+   "query": "tefal ingenio tencere seti",
+   "pick": 0,
+   "cat": "kitchen"
+  },
+  {
+   "id": "t039",
+   "source": "amazon",
+   "query": "braun series 9 tıraş makinesi",
+   "pick": 0,
+   "cat": "small-appliance"
+  },
+  {
+   "id": "t040",
+   "source": "mediamarkt",
+   "query": "nespresso vertuo",
+   "pick": 0,
+   "cat": "small-appliance"
+  },
+  {
+   "id": "t041",
+   "source": "vatan",
+   "query": "dyson airwrap",
+   "pick": 0,
+   "cat": "small-appliance"
+  },
+  {
+   "id": "t042",
+   "source": "trendyol",
+   "query": "kenwood mutfak robotu",
+   "pick": 0,
+   "cat": "small-appliance"
+  },
+  {
+   "id": "t043",
+   "source": "hepsiburada",
+   "query": "bosch dikey süpürge unlimited",
+   "pick": 0,
+   "cat": "small-appliance"
+  },
+  {
+   "id": "t044",
+   "source": "amazon",
+   "query": "philips sonicare diş fırçası",
+   "pick": 0,
+   "cat": "small-appliance"
+  },
+  {
+   "id": "t045",
+   "source": "n11",
+   "query": "karcher wd 3 elektrik süpürgesi",
+   "pick": 1,
+   "cat": "small-appliance"
+  },
+  {
+   "id": "t046",
+   "source": "trendyol",
+   "query": "arzum çay makinesi",
+   "pick": 1,
+   "cat": "small-appliance"
+  },
+  {
+   "id": "t047",
+   "source": "hepsiburada",
+   "query": "bosch serie 4 bulaşık makinesi",
+   "pick": 0,
+   "cat": "large-appliance"
+  },
+  {
+   "id": "t048",
+   "source": "trendyol",
+   "query": "arçelik 9 kg çamaşır makinesi",
+   "pick": 0,
+   "cat": "large-appliance"
+  },
+  {
+   "id": "t049",
+   "source": "mediamarkt",
+   "query": "samsung no frost buzdolabı",
+   "pick": 0,
+   "cat": "large-appliance"
+  },
+  {
+   "id": "t050",
+   "source": "teknosa",
+   "query": "vestel 32 inç televizyon",
+   "pick": 0,
+   "cat": "tv"
+  },
+  {
+   "id": "t051",
+   "source": "n11",
+   "query": "beko kurutma makinesi",
+   "pick": 0,
+   "cat": "large-appliance"
+  },
+  {
+   "id": "t052",
+   "source": "ikea",
+   "query": "kallax",
+   "pick": 0,
+   "cat": "furniture"
+  },
+  {
+   "id": "t053",
+   "source": "ikea",
+   "query": "malm şifonyer",
+   "pick": 0,
+   "cat": "furniture"
+  },
+  {
+   "id": "t054",
+   "source": "trendyol",
+   "query": "paşabahçe su bardağı 6lı",
+   "pick": 0,
+   "cat": "kitchen"
+  },
+  {
+   "id": "t055",
+   "source": "hepsiburada",
+   "query": "korkmaz düdüklü tencere",
+   "pick": 0,
+   "cat": "kitchen"
+  },
+  {
+   "id": "t056",
+   "source": "amazon",
+   "query": "stanley termos 1 lt",
+   "pick": 0,
+   "cat": "kitchen"
+  },
+  {
+   "id": "t057",
+   "url": "https://www.karaca.com/urun/emsan-belen-8-parca-celik-tencere-seti",
+   "cat": "kitchen"
+  },
+  {
+   "id": "t058",
+   "source": "n11",
+   "query": "english home çift kişilik nevresim takımı",
+   "pick": 0,
+   "cat": "home-textile"
+  },
+  {
+   "id": "t059",
+   "source": "trendyol",
+   "query": "bambu kesme tahtası",
+   "pick": 0,
+   "cat": "kitchen"
+  },
+  {
+   "id": "t060",
+   "source": "pttavm",
+   "query": "emsan tava seti",
+   "pick": 0,
+   "cat": "kitchen"
+  },
+  {
+   "id": "t061",
+   "source": "amazon",
+   "query": "brita su arıtma sürahisi",
+   "pick": 0,
+   "cat": "kitchen"
+  },
+  {
+   "id": "t062",
+   "source": "hepsiburada",
+   "query": "karaca hatır türk kahve makinesi",
+   "pick": 0,
+   "cat": "small-appliance"
+  },
+  {
+   "id": "t063",
+   "source": "trendyol",
+   "query": "madame coco havlu seti",
+   "pick": 0,
+   "cat": "home-textile"
+  },
+  {
+   "id": "t064",
+   "source": "hepsiburada",
+   "query": "taç pike takımı",
+   "pick": 1,
+   "cat": "home-textile"
+  },
+  {
+   "id": "t065",
+   "source": "ikea",
+   "query": "fado lamba",
+   "pick": 0,
+   "cat": "furniture"
+  },
+  {
+   "id": "t066",
+   "url": "https://www.istikbal.com.tr/urun/carlin-uclu-koltuk",
+   "cat": "furniture"
+  },
+  {
+   "id": "t067",
+   "source": "ikea",
+   "query": "poang",
+   "pick": 0,
+   "cat": "furniture"
+  },
+  {
+   "id": "t068",
+   "source": "trendyol",
+   "query": "çalışma masası 120 cm",
+   "pick": 0,
+   "cat": "furniture"
+  },
+  {
+   "id": "t069",
+   "source": "hepsiburada",
+   "query": "ergonomik ofis sandalyesi",
+   "pick": 0,
+   "cat": "furniture"
+  },
+  {
+   "id": "t070",
+   "source": "amazon",
+   "query": "visco yatak 160x200",
+   "pick": 0,
+   "cat": "furniture"
+  },
+  {
+   "id": "t071",
+   "source": "n11",
+   "query": "tv ünitesi 180 cm",
+   "pick": 0,
+   "cat": "furniture"
+  },
+  {
+   "id": "t072",
+   "source": "trendyol",
+   "query": "levis 501 erkek jean",
+   "pick": 0,
+   "cat": "clothing"
+  },
+  {
+   "id": "t073",
+   "source": "hepsiburada",
+   "query": "columbia erkek mont",
+   "pick": 0,
+   "cat": "clothing"
+  },
+  {
+   "id": "t074",
+   "source": "amazon",
+   "query": "tommy hilfiger polo yaka tişört",
+   "pick": 0,
+   "cat": "clothing"
+  },
+  {
+   "id": "t075",
+   "source": "n11",
+   "query": "mavi kadın jean",
+   "pick": 0,
+   "cat": "clothing"
+  },
+  {
+   "id": "t076",
+   "source": "trendyol",
+   "query": "the north face polar",
+   "pick": 0,
+   "cat": "clothing"
+  },
+  {
+   "id": "t077",
+   "source": "hepsiburada",
+   "query": "nike dri-fit tişört",
+   "pick": 0,
+   "cat": "clothing"
+  },
+  {
+   "id": "t078",
+   "source": "amazon",
+   "query": "adidas eşofman takımı",
+   "pick": 0,
+   "cat": "clothing"
+  },
+  {
+   "id": "t079",
+   "source": "trendyol",
+   "query": "kadın trençkot",
+   "pick": 0,
+   "cat": "clothing"
+  },
+  {
+   "id": "t080",
+   "source": "trendyol",
+   "query": "us polo assn sweatshirt",
+   "pick": 1,
+   "cat": "clothing"
+  },
+  {
+   "id": "t081",
+   "source": "hepsiburada",
+   "query": "koton kadın elbise",
+   "pick": 0,
+   "cat": "clothing"
+  },
+  {
+   "id": "t082",
+   "source": "trendyol",
+   "query": "lc waikiki erkek gömlek",
+   "pick": 0,
+   "cat": "clothing"
+  },
+  {
+   "id": "t083",
+   "source": "n11",
+   "query": "defacto kapüşonlu sweatshirt",
+   "pick": 0,
+   "cat": "clothing"
+  },
+  {
+   "id": "t084",
+   "source": "trendyol",
+   "query": "nike air force 1",
+   "pick": 0,
+   "cat": "shoes"
+  },
+  {
+   "id": "t085",
+   "source": "hepsiburada",
+   "query": "adidas samba",
+   "pick": 0,
+   "cat": "shoes"
+  },
+  {
+   "id": "t086",
+   "url": "https://www.flo.com.tr/urun/adidas-fortarun-40-j-siyah-unisex-kosu-ayakkabisi-102684557",
+   "cat": "shoes"
+  },
+  {
+   "id": "t087",
+   "source": "amazon",
+   "query": "new balance 574",
+   "pick": 0,
+   "cat": "shoes"
+  },
+  {
+   "id": "t088",
+   "source": "n11",
+   "query": "skechers go walk",
+   "pick": 0,
+   "cat": "shoes"
+  },
+  {
+   "id": "t089",
+   "source": "trendyol",
+   "query": "puma suede",
+   "pick": 0,
+   "cat": "shoes"
+  },
+  {
+   "id": "t090",
+   "source": "hepsiburada",
+   "query": "converse chuck taylor",
+   "pick": 0,
+   "cat": "shoes"
+  },
+  {
+   "id": "t091",
+   "source": "trendyol",
+   "query": "kadın bot",
+   "pick": 1,
+   "cat": "shoes"
+  },
+  {
+   "id": "t092",
+   "source": "amazon",
+   "query": "crocs classic clog",
+   "pick": 0,
+   "cat": "shoes"
+  },
+  {
+   "id": "t093",
+   "source": "trendyol",
+   "query": "la roche posay effaclar jel 400 ml",
+   "pick": 0,
+   "cat": "cosmetics"
+  },
+  {
+   "id": "t094",
+   "source": "hepsiburada",
+   "query": "nivea krem 250 ml",
+   "pick": 0,
+   "cat": "cosmetics"
+  },
+  {
+   "id": "t095",
+   "source": "amazon",
+   "query": "elseve şampuan 450 ml",
+   "pick": 0,
+   "cat": "cosmetics"
+  },
+  {
+   "id": "t096",
+   "source": "n11",
+   "query": "maybelline lash sensational maskara",
+   "pick": 0,
+   "cat": "cosmetics"
+  },
+  {
+   "id": "t097",
+   "source": "trendyol",
+   "query": "cerave nemlendirici krem 236 ml",
+   "pick": 0,
+   "cat": "cosmetics"
+  },
+  {
+   "id": "t098",
+   "source": "hepsiburada",
+   "query": "dior sauvage edt 100 ml",
+   "pick": 0,
+   "cat": "cosmetics"
+  },
+  {
+   "id": "t099",
+   "source": "trendyol",
+   "query": "loreal paris revitalift serum",
+   "pick": 1,
+   "cat": "cosmetics"
+  },
+  {
+   "id": "t100",
+   "source": "amazon",
+   "query": "oral-b pro 3 şarjlı diş fırçası",
+   "pick": 0,
+   "cat": "small-appliance"
+  },
+  {
+   "id": "t101",
+   "source": "trendyol",
+   "query": "prima bebek bezi 4 numara",
+   "pick": 0,
+   "cat": "baby-toys"
+  },
+  {
+   "id": "t102",
+   "source": "hepsiburada",
+   "query": "lego technic",
+   "pick": 0,
+   "cat": "baby-toys"
+  },
+  {
+   "id": "t103",
+   "source": "amazon",
+   "query": "lego star wars millennium falcon",
+   "pick": 0,
+   "cat": "baby-toys"
+  },
+  {
+   "id": "t104",
+   "source": "trendyol",
+   "query": "barbie bebek",
+   "pick": 0,
+   "cat": "baby-toys"
+  },
+  {
+   "id": "t105",
+   "source": "n11",
+   "query": "chicco mama sandalyesi",
+   "pick": 0,
+   "cat": "baby-toys"
+  },
+  {
+   "id": "t106",
+   "source": "hepsiburada",
+   "query": "travel sistem bebek arabası",
+   "pick": 0,
+   "cat": "baby-toys"
+  },
+  {
+   "id": "t107",
+   "source": "trendyol",
+   "query": "hot wheels pist seti",
+   "pick": 0,
+   "cat": "baby-toys"
+  },
+  {
+   "id": "t108",
+   "source": "amazon",
+   "query": "monopoly",
+   "pick": 0,
+   "cat": "baby-toys"
+  },
+  {
+   "id": "t109",
+   "source": "trendyol",
+   "query": "yoga matı 6 mm",
+   "pick": 0,
+   "cat": "sports"
+  },
+  {
+   "id": "t110",
+   "source": "hepsiburada",
+   "query": "dambıl seti 20 kg",
+   "pick": 0,
+   "cat": "sports"
+  },
+  {
+   "id": "t111",
+   "source": "amazon",
+   "query": "garmin forerunner 265",
+   "pick": 0,
+   "cat": "wearable"
+  },
+  {
+   "id": "t112",
+   "source": "n11",
+   "query": "26 jant bisiklet",
+   "pick": 0,
+   "cat": "sports"
+  },
+  {
+   "id": "t113",
+   "source": "trendyol",
+   "query": "koşu bandı",
+   "pick": 0,
+   "cat": "sports"
+  },
+  {
+   "id": "t114",
+   "source": "hepsiburada",
+   "query": "4 kişilik kamp çadırı",
+   "pick": 0,
+   "cat": "sports"
+  },
+  {
+   "id": "t115",
+   "url": "https://www.dr.com.tr/kitap/nutuk/mustafa-kemal-ataturk/arastirma-tarih/tarih/ataturk/urunno=0000000364370",
+   "cat": "books"
+  },
+  {
+   "id": "t116",
+   "url": "https://www.kitapyurdu.com/kitap/nutuk/9108.html",
+   "cat": "books"
+  },
+  {
+   "id": "t117",
+   "source": "amazon",
+   "query": "atomik alışkanlıklar",
+   "pick": 0,
+   "cat": "books"
+  },
+  {
+   "id": "t118",
+   "source": "trendyol",
+   "query": "faber castell kuru boya 24 renk",
+   "pick": 0,
+   "cat": "books"
+  },
+  {
+   "id": "t119",
+   "source": "hepsiburada",
+   "query": "bosch akülü vidalama",
+   "pick": 0,
+   "cat": "diy"
+  },
+  {
+   "id": "t120",
+   "source": "trendyol",
+   "query": "makita darbeli matkap",
+   "pick": 0,
+   "cat": "diy"
+  },
+  {
+   "id": "t121",
+   "source": "amazon",
+   "query": "philips hue e27 beyaz ampul",
+   "pick": 0,
+   "cat": "diy"
+  },
+  {
+   "id": "t122",
+   "source": "n11",
+   "query": "stanley alet çantası",
+   "pick": 1,
+   "cat": "diy"
+  },
+  {
+   "id": "t123",
+   "source": "trendyol",
+   "query": "pro plan kedi maması 10 kg",
+   "pick": 0,
+   "cat": "pet-grocery"
+  },
+  {
+   "id": "t124",
+   "source": "hepsiburada",
+   "query": "royal canin köpek maması",
+   "pick": 0,
+   "cat": "pet-grocery"
+  },
+  {
+   "id": "t125",
+   "source": "amazon",
+   "query": "nescafe gold 200 gr",
+   "pick": 0,
+   "cat": "pet-grocery"
+  },
+  {
+   "id": "t126",
+   "source": "n11",
+   "query": "fairy bulaşık makinesi tableti",
+   "pick": 0,
+   "cat": "pet-grocery"
+  },
+  {
+   "id": "t127",
+   "text": "buharlı temizlik makinesi",
+   "cat": "small-appliance"
+  },
+  {
+   "id": "t128",
+   "text": "iphone 16 pro 256 gb",
+   "cat": "phone"
+  },
+  {
+   "id": "t129",
+   "text": "kablosuz kulaklık",
+   "cat": "audio"
+  },
+  {
+   "id": "t130",
+   "text": "nike air max 90 43 numara",
+   "cat": "shoes"
+  },
+  {
+   "id": "t131",
+   "text": "çift kişilik nevresim takımı",
+   "cat": "home-textile"
+  },
+  {
+   "id": "t132",
+   "text": "kapsül kahve makinesi",
+   "cat": "small-appliance"
+  }
+ ],
+ "probes": [
+  {
+   "store": "itopya",
+   "url": "https://www.itopya.com/ara?bul={q}",
+   "cats": [
+    "computer"
+   ]
+  },
+  {
+   "store": "incehesap",
+   "url": "https://www.incehesap.com/arama/?q={q}",
+   "cats": [
+    "computer",
+    "phone",
+    "audio"
+   ]
+  },
+  {
+   "store": "gurgencler",
+   "url": "https://www.gurgencler.com.tr/catalogsearch/result/?q={q}",
+   "cats": [
+    "phone",
+    "computer",
+    "audio",
+    "wearable",
+    "tv"
+   ]
+  },
+  {
+   "store": "troyestore",
+   "url": "https://www.troyestore.com/ara?q={q}",
+   "cats": [
+    "phone",
+    "computer",
+    "audio",
+    "wearable",
+    "tv"
+   ]
+  },
+  {
+   "store": "arcelik",
+   "url": "https://www.arcelik.com.tr/arama?q={q}",
+   "cats": [
+    "large-appliance",
+    "small-appliance",
+    "tv"
+   ]
+  },
+  {
+   "store": "dyson",
+   "url": "https://www.dyson.com.tr/search?q={q}",
+   "cats": [
+    "small-appliance"
+   ]
+  },
+  {
+   "store": "karaca",
+   "url": "https://www.karaca.com/product/search?q={q}",
+   "cats": [
+    "kitchen",
+    "small-appliance",
+    "home-textile"
+   ]
+  },
+  {
+   "store": "englishhome",
+   "url": "https://www.englishhome.com/list/?search_text={q}",
+   "cats": [
+    "home-textile",
+    "kitchen"
+   ]
+  },
+  {
+   "store": "madamecoco",
+   "url": "https://www.madamecoco.com/list/?search_text={q}",
+   "cats": [
+    "home-textile",
+    "kitchen"
+   ]
+  },
+  {
+   "store": "evidea",
+   "url": "https://www.evidea.com/arama?search_text={q}",
+   "cats": [
+    "kitchen",
+    "home-textile",
+    "furniture"
+   ]
+  },
+  {
+   "store": "vivense",
+   "url": "https://www.vivense.com/arama?q={q}",
+   "cats": [
+    "furniture",
+    "home-textile"
+   ]
+  },
+  {
+   "store": "istikbal",
+   "url": "https://www.istikbal.com.tr/arama/{q}",
+   "cats": [
+    "furniture",
+    "home-textile"
+   ]
+  },
+  {
+   "store": "koctas",
+   "url": "https://www.koctas.com.tr/search?q={q}",
+   "cats": [
+    "diy",
+    "furniture",
+    "kitchen",
+    "small-appliance"
+   ]
+  },
+  {
+   "store": "bauhaus",
+   "url": "https://www.bauhaus.com.tr/search?q={q}",
+   "cats": [
+    "diy",
+    "furniture"
+   ]
+  },
+  {
+   "store": "lcw",
+   "url": "https://www.lcw.com/arama?q={q}",
+   "cats": [
+    "clothing",
+    "shoes",
+    "baby-toys"
+   ]
+  },
+  {
+   "store": "koton",
+   "url": "https://www.koton.com/list/?search_text={q}",
+   "cats": [
+    "clothing"
+   ]
+  },
+  {
+   "store": "defacto",
+   "url": "https://www.defacto.com.tr/arama?q={q}",
+   "cats": [
+    "clothing"
+   ]
+  },
+  {
+   "store": "mavi",
+   "url": "https://www.mavi.com/search?text={q}",
+   "cats": [
+    "clothing"
+   ]
+  },
+  {
+   "store": "boyner",
+   "url": "https://www.boyner.com.tr/arama?q={q}",
+   "cats": [
+    "clothing",
+    "shoes",
+    "cosmetics"
+   ]
+  },
+  {
+   "store": "flo",
+   "url": "https://www.flo.com.tr/search?q={q}",
+   "cats": [
+    "shoes",
+    "clothing"
+   ]
+  },
+  {
+   "store": "superstep",
+   "url": "https://www.superstep.com.tr/list/?search_text={q}",
+   "cats": [
+    "shoes",
+    "clothing"
+   ]
+  },
+  {
+   "store": "sportive",
+   "url": "https://www.sportive.com.tr/list/?search_text={q}",
+   "cats": [
+    "shoes",
+    "clothing",
+    "sports"
+   ]
+  },
+  {
+   "store": "decathlon",
+   "url": "https://www.decathlon.com.tr/search?Ntt={q}",
+   "cats": [
+    "sports",
+    "shoes",
+    "clothing"
+   ]
+  },
+  {
+   "store": "gratis",
+   "url": "https://www.gratis.com/search?q={q}",
+   "cats": [
+    "cosmetics",
+    "baby-toys"
+   ]
+  },
+  {
+   "store": "watsons",
+   "url": "https://www.watsons.com.tr/search?text={q}",
+   "cats": [
+    "cosmetics"
+   ]
+  },
+  {
+   "store": "rossmann",
+   "url": "https://www.rossmann.com.tr/catalogsearch/result/?q={q}",
+   "cats": [
+    "cosmetics",
+    "baby-toys"
+   ]
+  },
+  {
+   "store": "ebebek",
+   "url": "https://www.e-bebek.com/search?text={q}",
+   "cats": [
+    "baby-toys"
+   ]
+  },
+  {
+   "store": "toyzzshop",
+   "url": "https://www.toyzzshop.com/arama?q={q}",
+   "cats": [
+    "baby-toys"
+   ]
+  },
+  {
+   "store": "joker",
+   "url": "https://www.joker.com.tr/search?q={q}",
+   "cats": [
+    "baby-toys"
+   ]
+  },
+  {
+   "store": "dr",
+   "url": "https://www.dr.com.tr/search?q={q}",
+   "cats": [
+    "books",
+    "baby-toys"
+   ]
+  },
+  {
+   "store": "kitapyurdu",
+   "url": "https://www.kitapyurdu.com/index.php?route=product/search&filter_name={q}",
+   "cats": [
+    "books"
+   ]
+  },
+  {
+   "store": "pazarama",
+   "url": "https://www.pazarama.com/arama?q={q}"
+  },
+  {
+   "store": "ciceksepeti",
+   "url": "https://www.ciceksepeti.com/arama?query={q}"
+  }
+ ]
+}

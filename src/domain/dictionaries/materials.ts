@@ -51,15 +51,6 @@ export const MATERIAL_PHRASES: Readonly<Record<string, string>> = {
   kasmir: 'cashmere',
 };
 
-export const MATERIAL_PARENT: Readonly<Record<string, string>> = {
-  steel: 'metal',
-  aluminium: 'metal',
-  'cast-iron': 'metal',
-  titanium: 'metal',
-  porcelain: 'ceramic',
-  bamboo: 'wood',
-};
-
 export const MATERIAL_LABEL: Readonly<Record<string, string>> = {
   plastic: 'plastik', acrylic: 'akrilik', metal: 'metal', steel: 'çelik', aluminium: 'alüminyum', 'cast-iron': 'döküm',
   titanium: 'titanyum', wood: 'ahşap', bamboo: 'bambu', glass: 'cam', ceramic: 'seramik', porcelain: 'porselen',

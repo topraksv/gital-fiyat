@@ -53,7 +53,7 @@ async function ensureOffscreen(): Promise<void> {
 
 const sendToOffscreen = <T>(message: Message): Promise<T> => chrome.runtime.sendMessage(message) as Promise<T>;
 
-/** Reads one store page in the offscreen document. Aggregator search pages (Cimri) have nothing to read. */
+/** Reads one store page in the offscreen document. An offer saved from Cimri links its search page: nothing to read. */
 async function lightCheck(offer: SavedOffer): Promise<SavedOffer> {
   if (/\/arama\?/.test(offer.url)) return offer;
   try {

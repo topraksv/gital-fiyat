@@ -20,26 +20,24 @@ Kod değiştikten sonra `npm run build` çalıştır ve `edge://extensions` sayf
 
 ## Kullanım
 
-- **Simge:** Bir ürün sayfasındayken araç çubuğundaki simgeye bas. Panel açılır ve ürünü kendiliğinden arar. Ürün sayfasında değilsen (ör. Google) bekler; ürünün adını, model kodunu ya da linkini yazarsın.
+- **Simge:** Bir ürün sayfasındayken araç çubuğundaki simgeye bas. Panel açılır ve ürünü kendiliğinden arar. Ürün sayfasında değilsen (ör. Google) bekler; ürünün adını, model kodunu ya da linkini yazarsın. Yazdığın aramada ("karcher buharlı temizleyici") bulunan modeller listelenir: her biri en ucuz fiyatı ve kaç mağazada satıldığıyla; birine dokununca o modelin bütün fiyatları aranır.
 - **Sayfadaki düğme:** Ürün sayfalarında sağ altta **Uygun fiyatı bul** düğmesi var.
 - **Sağ tık:** Seçtiğin metne sağ tıklayıp **gital uygun fiyat ile ara**'yı seçebilirsin.
 - **Panel açıkken** sayfa değiştirmen aramayı değiştirmez. Yeni sayfadaki ürünü aramak için **Bu sayfadaki ürünü ara**'ya bas.
 
-Sonuçlar dört grupta:
+Sonuçlar tek listede, üç başlık altında:
 
-| Grup | Benzerlik | Ne var |
-|---|---|---|
-| **Birebir aynı** | %95 ve üstü | Aradığın ürünün kendisi, en ucuzu üstte |
-| **Neredeyse aynı** | %75-94 | Aynı ürün; renk, beden, paket ya da garanti farkı var |
-| **Benzer ürün** | %45-74 | Aynı cins, yakın fiyatlı başka ürünler (en yakın 20) |
-| **Az benzer** | %45 altı | Bu ürünün aksesuarları, çok farklı fiyatlı aynı cins ürünler (en yakın 12) |
+| Başlık | Ne var |
+|---|---|
+| **Aynı** | Aradığın ürünün kendisi, en ucuzu üstte. Rengini yazmayan ilan etiketiyle burada durur |
+| **Benzer** | Aynı ürünün başka seçeneği: renk, beden, kapasite, set ya da garanti farkı. Kart farkı yazar |
+| **Başka modeller** | Ürün az bulunduysa ve cinsi kalabalıksa, markanın aynı cins en yakın 10 modeli |
 
-Başka cins ürünler ve başka ürünlerin aksesuarları gösterilmez; "Az benzer" sekmesi kaçının gizlendiğini yazar.
-
-Her teklifte bir benzerlik halkası ve "Neden %X?" açıklaması var.
+Başka ürünler, parçalar ve aksesuarlar hiçbir grupta gösterilmez; listenin sonu kaçının gizlendiğini yazar.
+Her teklifin "Neden?" açıklaması var.
 
 - **Sana maliyeti:** Fiyatlar senin ödeyeceğin tutardır: işaretlediğin üyeliğin fiyatı ve kargo dahil. Üyeliksiz fiyat üstü çizili görünür. En uygun fiyat kartı fiyatı önceki aramalarınla karşılaştırır ve BDDK taksit sınırını gösterir.
-- **Aynı / Farklı:** Bir eşleşme yanlışsa karttaki düğmeye bas. O çift bir daha hep senin dediğin gibi sayılır. Düzeltmelerini Ayarlar → Tanılama'dan dışa aktarabilirsin.
+- **Aynı / Farklı:** Bir eşleşme yanlışsa karttaki düğmeye bas; "Farklı" dediğin ilan "Başka modeller"e iner. O çift bir daha hep senin dediğin gibi sayılır. Düzeltmelerini Ayarlar → Tanılama'dan dışa aktarabilirsin.
 - **Kabul ettiklerim (Ayarlar):** Renk, beden, ithalatçı garanti ya da yenilenmiş farkı senin için önemli değilse işaretle; puan düşürmez.
 - **Karşılaştır:** Kartlardan 2-4 teklif seç; özellikleri yan yana görürsün.
 - **Takip et:** Fiyat düşünce, hedef fiyata inince, stoğa girince ya da en ucuz mağaza değişince bildirim gelir. Kontrol 30 dakikada bir, tam arama 6 saatte bir yapılır. Edge kapalıyken çalışması için: `edge://settings/system` → "Microsoft Edge kapatıldığında arka plan uzantılarına ve uygulamalarına devam et".

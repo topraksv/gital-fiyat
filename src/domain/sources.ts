@@ -1,3 +1,4 @@
+import type { CategoryId } from './dictionaries/categories.ts';
 import type { SourceKind } from './offers/types.ts';
 
 /**
@@ -18,7 +19,16 @@ export interface SourceInfo {
   readonly experimental?: boolean;
   /** An aggregator whose product page lists one row per seller. */
   readonly listsSellers?: boolean;
+  /** The kinds of product the store sells; a store without it sells everything. */
+  readonly sells?: readonly CategoryId[];
 }
+
+// From the live run of 2026-11-29: these stores answered every other kind with rows of other products only.
+const ELECTRONICS: readonly CategoryId[] = [
+  'phone', 'tablet', 'laptop', 'desktop', 'monitor', 'tv', 'audio', 'wearable', 'console', 'camera', 'computer-parts',
+  'large-appliance', 'small-appliance', 'accessory',
+];
+const HOME: readonly CategoryId[] = ['furniture', 'home', 'kitchen', 'textile', 'outdoor', 'office'];
 
 const q = encodeURIComponent;
 
@@ -30,15 +40,6 @@ export const AKAKCE: SourceInfo = {
   searchUrl: (s) => `https://www.akakce.com/arama/?q=${q(s)}`,
   acceptsCodeQueries: true,
   listsSellers: true,
-};
-
-export const CIMRI: SourceInfo = {
-  id: 'cimri',
-  name: 'Cimri',
-  kind: 'aggregator',
-  origin: 'https://www.cimri.com',
-  searchUrl: (s) => `https://www.cimri.com/arama?q=${q(s)}`,
-  acceptsCodeQueries: true,
 };
 
 export const TRENDYOL: SourceInfo = {
@@ -88,6 +89,7 @@ export const MEDIAMARKT: SourceInfo = {
   origin: 'https://www.mediamarkt.com.tr',
   searchUrl: (s) => `https://www.mediamarkt.com.tr/tr/search.html?query=${q(s)}`,
   acceptsCodeQueries: true,
+  sells: ELECTRONICS,
 };
 
 export const VATAN: SourceInfo = {
@@ -98,6 +100,7 @@ export const VATAN: SourceInfo = {
   // The query is a path segment: a slash ("HD9650/90") would end it.
   searchUrl: (s) => `https://www.vatanbilgisayar.com/arama/${q(s.replace(/\//g, ' '))}/`,
   acceptsCodeQueries: true,
+  sells: ELECTRONICS,
 };
 
 export const TEKNOSA: SourceInfo = {
@@ -106,6 +109,7 @@ export const TEKNOSA: SourceInfo = {
   kind: 'store',
   origin: 'https://www.teknosa.com',
   searchUrl: (s) => `https://www.teknosa.com/arama/?s=${q(s)}`,
+  sells: ELECTRONICS,
 };
 
 export const IKEA: SourceInfo = {
@@ -115,10 +119,122 @@ export const IKEA: SourceInfo = {
   origin: 'https://www.ikea.com.tr',
   searchUrl: (s) => `https://www.ikea.com.tr/arama/?k=${q(s)}`,
   renderInTab: true,
+  sells: HOME,
+};
+
+export const ITOPYA: SourceInfo = {
+  id: 'itopya',
+  name: 'İtopya',
+  kind: 'store',
+  origin: 'https://www.itopya.com',
+  searchUrl: (s) => `https://www.itopya.com/ara?bul=${q(s)}`,
+  sells: ['laptop', 'desktop', 'monitor', 'computer-parts', 'accessory', 'audio', 'console'],
+};
+
+export const GURGENCLER: SourceInfo = {
+  id: 'gurgencler',
+  name: 'Gürgençler',
+  kind: 'store',
+  origin: 'https://www.gurgencler.com.tr',
+  searchUrl: (s) => `https://www.gurgencler.com.tr/catalogsearch/result/?q=${q(s)}`,
+  sells: ['phone', 'tablet', 'laptop', 'desktop', 'audio', 'wearable', 'accessory'],
+};
+
+export const KOCTAS: SourceInfo = {
+  id: 'koctas',
+  name: 'Koçtaş',
+  kind: 'store',
+  origin: 'https://www.koctas.com.tr',
+  searchUrl: (s) => `https://www.koctas.com.tr/search?q=${q(s)}`,
+  sells: ['tool', 'home', 'furniture', 'kitchen', 'textile', 'outdoor', 'small-appliance', 'large-appliance'],
+};
+
+export const KARACA: SourceInfo = {
+  id: 'karaca',
+  name: 'Karaca',
+  kind: 'store',
+  origin: 'https://www.karaca.com',
+  searchUrl: (s) => `https://www.karaca.com/product/search?q=${q(s)}`,
+  sells: ['kitchen', 'small-appliance', 'textile', 'home'],
+};
+
+export const VIVENSE: SourceInfo = {
+  id: 'vivense',
+  name: 'Vivense',
+  kind: 'store',
+  origin: 'https://www.vivense.com',
+  searchUrl: (s) => `https://www.vivense.com/arama?q=${q(s)}`,
+  sells: ['furniture', 'home', 'textile', 'outdoor'],
+};
+
+export const DR: SourceInfo = {
+  id: 'dr',
+  name: 'D&R',
+  kind: 'store',
+  origin: 'https://www.dr.com.tr',
+  searchUrl: (s) => `https://www.dr.com.tr/search?q=${q(s)}`,
+  sells: ['toy', 'office'],
+};
+
+export const KITAPYURDU: SourceInfo = {
+  id: 'kitapyurdu',
+  name: 'Kitapyurdu',
+  kind: 'store',
+  origin: 'https://www.kitapyurdu.com',
+  searchUrl: (s) => `https://www.kitapyurdu.com/index.php?route=product/search&filter_name=${q(s)}`,
+  sells: ['office'],
+};
+
+export const LCW: SourceInfo = {
+  id: 'lcw',
+  name: 'LC Waikiki',
+  kind: 'store',
+  origin: 'https://www.lcw.com',
+  searchUrl: (s) => `https://www.lcw.com/arama?q=${q(s)}`,
+  sells: ['clothing', 'shoes', 'bag', 'baby', 'textile'],
+};
+
+export const KOTON: SourceInfo = {
+  id: 'koton',
+  name: 'Koton',
+  kind: 'store',
+  origin: 'https://www.koton.com',
+  searchUrl: (s) => `https://www.koton.com/list/?search_text=${q(s)}`,
+  sells: ['clothing', 'shoes', 'bag', 'jewelry'],
+};
+
+export const DEFACTO: SourceInfo = {
+  id: 'defacto',
+  name: 'DeFacto',
+  kind: 'store',
+  origin: 'https://www.defacto.com.tr',
+  searchUrl: (s) => `https://www.defacto.com.tr/arama?q=${q(s)}`,
+  sells: ['clothing', 'shoes', 'bag', 'baby'],
+};
+
+export const FLO: SourceInfo = {
+  id: 'flo',
+  name: 'FLO',
+  kind: 'store',
+  origin: 'https://www.flo.com.tr',
+  searchUrl: (s) => `https://www.flo.com.tr/search?q=${q(s)}`,
+  sells: ['shoes', 'clothing', 'bag', 'sports'],
+};
+
+export const GRATIS: SourceInfo = {
+  id: 'gratis',
+  name: 'Gratis',
+  kind: 'store',
+  origin: 'https://www.gratis.com',
+  searchUrl: (s) => `https://www.gratis.com/search?q=${q(s)}`,
+  sells: ['beauty', 'baby'],
 };
 
 /** All sources in display order: aggregators, marketplaces, stores. */
-export const SOURCE_INFO: readonly SourceInfo[] = [AKAKCE, CIMRI, TRENDYOL, HEPSIBURADA, AMAZON, N11, PTTAVM, MEDIAMARKT, VATAN, TEKNOSA, IKEA];
+export const SOURCE_INFO: readonly SourceInfo[] = [AKAKCE, TRENDYOL, HEPSIBURADA, AMAZON, N11, PTTAVM, MEDIAMARKT, VATAN, TEKNOSA, IKEA,
+  ITOPYA, GURGENCLER, KOCTAS, KARACA, VIVENSE, DR, KITAPYURDU,
+  LCW, KOTON, DEFACTO, FLO, GRATIS,
+];
 
 /** The host of an http(s) URL, lower-cased: the engine's ES2022 lib has no `URL`. */
 export function hostOf(url: string): string | null {

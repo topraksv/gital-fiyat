@@ -11,7 +11,6 @@ Dosyalar gzip'li; testler `zlib.gunzipSync` ile açar.
 | n11-search | n11.com/arama?q=Geseus Kovası Deterjan |
 | pttavm-search | pttavm.com/arama?q=Geseus Kovası Deterjan |
 | teknosa-search | teknosa.com/arama/?s=Geseus Kovası Deterjan |
-| cimri-search | cimri.com/arama?q=Geseus Kovası Deterjan |
 | ikea-search | ikea.com.tr/arama/?k=Geseus Kovası Deterjan (arka plan sekmesi) |
 | n11-product | N11 ürün sayfası (Geseus 12 L) |
 | trendyol-product | Trendyol ürün sayfası (streç film) |

@@ -1,15 +1,4 @@
-import { contentWeight, stemTr, tokenWeight } from '../dictionaries/descriptors.ts';
-
-export interface KeyMatch {
-  /** Weighted F1 of the identifying words, 0-1. */
-  readonly f1: number;
-  /** Share of the searched product's identifying words found in the candidate. */
-  readonly recall: number;
-  /** Share of the candidate's identifying words that the searched product also has. */
-  readonly precision: number;
-  readonly missing: readonly string[];
-  readonly extra: readonly string[];
-}
+import { contentWeight, stemTr } from '../dictionaries/descriptors.ts';
 
 /** True when two words differ by at most one letter (typos: "airfryer" / "airfyer"). */
 export function withinOneEdit(a: string, b: string): boolean {
@@ -68,11 +57,14 @@ export function sameCode(a: string, b: string): boolean {
   const x = compactCode(a);
   const y = compactCode(b);
   if (x === y) return true;
-  const [short, long] = x.length <= y.length ? [x, y] : [y, x];
+  const [short, long, longRaw] = x.length <= y.length ? [x, y, b] : [y, x, a];
   // A five-character code counts when it mixes letters and digits ("50P7L" in "50P7Lgtv").
   const enough = short.length >= 6 || (short.length === 5 && /[a-z]/.test(short) && /\d/.test(short));
   if (!enough || !long.startsWith(short)) return false;
   const rest = long.slice(short.length);
+  // A digit run on after a model code that ends in one makes another number ("OK004" / "OK0047"); written apart
+  // it is a colour's ("OK004-54"), and a plain article number takes a colour's digits ("856659" / "856659000").
+  if (/[a-z]/.test(short) && /\d$/.test(short) && /^\d/.test(rest) && longRaw.toLowerCase().split(/[^a-z0-9]+/)[0] !== short) return false;
   return SAME_CODE_REST.test(rest) && !MODEL_SUFFIX.has(rest);
 }
 
@@ -124,29 +116,6 @@ export function alignJoins(a: readonly string[], b: readonly string[]): [string[
   return [join(a, new Set(b)), join(b, new Set(a))];
 }
 
-/** Model words are all identifiers (numbers and Pro/Max-like words aside), so none is discounted. */
-const keyWeight = (t: string): number => (/\d/.test(t) ? 2 : tokenWeight(t) === 1 ? 1 : 1.5);
-const weightOf = (tokens: readonly string[]): number => tokens.reduce((s, t) => s + keyWeight(t), 0);
-
-/**
- * Compares the identifying words of two listings. Null when the searched product has none (a generic
- * "plaj şemsiyesi"), so identity cannot be shown from words alone.
- */
-export function keySimilarity(ref: readonly string[], cand: readonly string[], candModel: readonly string[] = cand): KeyMatch | null {
-  if (ref.length === 0) return null;
-  if (cand.length === 0) return { f1: 0, recall: 0, precision: 0, missing: [...ref], extra: [] };
-  if (ref.join('') === cand.join('')) return { f1: 1, recall: 1, precision: 1, missing: [], extra: [] };
-  const shared = ref.filter((t) => cand.some((u) => sameWord(t, u)));
-  const missing = ref.filter((t) => !cand.some((u) => sameWord(t, u)));
-  // Extra words: the candidate's own model words that the searched one lacks.
-  const extra = candModel.filter((u) => !ref.some((t) => sameWord(t, u)));
-  const sharedWeight = weightOf(shared);
-  const recall = sharedWeight / weightOf(ref);
-  const precision = sharedWeight / (sharedWeight + weightOf(extra));
-  const f1 = recall + precision > 0 ? (2 * recall * precision) / (recall + precision) : 0;
-  return { f1, recall, precision, missing, extra };
-}
-
 export interface ContentMatch {
   /** Weighted share of the searched title's words found in the candidate, 0-1. */
   readonly recall: number;
@@ -187,8 +156,3 @@ export function contentSimilarity(
 }
 
 const TAIL_FACTOR = 0.35;
-
-/** Total weight of a title's words (how much the title says beyond brand, type, color and size). */
-export function contentWeightOf(tokens: readonly string[], tail: ReadonlySet<string> = new Set()): number {
-  return tokens.reduce((s, t) => s + contentWeight(t) * (tail.has(t) ? TAIL_FACTOR : 1), 0);
-}

@@ -1,4 +1,4 @@
-import type { ScoredOffer } from '../domain/index.ts';
+import { quotable, type ScoredOffer } from '../domain/index.ts';
 import type { PricePoint, SavedOffer, TrackedItem } from './store.ts';
 
 /**
@@ -6,16 +6,18 @@ import type { PricePoint, SavedOffer, TrackedItem } from './store.ts';
  * by the panel (when an item is added or searched again) and the service worker (alarms).
  */
 
-const formatTl = (n: number): string => `${new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 }).format(n)} TL`;
+const whole = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 });
+const cents = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** "4.899 TL", "2.638,90 TL": kuruş are written with both digits or not at all ("2.638,9" reads as a typo). */
+export const formatTl = (n: number): string => `${(Math.round(n * 100) % 100 === 0 ? whole : cents).format(n)} TL`;
 
-/** "Trendyol · MASTERFONE" or the source name. */
-export const storeOf = (o: { readonly seller: string | null; readonly sourceName: string }): string => o.seller ?? o.sourceName;
+/** "Hepsiburada · CaseOnn" or the source name. A seller row led to its store's page keeps the store's name apart. */
+export const storeOf = (o: { readonly seller: string | null; readonly sourceName: string; readonly sourceKind?: string }): string =>
+  !o.seller ? o.sourceName : o.sourceKind === 'store' ? `${o.sourceName} · ${o.seller}` : o.seller;
 
 /** The offers worth re-checking: "Birebir aynı" ones first, "Neredeyse aynı" when there are none. */
 export function offersToKeep(results: readonly ScoredOffer[], limit = 8): SavedOffer[] {
-  const same = results.filter((s) => s.match.band === 'same' && s.netPrice !== null && !s.suspicious);
-  const pool = same.length ? same : results.filter((s) => s.match.band === 'near' && s.netPrice !== null && !s.suspicious);
-  return pool.slice(0, limit).map((s) => ({
+  return quotable(results).slice(0, limit).map((s) => ({
     id: s.offer.id,
     title: s.offer.title,
     url: s.offer.url,

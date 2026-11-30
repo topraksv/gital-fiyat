@@ -1,7 +1,7 @@
 // Shows how two titles are read and compared, for debugging the matcher.
 //
 //   npm run pair -- "Aranan başlık" "Aday başlık"
-import { compareIdentities, extractIdentity, type Identity } from '../../src/domain/index.ts';
+import { decide, extractIdentity, type Identity } from '../../src/domain/index.ts';
 
 const [a, b] = process.argv.slice(2);
 if (!a || !b) {
@@ -20,6 +20,6 @@ const ra = extractIdentity({ title: a });
 const rb = extractIdentity({ title: b });
 show('A', ra);
 show('B', rb);
-const m = compareIdentities(ra, rb);
+const m = decide(ra, rb);
 console.log(`\n%${m.score} ${m.band} ${m.relation} aynı=${m.sameProduct}`);
 for (const r of m.reasons) console.log(`  ${r.tone === 'good' ? '+' : r.tone === 'bad' ? '-' : '·'} ${r.text}${r.delta ? ` (${r.delta})` : ''}`);

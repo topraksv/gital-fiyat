@@ -15,6 +15,8 @@ import vatanSearch from '../fixtures/pages/vatan-search.html?raw';
 import vatanProduct from '../fixtures/pages/vatan-product.html?raw';
 import pazaramaProduct from '../fixtures/pages/pazarama-product.html?raw';
 import amazonPhone from '../fixtures/pages/amazon-product-phone.html?raw';
+import mediamarktProduct from '../fixtures/pages/mediamarkt-product.html?raw';
+import teknosaProduct from '../fixtures/pages/teknosa-product.html?raw';
 
 // Fixtures were captured on 2026-11-23 with a plain request ("iphone 17 pro 256" searches).
 const doc = (html: string): Document => parseHTML(html).document as unknown as Document;
@@ -77,6 +79,7 @@ describe('Amazon', () => {
     expect(p?.price).toBeGreaterThan(1000);
     expect(p?.image).toBe('https://m.media-amazon.com/images/I/716Bo6d914L._AC_SL1500_.jpg');
     expect(p?.name).toBe('Apple iPhone 17 Pro 256 GB');
+    expect(p?.listing.brand).toBe('Apple');
     // Only sales copy after ": " goes, and only after a model's number: these are whole names.
     for (const name of ['LEGO Star Wars: Millennium Falcon 75192 Yapım Seti, Koleksiyonluk Model', 'CANON RF 85MM F:2 IS STM MACRO LENS'])
       expect(readProductFromDocument(doc(`<span id="productTitle">${name}</span>`), 'https://www.amazon.com.tr/dp/B0')?.name).toBe(name);
@@ -109,11 +112,19 @@ describe('product page reader', () => {
     for (const [html, url] of [
       [vatanProduct, 'https://www.vatanbilgisayar.com/x.html'],
       [pazaramaProduct, 'https://www.pazarama.com/x-p-1'],
+      // Teknosa's Product sits in a single-object @graph; MediaMarkt's ProductGroup in a BuyAction's object.
+      [teknosaProduct, 'https://www.teknosa.com/x-p-100000063385'],
+      [mediamarktProduct, 'https://www.mediamarkt.com.tr/tr/product/_apple-mxk63zea-magic-mouse-bl-zee-1241195.html'],
     ] as const) {
       const p = readProductFromDocument(doc(html), url);
       expect(p?.listing.title.length).toBeGreaterThan(5);
       expect(p?.price).toBeGreaterThan(0);
     }
+  });
+
+  it("takes the colour of the variant the page shows, not the group's first", () => {
+    const p = readProductFromDocument(doc(mediamarktProduct), 'https://www.mediamarkt.com.tr/tr/product/_apple-mxk63zea-magic-mouse-bl-zee-1241195.html');
+    expect(p?.listing).toMatchObject({ color: 'Siyah', gtin: '0195949656101' });
   });
 });
 

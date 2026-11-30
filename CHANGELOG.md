@@ -8,12 +8,20 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 ## 0.4.0
 
 - Ürünün adı sayfanın kendi adından alınıyor ("LEGO Star Wars: Millennium Falcon" kesilmiyor); Amazon'un büyük resmi alınıyor, telefonun Amazon sayfası da okunuyor; liradan başka para birimindeki fiyat okunmuyor.
-- gital'ın web sürümündeki istek panelinden gelen arama, eklentinin panelinde açılıyor.
-- Sonuçlar artık her aramada bütün olarak değerlendiriliyor: başka cins ürünler ve başka ürünlerin aksesuarları gizleniyor, "Benzer" en yakın 20, "Az benzer" en yakın 12 sonucu gösteriyor.
-- "X ile uyumlu", "yedek" ve parça adıyla biten ilanlar aksesuar sayılıyor; bir ürünün kodunu taşıyan filtre o ürün sanılmıyor.
+- gital'ın web sürümündeki istek panelinden gelen arama, eklentinin panelinde açılıyor; bağlantısı olmayan istek, adı panele yazılmış gibi model listesiyle açılıyor.
+- Sonuçlar tek listede üç başlıkla: "Aynı" aranan ürünün kendisi, en ucuzu üstte; "Benzer" aynı ürünün başka rengi, bedeni, kapasitesi ya da garantisi; "Başka modeller" yalnız ürün az bulunup cinsi kalabalıksa, markanın en yakın 10 modeli. Sekmeler ve yüzde halkası kalktı; kart farkı yazıyor.
+- Başka ürünler, parçalar ve aksesuarlar hiçbir grupta gösterilmiyor; kaç ilanın gizlendiği listenin sonunda yazıyor.
+- Arama ürünün cinsini satan mağazalara gidiyor ve sorulan mağazalar panelde görünüyor; giyim, ev, kitap, elektronik ve kozmetik mağazaları eklendi.
+- Cimri kaldırıldı. Akakçe yalnız arka planda mağaza ilanı bulmak için soruluyor ve panelde görünmüyor; oradan gelen teklif, mağazanın kendi sayfası doğrulayınca mağazanın adı ve bağlantısıyla gösteriliyor. En ucuz 15 teklif mağaza sayfasında doğrulanıyor.
+- Panele yazılan arama tek ürün değil bulunan modelleri listeliyor: her model bir satır, en ucuz fiyatı ve kaç mağazada satıldığıyla; satıra dokununca o modelin bütün fiyatları aranıyor. Tür, marka ya da model yazmayan metinde daha belirgin yazmak isteniyor.
+- Rengini yazmayan ilan "Aynı"da etiketle duruyor ve rengi yazan ilan varken en ucuz fiyat sayılmıyor; set, cinsiyet/yaş sürümü ve başka aroma "Benzer"de.
+- Tişört, gömlek ve sweatshirt; nevresim ile pike; mama sandalyesi ile biberon; yoga matı ile pilates topu; kedi ile köpek maması ayrı ürün türü: birini arayınca öbürü listelenmiyor. Mont ile ceket tek tür, çünkü mağazalar aynı ürüne ikisini de diyor.
+- "X ile uyumlu", "yedek" ve parça adıyla biten ya da ürün türünün hemen ardından parçasını adlandıran ("Robot Süpürge Bataryası") ilanlar aksesuar sayılıyor; bir ürünün kodunu taşıyan filtre o ürün sanılmıyor.
 - Farklı ürün hatlarının model kodları ("SMS4HVI33E" ile "MUM58359"), seri numaraları ("3000 Serisi") ve kısa model adları ("MX Master" ile "MX Anywhere") ayırt ediliyor.
-- Aranan ürünün fiyatının çok altındaki "aynı ürün" ilanı parça ya da yanlış ilan sayılıp "Az benzer"e iniyor; fiyatlar paket başına değil adet başına karşılaştırılıyor.
+- Diğer satıcıların fiyatının çok altındaki ilan parça ya da sahte ilan sayılıp gösterilmiyor; eşik sabit bir yüzde değil, o aramanın fiyatlarından çıkıyor; fiyatlar adet başına karşılaştırılıyor.
 - Bebek bezinde numara ayırt ediliyor; Prima, Pampers olarak tanınıyor; LEGO ve Korkmaz marka sayılıyor.
 - Bir kaynakta ikinci, gevşek sorgu yalnız ilki yeterince sonuç getirmediğinde gönderiliyor.
+- Kuruşlu fiyat iki haneyle yazılıyor ("2.638,9 TL" değil "2.638,90 TL"); bildirimlerde de.
 - Tanılama kaydı, sayfalardaki e-posta, adres ve oturum bilgileriyle mağazaların sayfaya gömdüğü anahtar, şifre ve form jetonlarını silerek kaydediliyor.
+- Ayarlar > Tanılama'da "Test modunu aç": ürün listesini sırayla, yavaşça arar; sayfaları temizleyip İndirilenler'e kaydeder.
 - Takip, bildirim, fiyat geçmişi, sepet planı, "Sana maliyeti", "Aynı / Farklı" düzeltmeleri, karşılaştırma ve kaynak sağlığı.

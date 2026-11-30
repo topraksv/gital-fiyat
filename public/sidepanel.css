@@ -194,27 +194,6 @@ main { padding: 12px 14px 40px; display: grid; gap: 12px; }
 .hero .button.primary { position: relative; }
 .hero-empty { color: var(--text-2); }
 
-/* Tabs */
-.tabs {
-  position: sticky; top: calc(var(--header-h, 150px) + 6px); z-index: 4; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 3px;
-  background: rgba(25, 21, 18, 0.92); backdrop-filter: blur(10px); border: 1px solid var(--line); border-radius: var(--radius-lg);
-}
-.tab-indicator {
-  position: absolute; top: 3px; bottom: 3px; left: 3px; border-radius: 11px; background: var(--surface-3);
-  box-shadow: inset 0 0 0 1px var(--line-strong); transition: transform var(--t-standard) var(--ease), width var(--t-standard) var(--ease);
-}
-.tab {
-  position: relative; z-index: 1; border: 0; background: transparent; padding: 7px 4px; border-radius: 11px; cursor: pointer;
-  display: grid; gap: 1px; justify-items: center; color: var(--muted); font-size: 11.5px; font-weight: 500;
-  transition: color var(--t-hover) var(--ease);
-}
-.tab:hover { color: var(--text); }
-.tab[aria-selected='true'] { color: var(--text-strong); }
-.tab .count { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.tab.band-same .count { color: var(--success); }
-.tab.band-near .count { color: var(--brass); }
-.tab.band-similar .count { color: var(--primary); }
-
 .filters { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 12px; color: var(--text-2); }
 .filters select { background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); padding: 4px 8px; }
 .check { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
@@ -236,25 +215,17 @@ main { padding: 12px 14px 40px; display: grid; gap: 12px; }
 .offer.band-same { box-shadow: inset 3px 0 0 var(--success); }
 .offer.band-near { box-shadow: inset 3px 0 0 var(--brass); }
 .offer.band-similar { box-shadow: inset 3px 0 0 var(--primary-strong); }
-.offer.suspicious { border-color: #5a3532; }
 .offer-body { min-width: 0; display: grid; gap: 4px; }
+.offer.model { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.offer.model .price small { font-size: 11.5px; font-weight: 500; color: var(--muted); }
 .offer-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
 .price { font-size: 17px; font-weight: 700; color: var(--text-strong); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 .price-sub { display: flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--muted); }
 .price-sub .icon { width: 13px; height: 13px; }
 .member { font-size: 11.5px; color: var(--olive); }
-.sim { position: relative; width: 48px; height: 48px; flex: none; margin: -4px -4px 0 0; }
-.ring { transform: rotate(-90deg); }
-.ring-track { fill: none; stroke: var(--surface-3); stroke-width: 4; }
-.ring-arc { fill: none; stroke-width: 4; stroke-linecap: round; stroke-dashoffset: var(--ring-fill); transition: stroke-dashoffset var(--t-settle) var(--ease), stroke var(--t-standard) var(--ease); }
-.ring.fresh .ring-arc { animation: ring-fill 900ms var(--ease) both; }
-.sim.band-same .ring-arc { stroke: var(--success); }
-.sim.band-near .ring-arc { stroke: var(--brass); }
-.sim.band-similar .ring-arc { stroke: var(--primary); }
-.sim.band-weak .ring-arc, .sim.band-unrelated .ring-arc { stroke: var(--muted); }
-.sim-value { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; letter-spacing: -0.02em; font-weight: 700; color: var(--text-strong); font-variant-numeric: tabular-nums; }
 .title { color: var(--text); text-decoration: none; line-height: 1.38; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 a.title:hover { color: var(--text-strong); text-decoration: underline; text-decoration-color: var(--line-strong); }
+.difference { font-size: 12px; color: var(--warning); }
 .meta { font-size: 11.5px; color: var(--muted); }
 .meta .icon { width: 13px; height: 13px; vertical-align: -2px; margin-right: 4px; }
 .badges { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -378,7 +349,6 @@ a.title:hover { color: var(--text-strong); text-decoration: underline; text-deco
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 @keyframes sheen { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-@keyframes ring-fill { from { stroke-dashoffset: var(--ring-empty); } to { stroke-dashoffset: var(--ring-fill); } }
 @keyframes glow { 0%, 100% { opacity: 0.7; transform: scale(1); } 50% { opacity: 1; transform: scale(1.12); } }
 @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 

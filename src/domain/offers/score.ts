@@ -1,7 +1,8 @@
 import { cleanTitle, extractIdentity } from '../identity/extract.ts';
 import type { Identity } from '../identity/types.ts';
 import { BAND_ORDER, bandFor } from '../matching/bands.ts';
-import { compareIdentities, type MatchOptions, type MatchResult } from '../matching/compare.ts';
+import type { MatchOptions, MatchResult } from '../matching/compare.ts';
+import { decide, nameShares } from '../matching/decide.ts';
 import { normalizeText } from '../text/normalize.ts';
 import type { Cost, Offer, ScoredOffer } from './types.ts';
 import { applyRelevance } from './relevance.ts';
@@ -97,44 +98,49 @@ function identityOf(listing: Offer['listing']): Identity {
   return id;
 }
 
-/** Scores every offer against the searched product, applying the owner's accepted differences and verdicts. */
-export function scoreOffers(reference: Identity, offers: readonly Offer[], options: ScoreOptions = {}): ScoredOffer[] {
+/** Judges every offer on its own against the searched product, with the owner's accepted differences and verdicts. */
+export function judgeOffers(reference: Identity, offers: readonly Offer[], options: ScoreOptions = {}): ScoredOffer[] {
   const refKey = feedbackKey(reference.title);
   const verdicts = new Map((options.feedback ?? []).filter((f) => f.ref === refKey).map((f) => [f.cand, f.verdict]));
+  const shares = nameShares(reference, offers.map((o) => identityOf(o.listing)));
   const scored = offers.map((offer): ScoredOffer => {
     const identity: Identity = identityOf(offer.listing);
-    const match = applyFeedback(compareIdentities(reference, identity, options.match), verdicts.get(feedbackKey(offer.title)));
+    const match = applyFeedback(decide(reference, identity, options.match, shares), verdicts.get(feedbackKey(offer.title)));
     const cost = offerCost(offer, options);
-    return { offer, identity, match, cost, netPrice: cost?.total ?? null, suspicious: false };
+    return { offer, identity, match, cost, netPrice: cost?.total ?? null };
   });
+  return scored;
+}
+
+/** Judges every offer, then lets the whole search decide what is shown (relevance.ts). */
+export function scoreOffers(reference: Identity, offers: readonly Offer[], options: ScoreOptions = {}): ScoredOffer[] {
+  const scored = judgeOffers(reference, offers, options);
+  const refKey = feedbackKey(reference.title);
   // The owner's own verdicts are final; the pool decides only the rest.
-  const judged = new Set(scored.filter((s) => verdicts.has(feedbackKey(s.offer.title))));
-  const relevant = applyRelevance(reference, scored).map((s, i) => (judged.has(scored[i] as ScoredOffer) ? (scored[i] as ScoredOffer) : s));
-  return relevant.map((s, _i, all) => ({ ...s, suspicious: isSuspiciouslyCheap(s, all) }));
+  const judged = new Set(scored.filter((s) => (options.feedback ?? []).some((f) => f.ref === refKey && f.cand === feedbackKey(s.offer.title))));
+  return applyRelevance(reference, scored).map((s, i) => (judged.has(scored[i] as ScoredOffer) ? (scored[i] as ScoredOffer) : s));
 }
 
 /**
- * A same-product offer priced far below the others (under 60% of their median) is flagged: it is
- * often a wrong listing, a deposit price or a scam.
+ * The offers a price is quoted from, cheapest first: "Aynı" ones, and of those the ones that
+ * state every option the searched product states when there are any (a listing that leaves out its colour may be
+ * another colour). "Benzer" ones when the item itself was not found.
  */
-function isSuspiciouslyCheap(s: ScoredOffer, all: readonly ScoredOffer[]): boolean {
-  if (s.match.band !== 'same' || s.netPrice === null) return false;
-  const prices = all
-    .filter((x) => x.match.band === 'same' && x.netPrice !== null && x !== s)
-    .map((x) => x.netPrice as number)
-    .sort((a, b) => a - b);
-  if (prices.length < 3) return false;
-  const median = prices[Math.floor(prices.length / 2)] ?? 0;
-  return s.netPrice < 0.6 * median;
+export function quotable(ranked: readonly ScoredOffer[]): ScoredOffer[] {
+  const same = ranked.filter((s) => s.match.band === 'same' && s.netPrice !== null);
+  const sure = same.filter((s) => s.match.confidence === 'high');
+  if (sure.length) return sure;
+  if (same.length) return same;
+  return ranked.filter((s) => s.match.band === 'near' && s.netPrice !== null);
 }
 
 /**
  * Orders offers band by band. Inside "same" the cheapest comes first; elsewhere the closest match,
- * then the cheapest. Offers without a price and suspicious offers go last in their band.
+ * then the cheapest. Offers without a price go last in their band.
  */
 export function rankOffers(list: readonly ScoredOffer[]): ScoredOffer[] {
   const bandIndex = (s: ScoredOffer) => BAND_ORDER.indexOf(s.match.band);
-  const price = (s: ScoredOffer) => (s.suspicious ? Number.MAX_VALUE : (s.netPrice ?? Number.POSITIVE_INFINITY));
+  const price = (s: ScoredOffer) => s.netPrice ?? Number.POSITIVE_INFINITY;
   return [...list].sort((a, b) => {
     const band = bandIndex(a) - bandIndex(b);
     if (band !== 0) return band;

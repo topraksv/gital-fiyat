@@ -1,3 +1,5 @@
+import { formatTl } from '../data/watch.ts';
+
 type Child = Node | string | number | null | undefined | false;
 type Attrs = Record<string, string | number | boolean | null | undefined>;
 
@@ -18,9 +20,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs = 
   return el;
 }
 
-const priceFormat = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2, minimumFractionDigits: 0 });
-
-export const formatPrice = (value: number | null): string => (value === null ? '—' : `${priceFormat.format(value)} TL`);
+export const formatPrice = (value: number | null): string => (value === null ? '—' : formatTl(value));
 
 /** Only http(s) links are rendered as links. */
 export function safeUrl(url: string): string | null {

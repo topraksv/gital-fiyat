@@ -88,7 +88,7 @@ if (json) {
   }));
   writeFileSync(
     json,
-    JSON.stringify({ request: { listing: { title } }, reference, queries: generateQueries(reference), results: ranked, sources, aggregatePages: [], phase: 'done', startedAt: Date.now() }),
+    JSON.stringify({ request: { listing: { title } }, reference, queries: generateQueries(reference), results: ranked, sources, phase: 'done', startedAt: Date.now() }),
   );
 }
 console.log(`\nARANAN: ${reference.title}`);

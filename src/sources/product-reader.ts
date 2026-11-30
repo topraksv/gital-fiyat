@@ -221,7 +221,11 @@ function readAmazonProduct(doc: Document, url: string): ReadProduct | null {
     text(doc.querySelector('#apex_desktop .a-offscreen')) ??
     text(doc.querySelector('.a-price:not(.a-text-price) .a-offscreen'));
   const byline = text(doc.querySelector('#bylineInfo')) ?? '';
-  const brand = /Marka:\s*(.+)$/i.exec(byline)?.[1] ?? /^(.+?)\s+Store'?u ziyaret edin/i.exec(byline)?.[1] ?? null;
+  // The byline's apostrophe is a typographic one ("Samsung Store’u ziyaret edin"); the overview table names it too.
+  const brand =
+    /Marka:\s*(.+)$/i.exec(byline)?.[1] ??
+    /^(.+?)\s+Store['’]?u ziyaret edin/i.exec(byline)?.[1] ??
+    text(doc.querySelector('tr.po-brand td:last-child'));
   const color =
     text(doc.querySelector('#variation_color_name .selection')) ?? text(doc.querySelector('#inline-twister-expanded-dimension-text-color_name'));
   const availability = text(doc.querySelector('#availability')) ?? '';

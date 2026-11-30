@@ -53,6 +53,4 @@ export interface ScoredOffer {
   readonly cost: Cost | null;
   /** What the owner pays (cost.total): the ranking price. */
   readonly netPrice: number | null;
-  /** Same product but far cheaper than the others: shown with a warning, ranked last. */
-  readonly suspicious: boolean;
 }

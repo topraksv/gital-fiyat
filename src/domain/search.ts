@@ -1,9 +1,11 @@
 import { extractIdentity } from './identity/extract.ts';
 import type { Identity, ListingInput } from './identity/types.ts';
 import type { ImageFingerprint } from './image/fingerprint.ts';
-import { dedupeOffers, rankOffers, scoreOffers, type ScoreOptions } from './offers/score.ts';
+import { modelRows, type ModelRow } from './offers/models.ts';
+import { dedupeOffers, judgeOffers, rankOffers, scoreOffers, type ScoreOptions } from './offers/score.ts';
+import { fold } from './text/normalize.ts';
 import type { Offer, ScoredOffer } from './offers/types.ts';
-import { compareIdentities } from './matching/compare.ts';
+import { decide } from './matching/decide.ts';
 import { generateQueries, type SearchQuery } from './query/generate.ts';
 import { hostOf, type SourceInfo } from './sources.ts';
 
@@ -18,12 +20,8 @@ export interface SourceStatus {
   readonly experimental: boolean;
   /** Reader that produced the results ("json-ld", "cards", "none"), for the source health check. */
   readonly method: string;
-}
-
-export interface AggregatePage {
-  readonly title: string;
-  readonly url: string;
-  readonly sellerCount: number | null;
+  /** Asked only to find stores' offers (an aggregator): never shown as a source the search looked at. */
+  readonly background: boolean;
 }
 
 export type SearchPhase = 'search' | 'expand' | 'images' | 'verify' | 'done';
@@ -33,6 +31,8 @@ export interface SearchRequest {
   /** Main image of the searched product, when it came from a page. */
   readonly imageUrl?: string | null;
   readonly pageUrl?: string | null;
+  /** Typed text: list the models it names instead of judging listings against it (offers/models.ts). */
+  readonly models?: boolean;
 }
 
 export interface SearchSnapshot {
@@ -40,8 +40,9 @@ export interface SearchSnapshot {
   readonly reference: Identity;
   readonly queries: readonly SearchQuery[];
   readonly results: readonly ScoredOffer[];
+  /** For typed text, once the search is done. */
+  readonly models?: readonly ModelRow[];
   readonly sources: readonly SourceStatus[];
-  readonly aggregatePages: readonly AggregatePage[];
   readonly phase: SearchPhase;
   readonly startedAt: number;
   /** Milliseconds from the start: first offer shown, first "Birebir aynı" offer, end. */
@@ -100,6 +101,13 @@ export interface SearchPorts {
 
 const IMAGE_LIMIT = 80;
 const IMAGES_AT_ONCE = 6;
+/** An aggregator's seller rows followed to the store's own page, cheapest first (the owner's choice: 15). */
+const SELLERS_RESOLVED = 15;
+const PAGES_AT_ONCE = 6;
+
+/** A store that sells this kind of product; every store when the kind is unknown or only a guess. */
+const sellsIt = (source: SourceInfo, reference: Identity): boolean =>
+  !source.sells || reference.category === null || reference.typeWeak || source.sells.includes(reference.category);
 
 function queriesFor(source: SourceInfo, queries: readonly SearchQuery[], count: number): SearchQuery[] {
   const text = queries.filter((q) => q.kind !== 'code').slice(0, Math.max(1, count));
@@ -108,13 +116,14 @@ function queriesFor(source: SourceInfo, queries: readonly SearchQuery[], count: 
 }
 
 /**
- * The offers a source returned already answer the search: three that are the product or a real
- * alternative (a code query still runs until the product itself is found).
+ * The offers a source returned already answer the search: three of the product's family, in any option (a code
+ * query still runs until the product itself is found). The brand's other models do not: the product may still
+ * be found by the next query.
  */
 function enoughFound(reference: Identity, found: readonly Offer[], codeQuery: boolean): boolean {
-  const scored = scoreOffers(reference, found);
-  if (codeQuery) return scored.some((s) => s.match.band === 'same');
-  return scored.filter((s) => s.match.band === 'same' || s.match.band === 'near' || s.match.band === 'similar').length >= 3;
+  const judged = judgeOffers(reference, found);
+  if (codeQuery) return judged.some((s) => s.match.band === 'same');
+  return judged.filter((s) => s.match.band === 'same' || s.match.band === 'near').length >= 3;
 }
 
 async function inBatches<T>(items: readonly T[], size: number, task: (item: T) => Promise<void>): Promise<void> {
@@ -130,10 +139,12 @@ async function inBatches<T>(items: readonly T[], size: number, task: (item: T) =
 
 /**
  * One search:
- * 1. every enabled source in parallel;
+ * 1. every enabled source that sells this kind of product, in parallel;
  * 2. the best aggregator product pages, to list their sellers (marked as matched by the aggregator);
  * 3. image fingerprints of the searched product and the candidates;
- * 4. the stores' own product pages for the best offers, to confirm live price, stock and warranty.
+ * 4. the stores' own product pages: for the best offers, to confirm live price, stock and warranty; for the
+ *    aggregator's seller rows, to find the store's own offer. An aggregator's row is never shown itself: only
+ *    the store's offer its link led to, at the store's price (docs/SPEC.md §0).
  */
 export async function runSearch(
   request: SearchRequest,
@@ -153,8 +164,9 @@ export async function runSearch(
   let reference = extractIdentity(referenceListing);
   const queries = generateQueries(reference);
   const startedAt = Date.now();
+  const asked = ports.sources.filter((s) => sellsIt(s, reference));
   const statuses = new Map<string, SourceStatus>(
-    ports.sources.map((s) => [
+    asked.map((s) => [
       s.id,
       {
         id: s.id,
@@ -164,18 +176,22 @@ export async function runSearch(
         detail: '',
         experimental: Boolean(s.experimental),
         method: '',
+        background: s.kind === 'aggregator',
       },
     ]),
   );
   let offers: Offer[] = [];
-  const hidden = new Set<string>();
-  const aggregatePages: AggregatePage[] = [];
   let phase: SearchPhase = 'search';
   // Typed by a cast: assigned only inside closures, a plain `null` initialiser would narrow it to null for good.
   let cancelPending = null as (() => void) | null;
 
   const timings: { firstOffer: number | null; firstSame: number | null; done: number | null } = { firstOffer: null, firstSame: null, done: null };
-  const ranked = (): ScoredOffer[] => rankOffers(scoreOffers(reference, offers.filter((o) => !hidden.has(o.id)), scoreOptions()));
+  const shown = (): Offer[] => {
+    const urls = new Set<string>();
+    // Two seller rows can lead to one store page.
+    return offers.filter((o) => o.sourceKind !== 'aggregator' && !urls.has(o.url) && Boolean(urls.add(o.url)));
+  };
+  const ranked = (): ScoredOffer[] => rankOffers(scoreOffers(reference, shown(), scoreOptions()));
   const emit = () => {
     if (signal.aborted) return;
     const results = ranked();
@@ -188,8 +204,8 @@ export async function runSearch(
       reference,
       queries,
       results,
+      ...(request.models && phase === 'done' ? { models: modelRows(reference, results) } : {}),
       sources: [...statuses.values()],
-      aggregatePages: [...aggregatePages],
       phase,
       startedAt,
       timings: { ...timings },
@@ -219,7 +235,7 @@ export async function runSearch(
   emit();
 
   // 1. Sources.
-  const active = ports.sources.filter((s) => !settings.disabledSources.includes(s.id));
+  const active = asked.filter((s) => !settings.disabledSources.includes(s.id));
   await Promise.all(
     active.map(async (source) => {
       setStatus(source.id, { state: 'running' });
@@ -267,9 +283,7 @@ export async function runSearch(
       if (!source?.listsSellers) return;
       const read = await ports.readSellers(source, offer.url);
       if (!read.ok || !read.value.offers.length) return;
-      hidden.add(offer.id);
-      aggregatePages.push({ title: `${source.name}: ${offer.title}`, url: offer.url, sellerCount: offer.sellerCount });
-      const confirmed = match.sameProduct ? source.name : null;
+      const confirmed = match.band === 'same' ? source.name : null;
       add(read.value.offers.map((o) => ({ ...o, listing: { ...o.listing, groupConfirmed: confirmed } })));
     }),
   );
@@ -295,34 +309,80 @@ export async function runSearch(
   });
   if (signal.aborted) return;
 
-  // 4. Store product pages for the best offers (aggregator seller rows follow their redirect).
+  // 4. Store product pages: the best offers', and the aggregator's seller rows', cheapest first.
   phase = 'verify';
   emit();
-  const toVerify = ranked()
-    // Aggregator cards without a store link (Cimri links its own search page) have nothing to verify.
-    .filter((s) => s.offer.sellerCount === null && !s.offer.verified && !isAggregatorPage(s.offer))
-    .filter((s) => s.match.band === 'same' || s.match.band === 'near')
-    .slice(0, settings.verifyTop);
-  await Promise.all(
-    toVerify.map(async ({ offer }) => {
-      const read = await ports.readProductPage(offer.sourceId, offer.url);
-      if (!read.ok) return;
-      // An aggregator redirect that did not leave the aggregator shows its own page (lowest price of all sellers).
-      const origin = sourceById(offer.sourceId)?.origin;
-      if (offer.sourceKind === 'aggregator' && origin && hostOf(read.finalUrl) === hostOf(origin)) return;
-      const page = read.value;
-      if (!page) return;
-      // A page that shows another product (redirect, default variant) must not overwrite the offer.
-      if (!compareIdentities(extractIdentity(offer.listing), extractIdentity(page.listing)).sameProduct) return;
-      update(offer.id, (o) => withPageData(o, page));
-    }),
-  );
+  const all = rankOffers(scoreOffers(reference, offers, scoreOptions()));
+  const family = (s: ScoredOffer) => s.match.band === 'same' || s.match.band === 'near';
+  const direct = all.filter((s) => s.offer.sourceKind !== 'aggregator');
+  const stores = direct.filter((s) => s.offer.sellerCount === null && !s.offer.verified && family(s)).slice(0, settings.verifyTop);
+  const sellers = all
+    .filter((s) => s.offer.sourceKind === 'aggregator' && s.offer.seller && s.offer.sellerCount === null && !isAggregatorPage(s.offer) && family(s))
+    .filter((s) => !foundDirectly(s, direct, ports.sources))
+    .sort((a, b) => (a.netPrice ?? Number.POSITIVE_INFINITY) - (b.netPrice ?? Number.POSITIVE_INFINITY))
+    .slice(0, SELLERS_RESOLVED);
+  const aggregatorHosts = new Set(ports.sources.filter((s) => s.kind === 'aggregator').map((s) => hostOf(s.origin)));
+  await inBatches([...sellers, ...stores], PAGES_AT_ONCE, async ({ offer }) => {
+    if (signal.aborted) return;
+    const read = await ports.readProductPage(offer.sourceId, offer.url);
+    if (!read.ok || !read.value) return;
+    const page = read.value;
+    const fromAggregator = offer.sourceKind === 'aggregator';
+    // A seller row counts only once the store's own page, not the aggregator's, gave its price.
+    if (fromAggregator && (aggregatorHosts.has(hostOf(read.finalUrl)) || page.price === null)) return;
+    // A page that shows another product or another option (redirect, default variant) must not overwrite the offer.
+    if (decide(extractIdentity(offer.listing), extractIdentity(page.listing)).group !== 'same') return;
+    update(offer.id, (o) => withPageData(fromAggregator ? atStore(o, read.finalUrl, ports.sources) : o, page));
+  });
   if (signal.aborted) return;
 
   phase = 'done';
   cancelPending?.();
   cancelPending = null;
   emit();
+}
+
+/** A store the search asked itself, by an aggregator's seller name ("Hepsiburada · CaseOnn", "Amazon Prime"). */
+function listedStore(seller: string, sources: readonly SourceInfo[]): SourceInfo | undefined {
+  const store = fold(seller.split(' · ')[0] ?? '').replace(/[^a-z0-9]/g, '');
+  return sources.find((s) => s.kind === 'store' && store.startsWith(fold(s.name).split(' ')[0] ?? s.id));
+}
+
+/** The seller row of a store the search asked itself, at the price that store's own row shows. */
+function foundDirectly(row: ScoredOffer, direct: readonly ScoredOffer[], sources: readonly SourceInfo[]): boolean {
+  const store = listedStore(row.offer.seller ?? '', sources);
+  const price = row.netPrice;
+  if (!store || price === null) return false;
+  return direct.some((s) => s.offer.sourceId === store.id && s.netPrice !== null && Math.abs(s.netPrice - price) <= 0.01 * price);
+}
+
+/**
+ * Added to say who sent the visit (an aggregator's tag) or which search found it (Kitapyurdu's signed
+ * `s_token`, DeFacto's `waw_keyword`): an offer found twice must keep one link and one id. The rest of a link
+ * can pick the seller or the option.
+ */
+const TRACKING = /^(?:tag|linkcode|utm_[a-z_]+|filter_name|s_token|s_time|waw_keyword)$/i;
+
+export function withoutTracking(url: string): string {
+  const m = /^([^?#]*)(?:\?([^#]*))?(#.*)?$/.exec(url);
+  if (!m) return url;
+  const kept = (m[2] ?? '').split('&').filter((p) => p && !TRACKING.test(p.split('=')[0] ?? ''));
+  return `${m[1]}${kept.length ? `?${kept.join('&')}` : ''}${m[3] ?? ''}`;
+}
+
+/** An aggregator's seller row whose link led to the store's own page: the store's offer, at that page. */
+function atStore(offer: Offer, url: string, sources: readonly SourceInfo[]): Offer {
+  const host = hostOf(url) ?? url;
+  const listed = sources.find((s) => hostOf(s.origin) === host);
+  const [store, seller] = (offer.seller ?? '').split(' · ');
+  return {
+    ...offer,
+    sourceId: listed?.id ?? host,
+    sourceName: listed?.name ?? (store || host),
+    sourceKind: 'store',
+    seller: seller ?? null,
+    url: withoutTracking(url),
+  };
 }
 
 /**

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fold, normalizeText, tokenize, trLower } from '../../src/domain/text/normalize.ts';
 import { findTrPrices, parseTrPrice } from '../../src/domain/price/parse.ts';
-import { keySimilarity, withinOneEdit } from '../../src/domain/text/similarity.ts';
+import { withinOneEdit } from '../../src/domain/text/similarity.ts';
 import { isDescriptor } from '../../src/domain/dictionaries/descriptors.ts';
 
 describe('Turkish text', () => {
@@ -18,6 +18,9 @@ describe('Turkish text', () => {
     expect(normalizeText('80 x 28 x 202 cm')).toBe('80x28x202cm');
     expect(normalizeText('1,5 Litre')).toBe('1.5lt');
     expect(normalizeText('Galaxy S25+ 256GB')).toBe('galaxy s25 plus 256gb');
+    // A short hyphenated code stays one word; a name glued to its number does not.
+    expect(normalizeText('POWERTEC TR-575 Tıraş Makinesi')).toBe('powertec tr575 tiras makinesi');
+    expect(normalizeText('JBL Go5')).toBe('jbl go 5');
   });
 
   it('tokenizes model codes and splits plain hyphenated words', () => {
@@ -57,11 +60,7 @@ describe('identifiers and descriptors', () => {
     }
   });
 
-  it('scores identifying words, tolerating one-letter typos', () => {
-    expect(keySimilarity(['morum'], ['morum'])?.f1).toBe(1);
-    expect(keySimilarity(['iphone', '17', 'pro'], ['iphone', '17', 'pro', 'max'])?.recall).toBe(1);
-    expect(keySimilarity(['airfryer', 'xxl'], ['airfyer', 'xxl'])?.f1).toBe(1);
-    expect(keySimilarity([], ['morum'])).toBeNull();
+  it('takes a one-letter typo for the same word', () => {
     expect(withinOneEdit('soundcore', 'soundcor')).toBe(true);
     expect(withinOneEdit('morum', 'lohals')).toBe(false);
   });

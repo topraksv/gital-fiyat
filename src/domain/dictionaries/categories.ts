@@ -1,6 +1,6 @@
 /**
- * Category groups. A group decides which differences matter (see matching/profiles.ts); a product
- * type (below) is the finer "what is it" used to tell an umbrella from a beach towel.
+ * Category groups. A group picks the stores that sell it (sources.ts) and whether a flavour counts
+ * (matching/decide.ts); a product type (below) is the finer "what is it" used to tell an umbrella from a beach towel.
  */
 export type CategoryId =
   | 'phone'
@@ -77,7 +77,7 @@ export const PRODUCT_TYPES: readonly ProductType[] = [
   t('boiler', 'Kombi', 'large-appliance', ['kombi']),
   t('hood', 'Davlumbaz', 'large-appliance', ['davlumbaz', 'aspirator']),
 
-  t('vacuum', 'Süpürge', 'small-appliance', ['robot supurge', 'dikey supurge', 'supurge']),
+  t('vacuum', 'Süpürge', 'small-appliance', ['robot supurge', 'dikey supurge', 'supurge', 'robot vacuum', 'vacuum cleaner']),
   t('coffee-machine', 'Kahve makinesi', 'small-appliance', ['kahve makinesi', 'espresso makinesi', 'turk kahvesi makinesi']),
   t('tea-machine', 'Çay makinesi', 'small-appliance', ['cay makinesi']),
   t('blender', 'Blender', 'small-appliance', ['blender', 'el blender', 'blender seti']),
@@ -128,7 +128,11 @@ export const PRODUCT_TYPES: readonly ProductType[] = [
 
   t('rug', 'Halı', 'textile', ['hali', 'kilim', 'yolluk']),
   t('doormat', 'Paspas', 'textile', ['kapi onu paspasi', 'banyo paspasi', 'paspas']),
-  t('bedding', 'Nevresim', 'textile', ['nevresim takimi', 'nevresim', 'carsaf', 'yorgan', 'yastik', 'battaniye', 'pike']),
+  t('bedding', 'Nevresim', 'textile', ['nevresim takimi', 'nevresim']),
+  t('sheet', 'Çarşaf', 'textile', ['carsaf']),
+  t('quilt', 'Yorgan', 'textile', ['yorgan']),
+  t('pillow', 'Yastık', 'textile', ['yastik']),
+  t('blanket', 'Battaniye', 'textile', ['battaniye', 'pike']),
   t('curtain', 'Perde', 'textile', ['tul perde', 'stor perde', 'zebra perde', 'zebra stor', 'perde', 'jaluzi', 'guneslik', 'stor']),
   t('towel', 'Havlu', 'textile', ['plaj havlusu', 'havlu', 'bornoz']),
   t('cushion', 'Kırlent', 'textile', ['kirlent']),
@@ -156,17 +160,31 @@ export const PRODUCT_TYPES: readonly ProductType[] = [
 
   t('bicycle', 'Bisiklet', 'sports', ['elektrikli bisiklet', 'bisiklet', 'mtb']),
   t('scooter', 'Scooter', 'sports', ['elektrikli scooter', 'scooter']),
-  t('fitness', 'Fitness ekipmanı', 'sports', ['kosu bandi', 'kondisyon bisikleti', 'dambil', 'agirlik seti', 'yoga mati', 'pilates topu']),
+  t('treadmill', 'Koşu bandı', 'sports', ['kosu bandi']),
+  t('exercise-bike', 'Kondisyon bisikleti', 'sports', ['kondisyon bisikleti']),
+  t('weights', 'Dambıl', 'sports', ['dambil', 'agirlik seti']),
+  t('yoga-mat', 'Yoga matı', 'sports', ['yoga mati']),
+  t('exercise-ball', 'Pilates topu', 'sports', ['pilates topu']),
   t('ball', 'Top', 'sports', ['futbol topu', 'basketbol topu', 'voleybol topu']),
 
   t('shoes', 'Ayakkabı', 'shoes', ['spor ayakkabi', 'kosu ayakkabisi', 'topuklu ayakkabi', 'ayakkabi', 'sneaker', 'krampon']),
   t('boots', 'Bot', 'shoes', ['bot', 'cizme']),
   t('slippers', 'Terlik', 'shoes', ['terlik', 'sandalet', 'babet', 'loafer', 'patik']),
-  t('top', 'Üst giyim', 'clothing', ['tisort', 't-shirt', 'tshirt', 't shirt', 'gomlek', 'bluz', 'sweatshirt', 'hoodie', 'kazak', 'hirka', 'atlet', 'polo yaka']),
-  t('bottom', 'Alt giyim', 'clothing', ['kot pantolon', 'pantolon', 'jean', 'etek', 'sort', 'tayt', 'esofman alti']),
-  t('outerwear', 'Dış giyim', 'clothing', ['mont', 'kaban', 'ceket', 'yelek', 'yagmurluk', 'trenckot', 'blazer']),
+  t('t-shirt', 'Tişört', 'clothing', ['tisort', 't-shirt', 'tshirt', 't shirt', 'atlet', 'polo yaka']),
+  t('shirt', 'Gömlek', 'clothing', ['gomlek', 'bluz']),
+  t('sweatshirt', 'Sweatshirt', 'clothing', ['sweatshirt', 'hoodie', 'esofman ustu']),
+  t('knitwear', 'Kazak', 'clothing', ['kazak', 'hirka']),
+  t('trousers', 'Pantolon', 'clothing', ['kot pantolon', 'pantolon', 'jean']),
+  t('skirt', 'Etek', 'clothing', ['etek']),
+  t('shorts', 'Şort', 'clothing', ['sort']),
+  t('leggings', 'Tayt', 'clothing', ['tayt']),
+  t('sweatpants', 'Eşofman altı', 'clothing', ['esofman alti']),
+  // Sellers call one jacket "mont" and "ceket" (Akakçe pairs: Columbia Powder Lite, Jack & Jones Berg): one type.
+  t('coat', 'Mont', 'clothing', ['mont', 'kaban', 'yagmurluk', 'trenckot', 'ceket', 'blazer']),
+  t('vest', 'Yelek', 'clothing', ['yelek']),
   t('dress', 'Elbise', 'clothing', ['elbise', 'takim elbise', 'tulum']),
-  t('homewear', 'Ev giyim', 'clothing', ['pijama takimi', 'pijama', 'gecelik', 'esofman takimi', 'esofman']),
+  t('homewear', 'Ev giyim', 'clothing', ['pijama takimi', 'pijama', 'gecelik']),
+  t('tracksuit', 'Eşofman takımı', 'clothing', ['esofman takimi', 'esofman']),
   t('underwear', 'İç giyim', 'clothing', ['ic camasiri', 'boxer', 'sutyen', 'corap', 'mayo', 'bikini']),
   t('headwear', 'Şapka', 'clothing', ['sapka', 'bere', 'atki', 'eldiven']),
   t('bag', 'Çanta', 'bag', ['sirt cantasi', 'el cantasi', 'laptop cantasi', 'bel cantasi', 'omuz cantasi', 'canta', 'valiz', 'cuzdan']),
@@ -175,16 +193,34 @@ export const PRODUCT_TYPES: readonly ProductType[] = [
   t('jewelry', 'Takı', 'jewelry', ['kolye', 'bileklik', 'yuzuk', 'kupe']),
 
   t('perfume', 'Parfüm', 'beauty', ['parfum', 'edp', 'edt', 'deodorant']),
-  t('skincare', 'Cilt bakımı', 'beauty', ['nemlendirici', 'krem', 'serum', 'tonik', 'temizleme jeli', 'yuz maskesi']),
+  t('skincare', 'Krem', 'beauty', ['nemlendirici', 'krem']),
+  t('serum', 'Serum', 'beauty', ['serum']),
+  t('toner', 'Tonik', 'beauty', ['tonik']),
+  t('cleanser', 'Yüz temizleyici', 'beauty', ['temizleme jeli']),
+  t('face-mask', 'Yüz maskesi', 'beauty', ['yuz maskesi']),
   t('makeup', 'Makyaj', 'beauty', ['ruj', 'fondoten', 'maskara', 'kapatici', 'far paleti', 'oje']),
   t('haircare', 'Saç bakımı', 'beauty', ['sampuan', 'sac kremi', 'sac maskesi']),
-  t('oral-care', 'Ağız bakımı', 'beauty', ['elektrikli dis fircasi', 'dis fircasi', 'dis macunu']),
+  t('electric-toothbrush', 'Elektrikli diş fırçası', 'small-appliance', ['elektrikli dis fircasi', 'sarjli dis fircasi']),
+  t('oral-care', 'Ağız bakımı', 'beauty', ['dis fircasi', 'dis macunu']),
   t('stroller', 'Bebek arabası', 'baby', ['bebek arabasi', 'puset']),
-  t('baby-gear', 'Bebek ürünü', 'baby', ['oto koltugu', 'mama sandalyesi', 'bebek bezi', 'biberon', 'emzik', 'park yatak', 'bebek yatagi']),
-  t('toy', 'Oyuncak', 'toy', ['oyuncak', 'lego', 'yapboz', 'puzzle', 'pelus', 'kutu oyunu', 'oyun seti']),
-  t('power-tool', 'Elektrikli alet', 'tool', ['sarjli vidalama', 'vidalama', 'matkap', 'spiral', 'zimpara', 'testere']),
+  t('car-seat', 'Oto koltuğu', 'baby', ['oto koltugu']),
+  t('high-chair', 'Mama sandalyesi', 'baby', ['mama sandalyesi']),
+  t('diaper', 'Bebek bezi', 'baby', ['bebek bezi', 'kulot bez', 'kulot bezi']),
+  t('baby-bottle', 'Biberon', 'baby', ['biberon']),
+  t('pacifier', 'Emzik', 'baby', ['emzik']),
+  t('baby-bed', 'Bebek yatağı', 'baby', ['park yatak', 'bebek yatagi']),
+  t('toy', 'Oyuncak', 'toy', ['oyuncak', 'lego', 'oyun seti']),
+  t('puzzle', 'Yapboz', 'toy', ['yapboz', 'puzzle']),
+  t('plush', 'Peluş', 'toy', ['pelus']),
+  t('board-game', 'Kutu oyunu', 'toy', ['kutu oyunu']),
+  t('power-tool', 'Matkap', 'tool', ['sarjli vidalama', 'vidalama', 'matkap']),
+  t('grinder', 'Taşlama', 'tool', ['spiral']),
+  t('sander', 'Zımpara', 'tool', ['zimpara']),
+  t('saw', 'Testere', 'tool', ['testere']),
   t('hand-tool', 'El aleti', 'tool', ['takim cantasi', 'tornavida', 'pense', 'merdiven']),
-  t('pet-food', 'Mama', 'pet', ['kedi mamasi', 'kopek mamasi', 'mama']),
+  t('cat-food', 'Kedi maması', 'pet', ['kedi mamasi']),
+  t('dog-food', 'Köpek maması', 'pet', ['kopek mamasi']),
+  t('pet-food', 'Mama', 'pet', ['mama']),
   t('pet-supply', 'Evcil hayvan ürünü', 'pet', ['kedi kumu', 'kedi tirmalama', 'tasma']),
   t('tyre', 'Lastik', 'auto', ['oto lastik', 'lastik']),
   t('car-electronics', 'Araç elektroniği', 'auto', ['arac kamerasi', 'oto teyp']),
@@ -194,12 +230,12 @@ export const PRODUCT_TYPES: readonly ProductType[] = [
   t('book', 'Kitap', 'office', ['kitap', 'kitabi', 'user guide', 'handbook', 'for dummies', 'pocket guide', 'kullanim kilavuzu', 'rehberi']),
 
   // Accessories: the listing is an add-on for another product.
-  t('case', 'Kılıf', 'accessory', ['telefon kilifi', 'kilif', 'kapak']),
+  t('case', 'Kılıf', 'accessory', ['telefon kilifi', 'kilif', 'kapak', 'semsiye kilifi']),
   t('screen-protector', 'Ekran koruyucu', 'accessory', ['ekran koruyucu', 'kamera koruyucu', 'lens koruyucu', 'kamera lens koruma', 'kamera lensi', 'temperli cam', 'koruma cami', 'hayalet cam', 'koruyucu film', 'cam ekran']),
   t('charger', 'Şarj aleti', 'accessory', ['sarj aleti', 'sarj cihazi', 'sarj kablosu', 'sarj adaptoru', 'guc adaptoru', 'sarj kutusu', 'powerbank', 'kablo']),
   t('strap', 'Kordon', 'accessory', ['kordon', 'kayis']),
   t('holder', 'Tutucu', 'accessory', ['telefon tutucu', 'telefon standi', 'tutucu']),
-  t('spare-part', 'Yedek parça', 'accessory', ['yedek parca', 'aksesuar', 'aksesuar seti', 'bagcik', 'tabanlik', 'temizleme kiti', 'semsiye kazigi', 'semsiye kilifi', 'izgara teli']),
+  t('spare-part', 'Yedek parça', 'accessory', ['yedek parca', 'aksesuar', 'aksesuar seti', 'bagcik', 'tabanlik', 'temizleme kiti', 'semsiye kazigi', 'izgara teli']),
 ];
 
 /** Single nouns that, right after a product type, turn the listing into its accessory ("telefon tutucu"). */
@@ -207,7 +243,7 @@ export const ACCESSORY_NOUNS: readonly string[] = [
   'kilif', 'kilifi', 'kapak', 'kapagi', 'tutucu', 'tutucusu', 'standi', 'kordon', 'kordonu', 'kayis', 'kayisi',
   'bagcik', 'bagcigi', 'kazik', 'kazigi', 'koruyucu', 'koruyucusu', 'askisi', 'tabanligi', 'yedek', 'filtresi',
   'aparat', 'aparati', 'bidon', 'bidonu', 'ayagi', 'agirligi', 'baslik', 'basligi', 'adaptoru', 'kablosu',
-  'aksesuar', 'aksesuari', 'aksesuarlari',
+  'aksesuar', 'aksesuari', 'aksesuarlari', 'firca', 'fircasi', 'minder', 'minderi', 'iskelet', 'iskeleti', 'hazne', 'haznesi',
 ];
 
 /** "X ile uyumlu", "X için": the listing is made for another product. */
@@ -256,7 +292,7 @@ export const TYPE_BY_ID: ReadonlyMap<string, ProductType> = new Map(PRODUCT_TYPE
  */
 export const WEAK_TYPE_TERMS: ReadonlySet<string> = new Set([
   'ssd', 'kablo', 'kapak', 'saat', 'kamera', 'deterjan', 'tv', 'kova', 'mop', 'bot', 'islemci', 'paspas', 'klavye', 'mouse',
-  'organizer', 'duzenleyici',
+  'organizer', 'duzenleyici', 'mama',
 ]);
 
 /** Every word of every type term ("cop", "kova", "akilli", "telefon"), for weighting title words. */

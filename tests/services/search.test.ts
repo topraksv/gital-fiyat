@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DOMParser as LinkedomParser } from 'linkedom';
 import { DEFAULT_SETTINGS } from '../../src/data/settings.ts';
 import type { SearchSnapshot } from '../../src/domain/index.ts';
-import { runSearch } from '../../src/services/search.ts';
+import { redirectTarget, runSearch } from '../../src/services/search.ts';
 import akakceSearch from '../fixtures/pages/akakce-search.html?raw';
 import akakceProduct from '../fixtures/pages/akakce-product.html?raw';
 import amazonSearch from '../fixtures/pages/amazon-search.html?raw';
@@ -25,7 +25,7 @@ function fakeFetch(url: string): { status: number; html: string } {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('runSearch with captured pages', () => {
-  it('searches all sources, lists aggregator sellers and keeps blocked sources visible', async () => {
+  it('searches the stores that sell the product, reads Akakçe in the background and keeps blocked sources visible', async () => {
     vi.stubGlobal('DOMParser', LinkedomParser);
     vi.stubGlobal('fetch', async (url: string) => {
       const r = fakeFetch(url);
@@ -47,14 +47,14 @@ describe('runSearch with captured pages', () => {
     const snap = last as unknown as SearchSnapshot;
     expect(snap.phase).toBe('done');
     const state = Object.fromEntries(snap.sources.map((s) => [s.id, s.state]));
-    expect(state).toMatchObject({ akakce: 'ok', amazon: 'ok', mediamarkt: 'ok', vatan: 'ok', trendyol: 'blocked', ikea: 'blocked' });
-
-    // Akakçe search → product page → one offer per seller; the summary row itself is hidden.
-    expect(snap.aggregatePages.length).toBeGreaterThan(0);
-    expect(snap.results.some((s) => s.offer.id.startsWith('akakce:pg-'))).toBe(true);
+    expect(state).toMatchObject({ akakce: 'ok', amazon: 'ok', mediamarkt: 'ok', vatan: 'ok', trendyol: 'blocked' });
+    // A phone is not looked for at IKEA.
+    expect(state).not.toHaveProperty('ikea');
+    // Akakçe's rows lead to stores' pages the fixtures do not hold: none is shown.
+    expect(snap.results.some((s) => s.offer.sourceKind === 'aggregator')).toBe(false);
 
     const same = snap.results.filter((s) => s.match.band === 'same');
-    expect(same.length).toBeGreaterThan(3);
+    expect(new Set(same.map((s) => s.offer.sourceId))).toEqual(new Set(['amazon', 'mediamarkt', 'vatan']));
     for (const s of same) {
       expect(s.identity.isAccessory).toBe(false);
       expect(s.identity.warranty).not.toBe('importer');
@@ -66,5 +66,16 @@ describe('runSearch with captured pages', () => {
     // The Vatan product page in the fixtures shows another product: it must not overwrite the offer.
     const vatanOffer = snap.results.find((s) => s.offer.sourceId === 'vatan' && s.offer.title.includes('17 Pro Max 256 GB'));
     expect(vatanOffer?.offer.verified).toBe(false);
+  });
+});
+
+describe("Akakçe's seller link", () => {
+  it('is followed to the store page its meta refresh names', () => {
+    vi.stubGlobal('DOMParser', LinkedomParser);
+    const page =
+      '<html><head><title>Amazon.com.tr sitesine yönlendiriliyorsunuz</title><noscript><meta http-equiv="refresh" content="1; url=https://www.amazon.com.tr/dp/B0HJB13SSR?tag=akakcetr-21"></noscript></head><body></body></html>';
+    expect(redirectTarget(page, 'https://www.akakce.com/r/?pr=1')).toBe('https://www.amazon.com.tr/dp/B0HJB13SSR?tag=akakcetr-21');
+    expect(redirectTarget('<html><head><meta http-equiv="refresh" content="0; url=/arama"></head></html>', 'https://www.akakce.com/r/?pr=1')).toBeNull();
+    expect(redirectTarget('<html><body>bir ürün</body></html>', 'https://www.akakce.com/r/?pr=1')).toBeNull();
   });
 });

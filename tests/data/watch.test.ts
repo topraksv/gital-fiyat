@@ -15,10 +15,11 @@ const item = (offers: SavedOffer[], patch: Partial<TrackedItem> = {}): TrackedIt
 describe('tracking', () => {
   it('reports a drop, a target price and stock coming back', () => {
     const before = item([offer('a', 1000), offer('b', 1100, false)], { target: 950 });
-    const { item: after, notes } = applyOffers(before, [offer('a', 940), offer('b', 1050, true)], 1, 'light');
-    expect(after.best).toBe(940);
+    const { item: after, notes } = applyOffers(before, [offer('a', 940.5), offer('b', 1050, true)], 1, 'light');
+    expect(after.best).toBe(940.5);
     expect(after.history).toHaveLength(1);
-    expect(notes.some((n) => n.startsWith('Hedef fiyata indi'))).toBe(true);
+    // Kuruş are written with both digits.
+    expect(notes).toContain('Hedef fiyata indi: 940,50 TL (a)');
     expect(notes.some((n) => n.startsWith('Stoğa girdi'))).toBe(true);
   });
 

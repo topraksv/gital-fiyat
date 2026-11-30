@@ -32,6 +32,10 @@ describe('diagnostics capture', () => {
     expect(tags).not.toContain(token(40));
     expect(tags).toContain('content=""');
     expect(tags).toContain(`content="${token(20)}"`);
+    // Gürgençler's Magento form key and Kitapyurdu's token on every product link.
+    const form = scrubCapture(`<input name="form_key" type="hidden" value="${token(16)}"><a href="/kitap/a/1.html?filter_name=x&amp;s_token=${token(64)}&amp;s_time=1">`);
+    expect(form).not.toContain(token(16));
+    expect(form).toContain('s_token=gizli&amp;s_time=1');
     // Amazon writes its state into an attribute, quoted as &quot;, with an @ in the value.
     const attribute = scrubCapture(`data-a-state="{&quot;csrfToken&quot;:&quot;1@${token(40)}&quot;,&quot;key&quot;:&quot;price&quot;}"`);
     expect(attribute).not.toContain(token(16));

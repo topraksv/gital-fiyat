@@ -44,7 +44,8 @@ function collect(value: unknown, out: JsonObject[]): void {
   }
   if (!isObject(value)) return;
   out.push(value);
-  if (Array.isArray(value['@graph'])) collect(value['@graph'], out);
+  // Teknosa's @graph is a single Product; MediaMarkt wraps its ProductGroup in a BuyAction's object.
+  for (const key of ['@graph', 'object', 'mainEntity']) if (value[key] !== undefined) collect(value[key], out);
 }
 
 export function hasType(o: JsonObject, type: string): boolean {
@@ -112,9 +113,33 @@ export interface JsonLdProduct {
   readonly inStock: boolean | null;
 }
 
-/** Reads a schema.org Product (or the first variant of a ProductGroup). */
+const pathOf = (u: string | null): string | null => {
+  try {
+    return u ? new URL(u, 'https://x').pathname : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * The variant a ProductGroup's own page shows: the one with the group's sku, url or name (MediaMarkt). With
+ * several and none of them named, none: another variant's colour must not become the page's.
+ */
+function shownVariant(p: JsonObject): JsonObject | null {
+  if (!hasType(p, 'ProductGroup') || !Array.isArray(p['hasVariant'])) return null;
+  const variants = p['hasVariant'].filter(isObject);
+  const sku = str(p['sku']);
+  const path = pathOf(str(p['url']));
+  const name = str(p['name']);
+  const shown = variants.find(
+    (v) => (sku && str(v['sku']) === sku) || (path && pathOf(str(v['url'])) === path) || (name && str(v['name']) === name),
+  );
+  return shown ?? (variants.length === 1 || !name ? (variants[0] ?? null) : null);
+}
+
+/** Reads a schema.org Product (or the variant of a ProductGroup its page shows). */
 export function productFromJsonLd(p: JsonObject): JsonLdProduct | null {
-  const variant = hasType(p, 'ProductGroup') && Array.isArray(p['hasVariant']) && isObject(p['hasVariant'][0]) ? p['hasVariant'][0] : null;
+  const variant = shownVariant(p);
   const name = str(p['name']) ?? (variant ? str(variant['name']) : null);
   if (!name) return null;
   const pick = (key: string) => str(p[key]) ?? (variant ? str(variant[key]) : null);

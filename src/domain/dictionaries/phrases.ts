@@ -94,4 +94,9 @@ export const GENDER_TERMS: readonly { readonly value: string; readonly phrase: s
   { value: 'unisex', phrase: 'unisex' },
   { value: 'kids', phrase: 'cocuk' },
   { value: 'baby', phrase: 'bebek' },
+  // A pet's age: kitten and puppy food is not the adult one.
+  { value: 'kids', phrase: 'yavru' },
+  { value: 'kids', phrase: 'kitten' },
+  { value: 'kids', phrase: 'puppy' },
+  { value: 'kids', phrase: 'junior' },
 ];

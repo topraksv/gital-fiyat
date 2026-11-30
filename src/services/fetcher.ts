@@ -37,6 +37,12 @@ const PER_HOST = 2;
 const TABS_AT_ONCE = 2;
 const LOG_SIZE = 80;
 
+let recorder: ((entry: FetchLogEntry) => void) | null = null;
+/** Test mode (`bench.ts`) hears every request, cache hits included; diagnostics' `fetchLog` stays as it was. */
+export function setFetchRecorder(fn: ((entry: FetchLogEntry) => void) | null): void {
+  recorder = fn;
+}
+
 const cache = new Map<string, { at: number; result: FetchResult }>();
 /** Recent requests with their HTML, kept in memory for the diagnostics capture. */
 export const fetchLog: FetchLogEntry[] = [];
@@ -89,7 +95,11 @@ export function allowTabs(allowed: boolean): void {
 
 export async function fetchHtml(url: string, options: FetchOptions): Promise<FetchResult> {
   const cached = cache.get(url);
-  if (cached && Date.now() - cached.at < CACHE_MS) return { ...cached.result, via: 'cache', ms: 0 };
+  if (cached && Date.now() - cached.at < CACHE_MS) {
+    const hit: FetchResult = { ...cached.result, via: 'cache', ms: 0 };
+    recorder?.({ at: Date.now(), url, sourceId: options.sourceId, purpose: options.purpose, result: hit });
+    return hit;
+  }
 
   const host = new URL(url).host;
   const result = await limiterFor(host).run(async () => {
@@ -101,7 +111,9 @@ export async function fetchHtml(url: string, options: FetchOptions): Promise<Fet
   });
 
   if (result.ok && !result.blocked) cache.set(url, { at: Date.now(), result });
-  fetchLog.push({ at: Date.now(), url, sourceId: options.sourceId, purpose: options.purpose, result });
+  const entry: FetchLogEntry = { at: Date.now(), url, sourceId: options.sourceId, purpose: options.purpose, result };
+  fetchLog.push(entry);
+  recorder?.(entry);
   if (fetchLog.length > LOG_SIZE) fetchLog.splice(0, fetchLog.length - LOG_SIZE);
   return result;
 }

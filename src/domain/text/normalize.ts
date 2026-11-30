@@ -48,18 +48,18 @@ export function normalizeText(input: string): string {
     )
     // One product word written apart: "Air Fryer" = "Airfryer".
     .replace(/(?<![a-z])air\s*-?\s*fryer/g, 'airfryer')
-    // Model codes written with a hyphen: "P-9155" = "P9155", "TP-665" = "TP665".
-    .replace(/(?<![a-z0-9-])([a-z]{1,4})-(\d{2,}[a-z]{0,3})(?![a-z0-9])/g, '$1$2')
     // Roman numerals after a model name: "Cloud III" = "Cloud 3".
     .replace(/(?<=[a-z0-9] )(ii|iii|iv|vi|vii|viii)(?![a-z0-9])/g, (r: string) => ROMAN[r] ?? r);
 
   s = s.replace(
     /(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)(?:\s*[x×*]\s*(\d+(?:[.,]\d+)?))?\s*(cm|mm)?(?![a-z0-9])/g,
     (m: string, a: string, b: string, c: string | undefined, unit: string | undefined, offset: number, all: string) =>
-      // "6X 12 Parça" is a 6X model with 12 pieces, not 6×12.
+      // "6X 12 Parça" is a 6X model with 12 pieces, not 6×12; "2 x 3 kg" is two packs of three kilos.
       !unit && !c && /^\s*'?\s*(?:parca|adet|li|lu|kisilik|vites|jant|telli|rafli)(?![a-z])/.test(all.slice(offset + m.length))
         ? m
-        : [a, b, c]
+        : !unit && !c && /^\s*(?:kg|gr|g|lt|litre|l|ml|cl)(?![a-z])/.test(all.slice(offset + m.length))
+          ? `${a} x ${b}`
+          : [a, b, c]
             .filter((v): v is string => Boolean(v))
             .map(toDecimal)
             .join('x') + (unit ?? ''),
@@ -79,6 +79,9 @@ export function normalizeText(input: string): string {
   s = s.replace(/(?<![a-z0-9.\-/])([a-z]{2,8})(\d{1,3})(?![a-z0-9.\-/])/g, (m, word: string, n: string) =>
     GLUED_KEEP.test(word) || n.startsWith('0') ? m : `${word} ${n}`,
   );
+  // Model codes written with a hyphen: "P-9155" = "P9155", "TP-665" = "TP665". Joined after "Go5" is split, so a
+  // short code ("TR-575") stays one word.
+  s = s.replace(/(?<![a-z0-9-])([a-z]{1,4})-(\d{2,}[a-z]{0,3})(?![a-z0-9])/g, '$1$2');
   return s.replace(/\s+/g, ' ').trim();
 }
 

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Test modu · gital uygun fiyat</title>
+    <link rel="stylesheet" href="sidepanel.css" />
+    <style>
+      main { max-width: 720px; margin: 0 auto; padding: 28px 18px 48px; display: grid; gap: 14px; }
+      h1 { font-family: 'Plex Serif', Georgia, serif; font-weight: 600; font-size: 24px; margin: 0; color: var(--text-strong); }
+      .actions { display: flex; align-items: center; gap: 10px; }
+      .progress { margin: 0; color: var(--text-strong); word-break: break-word; }
+      #restart { color: var(--muted); font-size: 12px; }
+      #log { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 12.5px; }
+      #log li { display: flex; gap: 8px; padding: 6px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+      #log .ok { color: var(--success-text); }
+      #log .fail { color: var(--error-text); }
+      #log .name { flex: 1; word-break: break-word; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Test modu</h1>
+      <p id="set" class="note"></p>
+      <p class="note">Ürünler sırayla, aralarında 20 saniye bekleyerek aranır. Sayfalar ve sonuçlar İndirilenler/gital-uygun-fiyat-test klasörüne kaydedilir; hiçbir yere gönderilmez. Bu sekmeyi açık tut.</p>
+      <div class="actions">
+        <button id="start" type="button" class="button primary">Testi başlat</button>
+        <button id="stop" type="button" class="button" disabled>Durdur</button>
+        <a id="restart" href="#" hidden>Baştan başlat</a>
+      </div>
+      <p id="progress" class="progress" role="status"></p>
+      <ul id="log"></ul>
+    </main>
+    <script src="bench.js"></script>
+  </body>
+</html>

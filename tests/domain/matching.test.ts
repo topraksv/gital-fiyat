@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareIdentities, extractIdentity, feedbackKey, rankOffers, scoreOffers } from '../../src/domain/index.ts';
+import { decide, extractIdentity, feedbackKey, rankOffers, scoreOffers } from '../../src/domain/index.ts';
 import type { Offer } from '../../src/domain/index.ts';
 import { GOLDEN } from '../fixtures/golden.ts';
 
@@ -9,7 +9,7 @@ describe('golden set', () => {
       const ref = extractIdentity(group.reference);
       for (const c of group.cases) {
         it(`${c.name} → ${c.band}`, () => {
-          const r = compareIdentities(ref, extractIdentity(c.candidate));
+          const r = decide(ref, extractIdentity(c.candidate));
           const detail = `%${r.score} ${r.band} | ${r.reasons.map((x) => x.text).join('; ')}`;
           expect(r.band, detail).toBe(c.band);
           expect(r.sameProduct, detail).toBe(c.sameProduct);
@@ -21,7 +21,7 @@ describe('golden set', () => {
   it('never lets a same-product offer fall below a different product', () => {
     for (const group of GOLDEN) {
       const ref = extractIdentity(group.reference);
-      const results = group.cases.map((c) => compareIdentities(ref, extractIdentity(c.candidate)));
+      const results = group.cases.map((c) => decide(ref, extractIdentity(c.candidate)));
       const same = results.filter((r) => r.sameProduct).map((r) => r.score);
       const different = results.filter((r) => !r.sameProduct).map((r) => r.score);
       if (same.length && different.length) expect(Math.min(...same)).toBeGreaterThan(Math.max(...different));
@@ -30,53 +30,38 @@ describe('golden set', () => {
 });
 
 describe("owner's ordering", () => {
-  // same > other brand label > other color > same brand other product > other product same color
+  // same > other colour > the brand's other model > the rest; another brand's copy of it is not shown.
   it('holds for headphones', () => {
-    const hash = 'f0e1d2c3b4a59687';
-    const ref = extractIdentity({ title: 'Anker Soundcore X1 Kablosuz Kulaklık Siyah', imageHash: hash });
-    const score = (title: string, imageHash?: string) =>
-      compareIdentities(ref, extractIdentity({ title, imageHash: imageHash ?? null })).score;
+    const ref = extractIdentity({ title: 'Anker Soundcore X1 Kablosuz Kulaklık Siyah' });
+    const of = (title: string) => decide(ref, extractIdentity({ title }));
 
-    const same = score('Anker Soundcore X1 Kulaklık Siyah', hash);
-    const rebrand = score('JBL Soundcore X1 Kablosuz Kulaklık Siyah', hash);
-    const otherColor = score('Anker Soundcore X1 Kablosuz Kulaklık Beyaz');
-    const sameBrandOtherProduct = score('Anker Powerbank 20000 mAh Beyaz');
-    const otherProductSameColor = score('Siyah Telefon Kılıfı');
-
-    expect(same).toBe(100);
-    expect(rebrand).toBeLessThan(same);
-    expect(otherColor).toBeLessThan(rebrand);
-    expect(sameBrandOtherProduct).toBeLessThan(otherColor);
-    expect(otherProductSameColor).toBeLessThan(sameBrandOtherProduct);
+    expect(of('Anker Soundcore X1 Kulaklık Siyah').score).toBe(100);
+    const otherColor = of('Anker Soundcore X1 Kablosuz Kulaklık Beyaz');
+    expect(otherColor).toMatchObject({ band: 'near', sameProduct: true });
+    expect(otherColor.score).toBeLessThan(100);
+    expect(of('Anker Soundcore Q20 Kablosuz Kulaklık Siyah').score).toBeLessThan(otherColor.score);
+    expect(of('JBL Soundcore X1 Kablosuz Kulaklık Siyah').band).toBe('unrelated');
+    expect(of('Siyah Telefon Kılıfı').band).toBe('unrelated');
   });
 });
 
 describe('signals beyond the title', () => {
-  it('confirms a generic product with the same photo', () => {
-    // No brand and no model name on either side: the titles alone cannot confirm it; the photo can.
-    const hash = '0f0f33cc55aa0ff0';
-    const ref = extractIdentity({ title: 'Sensörlü Çöp Kovası Plastik 12 Litre Deterjan Hazneli', imageHash: hash });
-    const candidate = 'Sensörlü Plastik Çöp Kovası 12 Lt Deterjan Hazneli Kapaklı Banyo Tipi';
-    const withPhoto = compareIdentities(ref, extractIdentity({ title: candidate, imageHash: hash }));
-    const withoutPhoto = compareIdentities(ref, extractIdentity({ title: candidate }));
-    expect(withPhoto.score).toBe(100);
-    expect(withoutPhoto.relation).toBe('unconfirmed');
-    expect(withoutPhoto.band).toBe('near');
-  });
-
   it('reads the color from the photo when the title has none', () => {
     const ref = extractIdentity({ title: 'Apple iPhone 17 Pro 256 GB Kozmik Turuncu' });
-    const blue = compareIdentities(ref, extractIdentity({ title: 'Apple iPhone 17 Pro 256 GB', imageColor: 'blue' }));
-    const orange = compareIdentities(ref, extractIdentity({ title: 'Apple iPhone 17 Pro 256 GB', imageColor: 'orange' }));
+    const blue = decide(ref, extractIdentity({ title: 'Apple iPhone 17 Pro 256 GB', imageColor: 'blue' }));
+    const orange = decide(ref, extractIdentity({ title: 'Apple iPhone 17 Pro 256 GB', imageColor: 'orange' }));
     expect(blue.band).toBe('near');
     expect(orange.band).toBe('same');
   });
 
-  it('trusts a comparison site that lists the offer on the same product page', () => {
+  it("trusts a comparison site's page of the very item for a seller row whose title says too little, without naming the site", () => {
     const ref = extractIdentity({ title: 'IKEA MORUM yolluk, bej, 80x250 cm' });
-    const r = compareIdentities(ref, extractIdentity({ title: 'Morum Halı Yolluk 80x250', groupConfirmed: 'Akakçe' }));
+    const title = 'Halı Yolluk 80x250 Bej';
+    expect(decide(ref, extractIdentity({ title })).sameProduct).toBe(false);
+    const r = decide(ref, extractIdentity({ title, groupConfirmed: 'Akakçe' }));
     expect(r.sameProduct).toBe(true);
     expect(r.reasons.some((x) => x.code === 'group')).toBe(true);
+    expect(r.reasons.some((x) => x.text.includes('Akakçe'))).toBe(false);
   });
 });
 
@@ -116,7 +101,7 @@ describe('ranking', () => {
     expect(ranked[1]?.netPrice).toBe(100049);
   });
 
-  it('flags a same-product offer far below the others', () => {
+  it('hides a same-product offer far below the others', () => {
     const ref = extractIdentity({ title: 'Apple iPhone 17 Pro 256 GB Kozmik Turuncu' });
     const scored = scoreOffers(ref, [
       offer('a', 'iPhone 17 Pro 256 GB Kozmik Turuncu', 98499),
@@ -124,8 +109,7 @@ describe('ranking', () => {
       offer('c', 'iPhone 17 Pro 256 GB Kozmik Turuncu', 101000),
       offer('d', 'iPhone 17 Pro 256 GB Kozmik Turuncu', 39999),
     ]);
-    expect(scored.find((s) => s.offer.id === 'd')?.suspicious).toBe(true);
-    expect(rankOffers(scored)[3]?.offer.id).toBe('d');
+    expect(scored.find((s) => s.offer.id === 'd')?.match.band).toBe('unrelated');
   });
 });
 
@@ -152,8 +136,8 @@ describe("the owner's verdicts and accepted differences", () => {
   it('does not penalize a difference the owner accepts', () => {
     const ref = extractIdentity({ title: 'Apple iPhone 17 Pro 256 GB Kozmik Turuncu' });
     const cand = extractIdentity({ title: 'Apple iPhone 17 Pro 256 GB Gümüş' });
-    expect(compareIdentities(ref, cand).band).toBe('near');
-    expect(compareIdentities(ref, cand, { ignoreColor: true }).band).toBe('same');
+    expect(decide(ref, cand).band).toBe('near');
+    expect(decide(ref, cand, { ignoreColor: true }).band).toBe('same');
   });
 
   it('uses the price of a membership the owner has', () => {

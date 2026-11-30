@@ -9,7 +9,7 @@
 //   npm run bench -- bench/akakce-2026-11-23.json [--errors=40] [--save=out.json] [--compare=prev.json]
 //   npm run bench -- ~/Downloads/gital-uygun-fiyat-tani/duzeltmeler-….json   (the owner's verdicts, exported from Ayarlar)
 import { readFileSync, writeFileSync } from 'node:fs';
-import { BAND_ORDER, compareIdentities, extractIdentity, type Band, type ListingInput } from '../../src/domain/index.ts';
+import { BAND_ORDER, decide, extractIdentity, type Band, type ListingInput } from '../../src/domain/index.ts';
 import type { BenchCategory } from './collect-akakce.ts';
 
 interface PairResult {
@@ -46,7 +46,7 @@ for (const [list, positive] of [
   [data.negatives ?? [], false],
 ] as const) {
   for (const [category, ref, refPrice, cand, candPrice, candBrand] of list) {
-    const m = compareIdentities(extractIdentity({ title: ref, price: refPrice }), extractIdentity({ title: cand, price: candPrice, brand: candBrand }));
+    const m = decide(extractIdentity({ title: ref, price: refPrice }), extractIdentity({ title: cand, price: candPrice, brand: candBrand }));
     results.push({ key: `${category}|${ref}|${cand}|pair`, category, positive, ref, cand, score: m.score, band: m.band, same: m.sameProduct, why: m.reasons.map((r) => r.text).join('; ') });
   }
 }
@@ -66,7 +66,7 @@ for (const cat of data.categories ?? []) {
     if (!first) continue;
     const ref = identity({ title: first.title, price: first.price });
     const push = (cand: ListingInput, positive: boolean, tag: string) => {
-      const m = compareIdentities(ref, identity(cand));
+      const m = decide(ref, identity(cand));
       results.push({
         key: `${cat.slug}|${first.title}|${cand.title}|${tag}`,
         category: cat.slug,
