@@ -247,13 +247,3 @@ export const SOURCES: readonly SourceAdapter[] = [
 export function sourceById(id: string): SourceAdapter | undefined {
   return SOURCES.find((s) => s.id === id);
 }
-
-/** The source whose site a URL belongs to. */
-export function sourceForUrl(url: string): SourceAdapter | undefined {
-  try {
-    const host = new URL(url).hostname;
-    return SOURCES.find((s) => new URL(s.origin).hostname === host);
-  } catch {
-    return undefined;
-  }
-}

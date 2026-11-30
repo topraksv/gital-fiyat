@@ -112,11 +112,6 @@ const BRANDS: readonly BrandEntry[] = [
   { name: 'jack & jones', display: 'Jack & Jones', aliases: ['jack&jones', 'jack jones'] },
 ];
 
-export interface BrandLookup {
-  readonly entry: BrandEntry;
-  readonly phrase: string;
-}
-
 /** Every brand name and alias, mapped to its entry. */
 export const BRAND_PHRASES: ReadonlyMap<string, BrandEntry> = new Map(
   BRANDS.flatMap((b) => [[b.name, b] as const, ...(b.aliases ?? []).map((a) => [a, b] as const)]),
