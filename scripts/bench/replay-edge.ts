@@ -6,7 +6,7 @@
 //   node scripts/bench/replay-edge.ts unpack <run folder from İndirilenler> <out>   (once: pages stored by hash)
 //   node scripts/bench/replay-edge.ts run <unpacked> <snapshots out> [t001 t002 …]
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { DOMParser } from 'linkedom';
@@ -46,7 +46,8 @@ if (mode === 'unpack') {
       if (!r.html) continue;
       const hash = createHash('sha1').update(r.html).digest('hex');
       const page = join(to, 'pages', `${hash}.html.gz`);
-      if (!existsSync(page)) writeFileSync(page, gzipSync(r.html));
+      // Named by its hash, so writing it again writes the same bytes; a check first would only open a race.
+      writeFileSync(page, gzipSync(r.html));
       r.html = hash;
     }
     writeFileSync(join(to, 'items', `${file.item.id}.json`), JSON.stringify(file));

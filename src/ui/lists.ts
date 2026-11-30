@@ -20,7 +20,8 @@ export interface TrackedActions {
   readonly onBack: () => void;
   readonly onSearch: (item: TrackedItem) => void;
   readonly onRemove: (item: TrackedItem) => void;
-  readonly onChange: (item: TrackedItem) => void;
+  /** The owner's own choices on an item, only those changed: the item drawn may be older than the one stored. */
+  readonly onChange: (id: string, choices: Partial<Pick<TrackedItem, 'target' | 'notifyDrop' | 'notifyStock' | 'notifyStore'>>) => void;
   readonly onCheckNow: () => void;
 }
 
@@ -37,11 +38,11 @@ export function renderTracked(el: HTMLElement, items: readonly TrackedItem[], a:
   const rows = items.map((item) => {
     const target = h('input', { type: 'number', min: '0', step: '1', placeholder: 'Hedef TL', 'aria-label': 'Hedef fiyat' });
     if (item.target !== null) target.value = String(item.target);
-    target.addEventListener('change', () => a.onChange({ ...item, target: target.value ? Number(target.value) : null }));
+    target.addEventListener('change', () => a.onChange(item.id, { target: target.value ? Number(target.value) : null }));
     const toggle = (label: string, key: 'notifyDrop' | 'notifyStock' | 'notifyStore') => {
       const box = h('input', { type: 'checkbox' });
       box.checked = item[key];
-      box.addEventListener('change', () => a.onChange({ ...item, [key]: box.checked }));
+      box.addEventListener('change', () => a.onChange(item.id, { [key]: box.checked }));
       return h('label', { class: 'check' }, box, label);
     };
     const search = h('button', { type: 'button', class: 'button ghost' }, icon('search', 13), 'Yeniden ara');
@@ -152,7 +153,6 @@ export function renderCompare(el: HTMLElement, picked: readonly ScoredOffer[], o
   const a = (s: ScoredOffer) => s.identity.attributes;
   const rows: [string, (s: ScoredOffer) => string][] = [
     ['Sana maliyeti', (s) => (s.netPrice === null ? '–' : formatPrice(s.netPrice))],
-    ['Benzerlik', (s) => `%${s.match.score}`],
     ['Mağaza', (s) => s.offer.seller ?? s.offer.sourceName],
     ['Marka', (s) => s.identity.brand?.display ?? '–'],
     ['Tür', (s) => s.identity.productType?.label ?? '–'],

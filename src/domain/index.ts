@@ -1,5 +1,4 @@
-export { cleanTitle, extractIdentity, stripGifts, stripSiteSuffix } from './identity/extract.ts';
-export { extractCodes, normalizeGtin } from './identity/codes.ts';
+export { cleanTitle, extractIdentity, stripSiteSuffix } from './identity/extract.ts';
 export type {
   Attributes,
   BrandInfo,
@@ -16,24 +15,24 @@ export type {
 
 export { decide } from './matching/decide.ts';
 export type { MatchOptions, MatchResult, Reason, Relation } from './matching/compare.ts';
-export { BAND_LABEL, BAND_MIN, BAND_ORDER, bandFor } from './matching/bands.ts';
+export { BAND_LABEL, BAND_ORDER } from './matching/bands.ts';
 export type { Band } from './matching/bands.ts';
 
-export { fingerprintFromRgba, hashSimilarity } from './image/fingerprint.ts';
+export { fingerprintFromRgba } from './image/fingerprint.ts';
 export type { ImageFingerprint } from './image/fingerprint.ts';
 
 export { generateQueries } from './query/generate.ts';
 export type { SearchQuery } from './query/generate.ts';
 
-export { dedupeOffers, feedbackKey, netPrice, offerCost, quotable, rankOffers, scoreOffers } from './offers/score.ts';
+export { dedupeOffers, feedbackKey, quotable, rankOffers, scoreOffers } from './offers/score.ts';
 export type { Feedback, PriceOptions, ScoreOptions } from './offers/score.ts';
 export type { Cost, Offer, ScoredOffer, SourceKind } from './offers/types.ts';
 
 export { findTrPrices, parseTrPrice } from './price/parse.ts';
-export { fold, normalizeText, tokenize, trLower } from './text/normalize.ts';
+export { fold } from './text/normalize.ts';
 
 export { planBasket } from './offers/basket.ts';
-export { MODEL_ROWS, namesAProduct, type ModelRow } from './offers/models.ts';
+export { modelRows, namesAProduct, type ModelRow } from './offers/models.ts';
 export type { BasketChoice, BasketLine, BasketPlan, PlannedLine, StorePlan } from './offers/basket.ts';
 
 export { MATERIAL_LABEL } from './dictionaries/materials.ts';

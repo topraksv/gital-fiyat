@@ -60,7 +60,7 @@ const GROUPS: readonly { readonly title: string; readonly hint: string; readonly
 
 const PHASE_LABEL: Readonly<Record<SearchPhase, string>> = {
   search: 'Mağazalar taranıyor',
-  expand: 'Karşılaştırma sitelerindeki satıcılar okunuyor',
+  expand: 'Satıcılar okunuyor',
   images: 'Ürün görselleri karşılaştırılıyor',
   verify: 'En iyi teklifler mağaza sayfasında doğrulanıyor',
   done: 'Tamamlandı',
@@ -141,10 +141,10 @@ export function renderWelcome(el: HTMLElement, notice: string | null): void {
   el.hidden = false;
 }
 
-export function renderReference(el: HTMLElement, s: SearchSnapshot): void {
+export function renderReference(el: HTMLElement, s: SearchSnapshot, onBack: (() => void) | null = null): void {
   const r = s.reference;
   // Rebuilt only when it changes: a new image element on every update would flicker.
-  const signature = JSON.stringify([r.title, r.brand?.display, r.productType?.id, r.color?.raw, s.request.imageUrl, s.queries.map((q) => q.text)]);
+  const signature = JSON.stringify([r.title, r.brand?.display, r.productType?.id, r.color?.raw, s.request.imageUrl, onBack !== null]);
   if (el.dataset['signature'] === signature && !el.hidden) return;
   el.dataset['signature'] = signature;
   const storage = r.attributes.storageGb;
@@ -161,6 +161,9 @@ export function renderReference(el: HTMLElement, s: SearchSnapshot): void {
       .filter((c): c is string => Boolean(c))
       .map((c) => [c, ''] as [string, string])),
   ];
+  const button = onBack ? h('button', { type: 'button', class: 'button ghost' }, icon('back', 14), 'Modellere dön') : null;
+  if (button && onBack) button.addEventListener('click', onBack);
+  const back = button ? h('div', { class: 'ref-back' }, button) : null;
   el.replaceChildren(
     thumb(s.request.imageUrl),
     h(
@@ -169,7 +172,7 @@ export function renderReference(el: HTMLElement, s: SearchSnapshot): void {
       h('div', { class: 'eyebrow' }, 'Aranan ürün'),
       h('div', { class: 'ref-title' }, r.title),
       h('div', { class: 'chips' }, ...chips.map(([text, kind]) => h('span', { class: `chip ${kind}` }, text))),
-      h('div', { class: 'queries' }, 'Sorgular: ', s.queries.map((q) => `“${q.text}”`).join(' · ')),
+      back,
     ),
   );
   el.hidden = false;
@@ -182,8 +185,6 @@ const PHASE_SHARE: Readonly<Record<SearchPhase, [number, number]>> = {
   verify: [0.9, 1],
   done: [1, 1],
 };
-
-const seconds = (ms: number | null): string => (ms === null ? '–' : `${(ms / 1000).toFixed(1).replace('.', ',')} sn`);
 
 export function renderProgress(el: HTMLElement, s: SearchSnapshot, extras: ProgressExtras | null = null): void {
   // An aggregator is asked only to find stores' offers: the owner sees the stores alone.
@@ -202,12 +203,9 @@ export function renderProgress(el: HTMLElement, s: SearchSnapshot, extras: Progr
   }
   fill.style.width = `${Math.round(share * 100)}%`;
   const head = el.querySelector<HTMLElement>('.progress-head');
-  const t = s.timings;
   head?.replaceChildren(
     h('span', {}, `${PHASE_LABEL[s.phase]}${running ? '…' : ''}`),
-    running
-      ? h('span', {}, h('b', {}, String(finished)), ` / ${active.length} kaynak`)
-      : h('span', { title: 'İlk teklif · ilk birebir aynı teklif · toplam' }, `ilk sonuç ${seconds(t?.firstOffer ?? null)} · toplam ${seconds(t?.done ?? null)}`),
+    ...(running ? [h('span', {}, h('b', {}, String(finished)), ` / ${active.length} kaynak`)] : []),
   );
   let warning = el.querySelector<HTMLElement>('.health');
   const broken = (extras?.broken ?? []).filter((id) => shown.some((x) => x.id === id));
@@ -393,15 +391,18 @@ export function renderSkeleton(el: HTMLElement): void {
   el.replaceChildren(sk(), sk(), sk());
 }
 
-/** Typed text: the models the stores sell under it, most stores first; one opens that model's exact search. */
-export function renderModels(el: HTMLElement, s: SearchSnapshot, onPick: (row: ModelRow) => void): void {
-  if (s.phase !== 'done') {
+/**
+ * Typed text: the models the stores sell under it, most stores first; one opens that model's exact search.
+ * `partial` rows come from the offers found so far (or from a search that stopped): they may still change, so
+ * no count is claimed for them.
+ */
+export function renderModels(el: HTMLElement, s: SearchSnapshot, rows: readonly ModelRow[], partial: boolean, onPick: (row: ModelRow) => void): void {
+  if (partial && !rows.length && s.phase !== 'done') {
     if (el.dataset['signature'] !== 'waiting') renderSkeleton(el);
     el.dataset['signature'] = 'waiting';
     return;
   }
-  const rows = s.models ?? [];
-  const signature = rows.map((r) => `${r.representative.offer.id}:${r.cheapest.netPrice}`).join('|') || 'none';
+  const signature = `${partial ? 'partial' : 'final'}|${rows.map((r) => `${r.representative.offer.id}:${r.cheapest.netPrice}`).join('|') || 'none'}`;
   if (el.dataset['signature'] === signature) return;
   el.dataset['signature'] = signature;
   if (!rows.length) {
@@ -409,7 +410,12 @@ export function renderModels(el: HTMLElement, s: SearchSnapshot, onPick: (row: M
     return;
   }
   el.replaceChildren(
-    h('h3', { class: 'subhead' }, h('span', {}, 'Bulunan modeller', h('b', {}, ` ${rows.length}`)), h('small', {}, 'En çok mağazada satılanlar üstte. Birine dokun, o modelin bütün fiyatlarını arayayım.')),
+    h(
+      'h3',
+      { class: 'subhead' },
+      h('span', {}, 'Bulunan modeller', partial ? null : h('b', {}, ` ${rows.length}`)),
+      h('small', {}, partial && s.phase !== 'done' ? `${PHASE_LABEL[s.phase]}… Liste değişebilir; birine dokunabilirsin.` : 'En çok mağazada satılanlar üstte. Birine dokun, o modelin bütün fiyatlarını arayayım.'),
+    ),
     ...rows.map((r) => {
       const button = h(
         'button',
@@ -583,7 +589,6 @@ function offerCard(s: ScoredOffer, memberships: Memberships, actions?: CardActio
   if (o.verified) badges.push(['Mağazada doğrulandı', 'good', 'check']);
   if (o.inStock === false) badges.push(['Stokta yok', 'bad']);
   for (const tag of (o.tags ?? []).slice(0, 2)) badges.push([tag, /düşük fiyat|resmi/i.test(tag) ? 'good' : '', /taksit/i.test(tag) ? 'tag' : undefined]);
-  if (s.match.sameProduct && s.match.confidence === 'low') badges.push(['Bilgi eksik', 'warn']);
   // An option the listing leaves out: still the product, but not sure enough to be its price (docs/MATCHING.md §4).
   if (s.match.band === 'same') for (const r of s.match.reasons.filter((x) => x.code.endsWith('-unstated'))) badges.push([r.text, 'warn']);
 
@@ -651,7 +656,6 @@ function offerCard(s: ScoredOffer, memberships: Memberships, actions?: CardActio
                 { class: r.tone },
                 icon(r.tone === 'good' ? 'check' : r.tone === 'bad' ? 'minus' : 'info', 13),
                 h('span', {}, r.text),
-                r.delta ? h('span', { class: 'delta' }, `${r.delta}`) : null,
               ),
             ),
           ),

@@ -7,7 +7,7 @@ export const isObject = (v: unknown): v is JsonObject => typeof v === 'object' &
 const ENTITIES: Readonly<Record<string, string>> = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ' };
 
 /** Some sites HTML-encode text inside JSON ("Y&#x131;ld&#x131;z"). */
-export function decodeEntities(s: string): string {
+function decodeEntities(s: string): string {
   if (!s.includes('&')) return s;
   return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, code: string) => {
     if (code[0] === '#') {
@@ -67,7 +67,7 @@ export const offersForeign = (offers: unknown): boolean =>
   Array.isArray(offers) ? offers.some(offersForeign) : isObject(offers) && (!inLira(offers['priceCurrency']) || offersForeign(offers['offers']));
 
 /** Lowest price of an Offer, AggregateOffer or list of offers. */
-export function offerPrice(offers: unknown): number | null {
+function offerPrice(offers: unknown): number | null {
   if (Array.isArray(offers)) {
     const prices = offers.map(offerPrice).filter((p): p is number => p !== null);
     return prices.length ? Math.min(...prices) : null;
@@ -79,7 +79,7 @@ export function offerPrice(offers: unknown): number | null {
   return parseTrPrice(str(offers['price']) ?? str(offers['lowPrice']) ?? str(spec));
 }
 
-export function offerInStock(offers: unknown): boolean | null {
+function offerInStock(offers: unknown): boolean | null {
   const first = Array.isArray(offers) ? offers[0] : offers;
   const availability = isObject(first) ? str(first['availability']) : null;
   if (!availability) return null;

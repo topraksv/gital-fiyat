@@ -5,6 +5,16 @@ numarayı sahip verir, verilmediyse değişiklik mevcut sürüme eklenir.
 
 Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 
+## 0.5.0
+
+- Yazılan aramada modeller mağazalar cevap verdikçe listeleniyor; bir modelin fiyatlarından "Modellere dön" ile listeye dönülüyor.
+- Takipten ya da sepetten çıkarılan ürün, 10 saniye içinde "Geri al" ile hedef fiyatı ve geçmişiyle geri geliyor.
+- Ayarlar değiştiği anda kaydediliyor; "Kaydet" düğmesi kalktı.
+- Panelde sorgu, süre ve benzerlik yüzdesi satırları gösterilmiyor; hata mesajları teknik ayrıntı yerine ne yapılacağını yazıyor.
+- Yarıda kalan arama, panel yeniden açılınca çalışıyormuş gibi görünmüyor; o ana kadar bulunanları gösteriyor.
+- Üye fiyatıyla takip edilen üründe sayfa fiyatı değişince yanlış "hedef fiyata indi" bildirimi gelmiyor; yanıt vermeyen sayfanın kontrolü 10 saniyede bırakılıyor.
+- Arka plan kontrolü ile panel aynı anda yazınca takip ya da sepet kaydı kaybolmuyor.
+
 ## 0.4.0
 
 - Ürünün adı sayfanın kendi adından alınıyor ("LEGO Star Wars: Millennium Falcon" kesilmiyor); Amazon'un büyük resmi alınıyor, telefonun Amazon sayfası da okunuyor; liradan başka para birimindeki fiyat okunmuyor.

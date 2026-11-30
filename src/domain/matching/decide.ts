@@ -11,7 +11,6 @@ import {
   codeDifference,
   hardIdentity,
   kindRelation,
-  signalsOf,
   typeRelation,
   type MatchOptions,
   type MatchResult,
@@ -42,12 +41,6 @@ const good = (code: string, text: string): Reason => ({ code, text, tone: 'good'
 const bad = (code: string, text: string): Reason => ({ code, text, tone: 'bad' });
 const note = (code: string, text: string): Reason => ({ code, text, tone: 'info' });
 
-/**
- * How strongly a word names the model. strong: a number, Pro/Max/Ultra, or a word no dictionary knows
- * ("Polly", "Qrevo"). soft: a foreign everyday word, which model names often are ("Master", "Magic", "Relax")
- * but marketing text is too ("Performance", "Edition"). Turkish descriptions ("derin", "kırışıklık karşıtı")
- * vary between sellers and name nothing.
- */
 /** Flavours: one product's options ("Xpress Vanilla" / "Xpress Choco"), not its name. */
 const FLAVOURS = new Set([
   'vanilya', 'vanilyali', 'vanilla', 'cikolata', 'cikolatali', 'choco', 'chocolate', 'karamel', 'karamelli', 'caramel',
@@ -68,6 +61,12 @@ const FLAVOURED: ReadonlySet<string> = new Set(['pet', 'beauty', 'home', 'baby']
 const flavoursOf = (id: Identity): string[] =>
   id.normTitle.replace(/\bton balik\w*/g, 'tuna').split(' ').filter((w) => FLAVOURS.has(w)).map((w) => w.replace(/(?:li|lu)$/, ''));
 
+/**
+ * How strongly a word names the model. strong: a number, Pro/Max/Ultra, or a word no dictionary knows
+ * ("Polly", "Qrevo"). soft: a foreign everyday word, which model names often are ("Master", "Magic", "Relax")
+ * but marketing text is too ("Performance", "Edition"). Turkish descriptions ("derin", "kırışıklık karşıtı")
+ * vary between sellers and name nothing.
+ */
 function wordStrength(t: string): 'strong' | 'soft' | null {
   if (FLAVOURS.has(t)) return null;
   // A mark such as '07 or a two-letter scrap ("pr" of "L.brown-pr") is not a model word.
@@ -280,8 +279,6 @@ function family(ref: Identity, cand: Identity, shares: ReadonlyMap<string, numbe
     // option of the line, not the very item.
     const unsaid = (a: Identity, b: Identity) => a.nameTokens.filter((t) => !/\d/.test(t) && !writes(b, t));
     const [mine, theirs] = [unsaid(ref, cand), unsaid(cand, ref)];
-    // Each "with" of its own in place of the other's ("İçi Astarlı" for "İçi Kürklü", "Düğmeli" for "Kuşaklı")
-    // is another model of the brand's; a seller's own description ("Comfort", "Klasik") is not.
     // Each its own "with" ("İçi Astarlı" for "İçi Kürklü", "Düğmeli" for "Kuşaklı"), or each its own kind ("Kopya
     // Kalemi" for "Karton Boya Kalemi") is another product of the brand's; a seller's description ("Comfort",
     // "Klasik", "Rahat"), a flavour or a colour in its place is not.
@@ -299,9 +296,11 @@ function family(ref: Identity, cand: Identity, shares: ReadonlyMap<string, numbe
 }
 
 const ALL_WORDS = 0.95;
+const contentOf = (ref: Identity, cand: Identity) =>
+  contentSimilarity(...alignJoins(ref.contentTokens, cand.contentTokens), new Set(ref.tailTokens), new Set(cand.tailTokens));
+
 function sameTitles(ref: Identity, cand: Identity, recall = 0.8): boolean {
-  const [a, b] = alignJoins(ref.contentTokens, cand.contentTokens);
-  const content = contentSimilarity(a, b, new Set(ref.tailTokens), new Set(cand.tailTokens), 0);
+  const content = contentOf(ref, cand);
   return content.recall >= recall && content.precision >= 0.7;
 }
 
@@ -423,8 +422,8 @@ function result(group: Group, reasons: Reason[], ref: Identity, cand: Identity, 
     sameProduct: group === 'same' || group === 'variant',
     confidence: group === 'same' && !unstated.length ? 'high' : 'medium',
     reasons,
-    // Orders a group's listings by how much of the title they share.
-    signals: signalsOf(ref, cand, group === 'hidden' ? null : contentSimilarity(...alignJoins(ref.contentTokens, cand.contentTokens), new Set(ref.tailTokens), new Set(cand.tailTokens), 0), null),
+    // Only "other model" (band weak) is ordered by it: the closest few are shown (offers/relevance.ts).
+    ...(group === 'other-model' ? { contentF1: contentOf(ref, cand).f1 } : {}),
   };
 }
 

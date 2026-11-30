@@ -5,7 +5,7 @@ import {
   type PendingSearch,
   type ReadProductResponse,
 } from '../services/messages.ts';
-import { feedbackKey, namesAProduct, quotable, rankOffers, scoreOffers, type ScoreOptions, type ScoredOffer, type SearchRequest, type SearchSnapshot } from '../domain/index.ts';
+import { feedbackKey, modelRows, namesAProduct, quotable, rankOffers, scoreOffers, type ScoreOptions, type ModelRow, type ScoredOffer, type SearchRequest, type SearchSnapshot } from '../domain/index.ts';
 import { installmentText } from '../domain/installments.ts';
 import type { CheckResult } from '../services/messages.ts';
 import { readProductFromDocument } from '../sources/product-reader.ts';
@@ -20,9 +20,9 @@ import {
   recordHealth,
   recordHistory,
   removeFeedback,
-  saveBasket,
+  updateBasket,
   saveFeedback,
-  saveTracked,
+  updateTracked,
   type BasketItem,
   type FeedbackRecord,
   type HealthEntry,
@@ -30,7 +30,7 @@ import {
   type TrackedItem,
 } from '../data/store.ts';
 import { applyOffers, bestOf, offersToKeep, storeOf } from '../data/watch.ts';
-import { renderBasket, renderCompare, renderTracked } from '../ui/lists.ts';
+import { renderBasket, renderCompare, renderTracked, type TrackedActions } from '../ui/lists.ts';
 import { SOURCES } from '../sources/registry.ts';
 import { CAPTURE_DIR, saveCaptures, testOffscreen } from '../services/diagnostics.ts';
 import { h } from '../ui/dom.ts';
@@ -94,6 +94,8 @@ const compared = new Map<string, ScoredOffer>();
 let view: 'search' | 'tracked' | 'basket' | 'compare' = 'search';
 /** Searches already written to the price history and the source health log. */
 const recorded = new Set<number>();
+/** The models list a tapped row came from, so "Modellere dön" shows it again without searching. */
+let keptModels: SearchSnapshot | null = null;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 
 // Static icons.
@@ -103,10 +105,65 @@ els.fromPage.append(icon('target', 15), 'Bu sayfadaki ürünü ara');
 els.openTracked.append(icon('bell', 17), document.createElement('b'));
 els.openBasket.append(icon('cart', 17), document.createElement('b'));
 
+let messageTimer: ReturnType<typeof setTimeout> | undefined;
+
 function showMessage(text: string, tone: 'info' | 'error' = 'info'): void {
+  clearTimeout(messageTimer);
   els.message.textContent = text;
   els.message.className = `message ${tone}`;
   els.message.hidden = text === '';
+}
+
+const UNDO_MS = 10_000;
+
+/** One tap removes, so the message line takes it back for a while: a tracked item carries a target and its history. */
+function offerUndo(text: string, undo: () => Promise<void>): void {
+  showMessage(text);
+  const button = h('button', { type: 'button', class: 'button ghost' }, 'Geri al');
+  button.addEventListener('click', () => {
+    showMessage('');
+    void undo();
+  });
+  els.message.append(button);
+  messageTimer = setTimeout(() => showMessage(''), UNDO_MS);
+}
+
+/** Back where it was, unless another window has put it back already. */
+const putBack = <T extends { readonly id: string }>(list: readonly T[], item: T, at: number): T[] =>
+  list.some((x) => x.id === item.id) ? [...list] : [...list.slice(0, at), item, ...list.slice(at)];
+
+/** Takes an item off a stored list, and offers it back as it was stored, where it was. */
+async function takeOut<T extends { readonly id: string }>(
+  update: (change: (list: T[]) => T[]) => Promise<T[]>,
+  id: string,
+  text: string,
+  shown: (list: T[]) => void,
+): Promise<void> {
+  let removed: T | undefined;
+  let at = 0;
+  shown(
+    await update((list) => {
+      at = list.findIndex((x) => x.id === id);
+      removed = list[at];
+      return list.filter((x) => x.id !== id);
+    }),
+  );
+  const item = removed;
+  if (item) offerUndo(text, async () => shown(await update((list) => putBack(list, item, at))));
+}
+
+function showTracked(list: TrackedItem[]): void {
+  tracked = list;
+  updateHeaderCounts();
+  if (view === 'tracked') showView('tracked');
+  render();
+}
+
+function showBasket(list: BasketItem[]): void {
+  basket = list;
+  updateHeaderCounts();
+  if (view === 'basket') showView('basket');
+  render();
 }
 
 function showResultsArea(visible: boolean): void {
@@ -186,22 +243,15 @@ function showView(next: typeof view): void {
   window.scrollTo({ top: 0 });
 }
 
-const trackedActions = {
+const trackedActions: TrackedActions = {
   onBack: () => showView('search'),
   onSearch: (item: TrackedItem) => {
     showView('search');
     void search({ listing: item.request.listing, imageUrl: item.request.imageUrl ?? null, pageUrl: item.request.pageUrl ?? null });
   },
-  onRemove: async (item: TrackedItem) => {
-    tracked = tracked.filter((t) => t.id !== item.id);
-    await saveTracked(tracked);
-    updateHeaderCounts();
-    showView('tracked');
-    render();
-  },
-  onChange: async (item: TrackedItem) => {
-    tracked = tracked.map((t) => (t.id === item.id ? item : t));
-    await saveTracked(tracked);
+  onRemove: (item: TrackedItem) => takeOut(updateTracked, item.id, 'Takipten çıkarıldı.', showTracked),
+  onChange: async (id, choices) => {
+    tracked = await updateTracked((list) => list.map((t) => (t.id === id ? { ...t, ...choices } : t)));
   },
   onCheckNow: async () => {
     trackedStatus = 'Kontrol ediliyor…';
@@ -217,18 +267,9 @@ const trackedActions = {
 const basketActions = {
   onBack: () => showView('search'),
   onQuantity: async (item: BasketItem, quantity: number) => {
-    basket = basket.map((b) => (b.id === item.id ? { ...b, quantity } : b));
-    await saveBasket(basket);
-    updateHeaderCounts();
-    showView('basket');
+    showBasket(await updateBasket((list) => list.map((b) => (b.id === item.id ? { ...b, quantity } : b))));
   },
-  onRemove: async (item: BasketItem) => {
-    basket = basket.filter((b) => b.id !== item.id);
-    await saveBasket(basket);
-    updateHeaderCounts();
-    showView('basket');
-    render();
-  },
+  onRemove: (item: BasketItem) => takeOut(updateBasket, item.id, 'Sepetten çıkarıldı.', showBasket),
   onSearch: (item: BasketItem) => {
     showView('search');
     void search({ listing: item.request.listing, imageUrl: item.request.imageUrl ?? null, pageUrl: item.request.pageUrl ?? null });
@@ -244,35 +285,32 @@ async function toggleTrack(): Promise<void> {
   if (!snapshot) return;
   const key = refKey();
   if (tracked.some((t) => t.id === key)) {
-    tracked = tracked.filter((t) => t.id !== key);
-    showMessage('Takipten çıkarıldı.');
+    await takeOut(updateTracked, key, 'Takipten çıkarıldı.', showTracked);
   } else {
     const offers = offersToKeep(snapshot.results);
     const { best, store } = bestOf(offers);
     const now = Date.now();
-    tracked = [
-      ...tracked,
-      {
-        id: key,
-        title: snapshot.reference.title,
-        request: currentRequest(),
-        offers,
-        best,
-        bestStore: store,
-        target: null,
-        notifyDrop: true,
-        notifyStock: true,
-        notifyStore: false,
-        history: history.length ? [...history] : best !== null && store ? [{ at: now, best, store }] : [],
-        createdAt: now,
-        lastLight: now,
-        lastFull: now,
-        lastNote: null,
-      },
-    ];
+    const added: TrackedItem = {
+      id: key,
+      title: snapshot.reference.title,
+      request: currentRequest(),
+      offers,
+      best,
+      bestStore: store,
+      target: null,
+      notifyDrop: true,
+      notifyStock: true,
+      notifyStore: false,
+      history: history.length ? [...history] : best !== null && store ? [{ at: now, best, store }] : [],
+      createdAt: now,
+      lastLight: now,
+      lastFull: now,
+      lastNote: null,
+    };
+    // Another window may have tracked it meanwhile: its item and choices stand.
+    tracked = await updateTracked((list) => (list.some((t) => t.id === key) ? list : [...list, added]));
     showMessage('Takibe alındı: fiyat düşünce ya da stoğa girince bildirim gelir. Hedef fiyatı "Takip" ekranında yazabilirsin.');
   }
-  await saveTracked(tracked);
   updateHeaderCounts();
   render();
 }
@@ -280,16 +318,10 @@ async function toggleTrack(): Promise<void> {
 async function toggleBasket(): Promise<void> {
   if (!snapshot) return;
   const key = refKey();
-  if (basket.some((b) => b.id === key)) {
-    basket = basket.filter((b) => b.id !== key);
-    showMessage('Sepetten çıkarıldı.');
-  } else {
-    basket = [...basket, { id: key, title: snapshot.reference.title, quantity: 1, request: currentRequest(), offers: offersToKeep(snapshot.results) }];
-    showMessage(`Sepete eklendi. Sepette ${basket.length} ürün var; en ucuz mağaza dağılımı "Sepet" ekranında.`);
-  }
-  await saveBasket(basket);
-  updateHeaderCounts();
-  render();
+  if (basket.some((b) => b.id === key)) return takeOut(updateBasket, key, 'Sepetten çıkarıldı.', showBasket);
+  const added: BasketItem = { id: key, title: snapshot.reference.title, quantity: 1, request: currentRequest(), offers: offersToKeep(snapshot.results) };
+  showBasket(await updateBasket((list) => (list.some((b) => b.id === key) ? list : [...list, added])));
+  showMessage(`Sepete eklendi. Sepette ${basket.length} ürün var; en ucuz mağaza dağılımı "Sepet" ekranında.`);
 }
 
 /** Once per finished search: price history, source health, and fresh prices for tracked and basket items. */
@@ -318,12 +350,10 @@ async function recordFinished(s: SearchSnapshot): Promise<void> {
   if (s.sources.filter((x) => x.count > 0).length >= 2) broken = brokenSources(await recordHealth(healthOf(s)));
   const offers = offersToKeep(s.results);
   if (tracked.some((t) => t.id === key) && offers.length) {
-    tracked = tracked.map((t) => (t.id === key ? applyOffers(t, offers, Date.now(), 'full').item : t));
-    await saveTracked(tracked);
+    tracked = await updateTracked((list) => list.map((t) => (t.id === key ? applyOffers(t, offers, Date.now(), 'full').item : t)));
   }
   if (basket.some((b) => b.id === key) && offers.length) {
-    basket = basket.map((b) => (b.id === key ? { ...b, offers } : b));
-    await saveBasket(basket);
+    basket = await updateBasket((list) => list.map((b) => (b.id === key ? { ...b, offers } : b)));
   }
   render();
 }
@@ -335,16 +365,17 @@ function render(): void {
     return;
   }
   showResultsArea(true);
-  renderReference(els.reference, snapshot);
+  renderReference(els.reference, snapshot, keptModels && !snapshot.request.models ? backToModels : null);
   renderProgress(els.progress, snapshot, { broken, onCapture: () => void captureNow() });
   if (snapshot.request.models) {
     els.hero.hidden = true;
     els.filters.hidden = true;
     const s = snapshot;
-    renderModels(els.results, s, (row) => {
+    const partial = s.phase !== 'done' || incomplete.has(s);
+    renderModels(els.results, s, s.models ?? (s.phase !== 'done' ? liveModels(s) : []), partial, (row) => {
       const offer = row.representative.offer;
       els.input.value = offer.title;
-      void search({ listing: offer.listing, imageUrl: offer.imageUrl, pageUrl: offer.url });
+      void search({ listing: offer.listing, imageUrl: offer.imageUrl, pageUrl: offer.url }, settle(s));
     });
     els.compareBar.hidden = true;
     if (s.phase === 'done') void recordFinished(s);
@@ -363,6 +394,52 @@ function render(): void {
   renderResults(els.results, visible, snapshot.phase === 'done', settings.memberships, render, cardActions);
   renderCompareBar();
   if (snapshot.phase === 'done') void recordFinished(snapshot);
+}
+
+const PARTIAL_EVERY_MS = 400;
+let liveRows: { key: string; at: number; rows: ModelRow[] } | null = null;
+
+/**
+ * The models found so far, for a search that still runs: worked out again only when another source finished
+ * or found something new, and not more often than every 400 ms (the final rows come with the finished search).
+ */
+function liveModels(s: SearchSnapshot): ModelRow[] {
+  const key = `${s.sources.filter((x) => x.state !== 'waiting' && x.state !== 'running').length}|${s.results.length}`;
+  const now = Date.now();
+  if (liveRows && (liveRows.key === key || now - liveRows.at < PARTIAL_EVERY_MS)) return liveRows.rows;
+  liveRows = { key, at: now, rows: modelRows(s.reference, s.results) };
+  return liveRows.rows;
+}
+
+/** Snapshots shown as finished though their search stopped early: their model list is what was found. */
+const incomplete = new WeakSet<SearchSnapshot>();
+
+/** An unfinished search as a finished one: nothing runs, and the sources that had not answered were not reached. */
+function settle(s: SearchSnapshot): SearchSnapshot {
+  if (s.phase === 'done') return s;
+  const out: SearchSnapshot = {
+    ...s,
+    phase: 'done',
+    sources: s.sources.map((x) => (x.state === 'running' ? { ...x, state: 'waiting' } : x)),
+    ...(s.request.models ? { models: modelRows(s.reference, s.results) } : {}),
+  };
+  incomplete.add(out);
+  recorded.add(s.startedAt);
+  return out;
+}
+
+/** Shows the models list again, as it was before a row was tapped; the model's search stops. */
+function backToModels(): void {
+  if (!keptModels) return;
+  controller?.abort();
+  snapshot = keptModels;
+  keptModels = null;
+  compared.clear();
+  showMessage('');
+  els.input.value = snapshot.request.listing.title;
+  delete els.results.dataset['signature'];
+  render();
+  persist();
 }
 
 function renderCompareBar(): void {
@@ -392,10 +469,12 @@ function persist(): void {
   }, 800);
 }
 
-async function search(request: SearchRequest): Promise<void> {
+async function search(request: SearchRequest, from: SearchSnapshot | null = null): Promise<void> {
+  keptModels = from;
   controller?.abort();
   controller = new AbortController();
   snapshot = null;
+  liveRows = null;
   compared.clear();
   showView('search');
   resetCards();
@@ -418,8 +497,8 @@ async function search(request: SearchRequest): Promise<void> {
       controller.signal,
       scoreOptions,
     );
-  } catch (e) {
-    showMessage(`Arama hata verdi: ${e instanceof Error ? e.message : String(e)}`, 'error');
+  } catch {
+    showMessage('Arama tamamlanamadı. Biraz sonra tekrar ara.', 'error');
   }
 }
 
@@ -441,7 +520,7 @@ async function searchLink(url: string): Promise<void> {
   showMessage('Link açılıyor…');
   const res = await fetchHtml(url, { sourceId: 'link', purpose: 'link' });
   if (!res.ok || res.blocked) {
-    showMessage(`Link açılamadı (${res.error ?? `HTTP ${res.status}`}).`, 'error');
+    showMessage('Bu sayfa açılamadı. Ürünün adını yazıp arayabilirsin.', 'error');
     return;
   }
   const product = readProductFromDocument(new DOMParser().parseFromString(res.html, 'text/html'), res.finalUrl);
@@ -487,13 +566,16 @@ async function takePending(): Promise<boolean> {
 async function restoreLast(): Promise<boolean> {
   const stored = (await chrome.storage.session.get(LAST_SNAPSHOT_KEY))[LAST_SNAPSHOT_KEY] as SearchSnapshot | undefined;
   if (!stored?.reference) return false;
+  // An unfinished search is shown as finished: nothing runs, and its sources were not reached.
+  const unfinished = stored.phase !== 'done';
   snapshot = stored;
   els.input.value = stored.request.listing.title;
   history = await loadHistory(feedbackKey(stored.reference.title));
   recorded.add(stored.startedAt);
   rescore();
+  if (snapshot) snapshot = settle(snapshot);
   render();
-  if (stored.phase !== 'done') showMessage('Önceki arama yarıda kalmıştı. Yenilemek için tekrar ara.');
+  if (unfinished) showMessage('Önceki arama yarıda kalmıştı. Yenilemek için tekrar ara.');
   return true;
 }
 
@@ -518,8 +600,23 @@ function numberField(label: string, value: number, min: number, max: number): [H
   const input = h('input', { type: 'number', min, max, value });
   return [
     h('label', { class: 'row' }, h('span', {}, label), input),
-    () => Math.min(max, Math.max(min, Math.round(Number(input.value) || 0))),
+    () => {
+      const v = Math.min(max, Math.max(min, Math.round(Number(input.value) || 0)));
+      input.value = String(v);
+      return v;
+    },
   ];
+}
+
+let readSettings: (() => Settings) | null = null;
+
+/** Takes the Settings panel's controls as the settings: scores, saves and draws again. */
+async function applySettings(): Promise<void> {
+  if (!readSettings) return;
+  settings = readSettings();
+  rescore();
+  await saveSettings(settings);
+  render();
 }
 
 function renderSettings(): void {
@@ -558,25 +655,17 @@ function renderSettings(): void {
   exportFeedback.addEventListener('click', () => void downloadFeedback());
   const [queriesEl, queries] = numberField('Kaynak başına sorgu', settings.queriesPerSource, 1, 3);
   const [verifyEl, verify] = numberField('Mağazada doğrulanacak teklif', settings.verifyTop, 0, 10);
-  const [expandEl, expand] = numberField('Satıcıları okunacak karşılaştırma sayfası', settings.expandAggregates, 0, 5);
+  const [expandEl, expand] = numberField('Satıcıları ayrıca okunacak sayfa', settings.expandAggregates, 0, 5);
 
-  const save = h('button', { type: 'button', class: 'button primary' }, 'Kaydet');
-  save.addEventListener('click', async () => {
-    settings = {
-      disabledSources: sourceBoxes.filter((s) => !s.box.checked).map((s) => s.id),
-      memberships: Object.fromEntries(memberBoxes.map((m) => [m.key, m.box.checked])) as unknown as Memberships,
-      queriesPerSource: queries(),
-      verifyTop: verify(),
-      expandAggregates: expand(),
-      cards: cardBoxes.filter((c) => c.box.checked).map((c) => c.name),
-      accept: Object.fromEntries(acceptBoxes.map((a) => [a.key, a.box.checked])),
-    };
-    rescore();
-    await saveSettings(settings);
-    els.settings.hidden = true;
-    els.toggleSettings.setAttribute('aria-pressed', 'false');
-    showMessage('Ayarlar kaydedildi.');
-    render();
+  // Every change is saved at once (the section's `change` listener, below): there is no save button.
+  readSettings = () => ({
+    disabledSources: sourceBoxes.filter((s) => !s.box.checked).map((s) => s.id),
+    memberships: Object.fromEntries(memberBoxes.map((m) => [m.key, m.box.checked])) as unknown as Memberships,
+    queriesPerSource: queries(),
+    verifyTop: verify(),
+    expandAggregates: expand(),
+    cards: cardBoxes.filter((c) => c.box.checked).map((c) => c.name),
+    accept: Object.fromEntries(acceptBoxes.map((a) => [a.key, a.box.checked])),
   });
 
   const diagOut = h('p', { class: 'diag-out' });
@@ -619,7 +708,6 @@ function renderSettings(): void {
       h('p', { class: 'note' }, 'İşaretlediğin farklar puan düşürmez; teklif yine "Neden?" listesinde not olarak görünür.'),
     ),
     h('fieldset', {}, h('legend', {}, 'Arama'), queriesEl, verifyEl, expandEl),
-    save,
     h(
       'fieldset',
       { style: 'margin-top:12px' },
@@ -646,6 +734,7 @@ els.form.addEventListener('submit', (e) => {
   e.preventDefault();
   void searchText(els.input.value);
 });
+els.settings.addEventListener('change', () => void applySettings());
 els.fromPage.addEventListener('click', () => void searchActivePage(false));
 els.openTracked.addEventListener('click', () => {
   void loadTracked().then((t) => {

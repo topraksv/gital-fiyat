@@ -15,7 +15,7 @@ import type { SourceAdapter } from './types.ts';
 // Epey is not a source: it failed on every search in the owner's browser (docs/ARCHITECTURE.md
 // "The sources run side by side and none is trusted alone").
 
-export const hepsiburada = genericSource({
+const hepsiburada = genericSource({
   ...HEPSIBURADA,
   linkPattern: /-pm?-[A-Za-z0-9]{6,}/,
   titleSelectors: ['[data-test-id="product-card-name"]', 'h3', 'h2'],
@@ -24,14 +24,14 @@ export const hepsiburada = genericSource({
   sponsoredText: /\bReklam\b/,
 });
 
-export const n11 = genericSource({
+const n11 = genericSource({
   ...N11,
   linkPattern: /\/urun\/[^?#]*-\d+/,
   sponsoredHref: /adBidding=true/,
   basketPrice: /SEPETTE\s*([\d.,]+)\s*TL/i,
 });
 
-export const pttavm = genericSource({
+const pttavm = genericSource({
   ...PTTAVM,
   linkPattern: /-p-\d+/,
 });
@@ -53,23 +53,23 @@ export const vatan = genericSource({
   },
 });
 
-export const teknosa = genericSource({
+const teknosa = genericSource({
   ...TEKNOSA,
   linkPattern: /-p-\d+/,
 });
 
-export const ikea = genericSource({
+const ikea = genericSource({
   ...IKEA,
   linkPattern: /\/urun\//,
 });
 
-export const itopya = genericSource({
+const itopya = genericSource({
   ...ITOPYA,
   linkPattern: /_u\d+$/,
   basketPrice: /Sepette\s*([\d.,]+)\s*TL/i,
 });
 
-export const gurgencler = genericSource({
+const gurgencler = genericSource({
   ...GURGENCLER,
   linkPattern: /^https:\/\/www\.gurgencler\.com\.tr\/[a-z0-9-]+$/,
   cards: {
@@ -80,7 +80,7 @@ export const gurgencler = genericSource({
   },
 });
 
-export const koctas = genericSource({
+const koctas = genericSource({
   ...KOCTAS,
   linkPattern: /\/p\/\d+$/,
   cards: {
@@ -92,12 +92,12 @@ export const koctas = genericSource({
   },
 });
 
-export const karaca = genericSource({
+const karaca = genericSource({
   ...KARACA,
   linkPattern: /\/urun\//,
 });
 
-export const vivense = genericSource({
+const vivense = genericSource({
   ...VIVENSE,
   linkPattern: /\.html$/,
   cards: {
@@ -108,7 +108,7 @@ export const vivense = genericSource({
   },
 });
 
-export const dr = genericSource({
+const dr = genericSource({
   ...DR,
   linkPattern: /\/urunno=\d+/,
   cards: {
@@ -120,7 +120,7 @@ export const dr = genericSource({
   },
 });
 
-export const kitapyurdu = genericSource({
+const kitapyurdu = genericSource({
   ...KITAPYURDU,
   linkPattern: /\/kitap\/[^/?#]+\/\d+\.html/,
   // The page repeats its products in "searched for" and "reference" carousels: only the result grid is read.
@@ -132,7 +132,7 @@ export const kitapyurdu = genericSource({
   },
 });
 
-export const koton = genericSource({
+const koton = genericSource({
   ...KOTON,
   houseBrand: 'Koton',
   linkPattern: /-\d{6,}\/$/,
@@ -144,7 +144,7 @@ export const koton = genericSource({
   },
 });
 
-export const defacto = genericSource({
+const defacto = genericSource({
   ...DEFACTO,
   houseBrand: 'DeFacto',
   linkPattern: /-\d{6,}(?:\?|$)/,
@@ -156,7 +156,7 @@ export const defacto = genericSource({
   },
 });
 
-export const flo = genericSource({
+const flo = genericSource({
   ...FLO,
   linkPattern: /^\/urun\/[^?#]+-\d{6,}$/,
   // The brand sits in a span of its own next to the name. The price to pay is the "Sepette" one; the
@@ -170,7 +170,7 @@ export const flo = genericSource({
   },
 });
 
-export const gratis = genericSource({
+const gratis = genericSource({
   ...GRATIS,
   linkPattern: /-p-\d+$/,
   titleSelectors: ['h5'],
@@ -186,7 +186,7 @@ const lcwGeneric = genericSource({ ...LCW, houseBrand: 'LC Waikiki', linkPattern
  * embedded-JSON reader does not take. `PriceValue` is the price its own analytics event reports for the item
  * (`Price` is the list price before the basket discount).
  */
-export const lcw: SourceAdapter = {
+const lcw: SourceAdapter = {
   ...lcwGeneric,
   parseSearch(doc, pageUrl) {
     const cards: RawCard[] = [];

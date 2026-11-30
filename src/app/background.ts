@@ -1,6 +1,7 @@
 import { loadSettings, membershipPrograms } from '../data/settings.ts';
-import { loadFeedback, loadTracked, saveTracked, type SavedOffer, type TrackedItem } from '../data/store.ts';
-import { applyOffers } from '../data/watch.ts';
+import { loadFeedback, loadTracked, updateTracked, type SavedOffer, type TrackedItem } from '../data/store.ts';
+import { TIMEOUT_MS } from '../services/fetcher.ts';
+import { applyOffers, mergeChecked, readAgain } from '../data/watch.ts';
 import {
   CHALLENGE_TITLE,
   PENDING_SEARCH_KEY,
@@ -57,13 +58,11 @@ const sendToOffscreen = <T>(message: Message): Promise<T> => chrome.runtime.send
 async function lightCheck(offer: SavedOffer): Promise<SavedOffer> {
   if (/\/arama\?/.test(offer.url)) return offer;
   try {
-    const res = await fetch(offer.url, { credentials: 'include' });
+    const res = await fetch(offer.url, { credentials: 'include', signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (!res.ok) return res.status === 404 ? { ...offer, inStock: false } : offer;
     const parsed = await sendToOffscreen<ParsedProduct>({ type: 'parse-product', html: await res.text(), url: res.url });
     if (!parsed?.ok || parsed.price === null) return { ...offer, inStock: parsed?.inStock ?? offer.inStock };
-    // The owner's cost changes with the price; membership and shipping stay as the search found them.
-    const extra = offer.cost !== null && offer.price !== null ? offer.cost - offer.price : (offer.shipping ?? 0);
-    return { ...offer, price: parsed.price, cost: parsed.price + Math.max(0, extra), inStock: parsed.inStock ?? offer.inStock };
+    return readAgain(offer, { price: parsed.price, inStock: parsed.inStock });
   } catch {
     return offer;
   }
@@ -106,9 +105,7 @@ function checkTracked(): Promise<CheckResult> {
         notify(item, note, top?.url ?? null);
       }
     }
-    // Items removed in the meantime by the panel stay removed.
-    const current = new Set((await loadTracked()).map((i) => i.id));
-    await saveTracked(next.filter((i) => current.has(i.id)));
+    await updateTracked((stored) => mergeChecked(stored, items, next));
     await chrome.offscreen.closeDocument().catch(() => undefined);
     return { checked: items.length, notes };
   })().finally(() => {

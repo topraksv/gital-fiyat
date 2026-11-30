@@ -70,7 +70,7 @@ for (const band of BAND_ORDER) {
   if (!list.length) continue;
   console.log(`\n== ${BAND_LABEL[band]} (${list.length})`);
   for (const s of list.slice(0, band === 'same' || band === 'near' ? 12 : 8)) {
-    const why = s.match.reasons.map((x) => x.text + (x.delta ? ` ${x.delta}` : '')).join('; ');
+    const why = s.match.reasons.map((x) => x.text).join('; ');
     console.log(
       `  %${String(s.match.score).padStart(3)} ${String(s.netPrice ?? '-').padStart(8)} ${(s.offer.seller ?? s.offer.sourceName).slice(0, 22).padEnd(22)} ${s.offer.title.slice(0, 70)}\n        ${why.slice(0, 180)}`,
     );

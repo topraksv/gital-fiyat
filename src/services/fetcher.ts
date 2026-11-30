@@ -32,7 +32,7 @@ export interface FetchOptions {
 }
 
 const CACHE_MS = 15 * 60_000;
-const TIMEOUT_MS = 10_000;
+export const TIMEOUT_MS = 10_000;
 const PER_HOST = 2;
 const TABS_AT_ONCE = 2;
 const LOG_SIZE = 80;
@@ -74,7 +74,7 @@ const limiterFor = (host: string): Limiter => {
   return l;
 };
 
-export function isBlocked(status: number, html: string): boolean {
+function isBlocked(status: number, html: string): boolean {
   if (status === 403 || status === 429 || status === 503) return true;
   const title = /<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1] ?? '';
   if (CHALLENGE_TITLE.test(title)) return true;

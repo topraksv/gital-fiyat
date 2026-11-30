@@ -97,7 +97,7 @@ export const cleanText = (s: string | null | undefined): string => (s ?? '').rep
 const textOf = (el: Element | null | undefined): string => cleanText(el?.textContent);
 
 /** Astro "props" attributes encode every value as [type, value]; type 0 = plain, 1 = array. */
-export function decodeAstro(value: unknown): unknown {
+function decodeAstro(value: unknown): unknown {
   if (Array.isArray(value) && value.length === 2 && typeof value[0] === 'number') {
     const [type, data] = value as [number, unknown];
     if (type === 0) return isObject(data) ? mapValues(data) : data;

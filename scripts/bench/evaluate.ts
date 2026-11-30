@@ -76,7 +76,7 @@ for (const cat of data.categories ?? []) {
         score: m.score,
         band: m.band,
         same: m.sameProduct,
-        why: m.reasons.map((r) => r.text + (r.delta ? ` ${r.delta}` : '')).join('; '),
+        why: m.reasons.map((r) => r.text).join('; '),
       });
     };
     const seen = new Set<string>([first.title]);

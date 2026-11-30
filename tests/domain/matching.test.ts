@@ -129,6 +129,7 @@ describe("the owner's verdicts and accepted differences", () => {
     ];
     const [a, b] = scoreOffers(ref, offers, { feedback });
     expect(a?.match.sameProduct).toBe(false);
+    expect(a?.match.band).toBe('similar');
     expect(a?.match.reasons[0]?.code).toBe('feedback');
     expect(b?.match.band).toBe('same');
   });

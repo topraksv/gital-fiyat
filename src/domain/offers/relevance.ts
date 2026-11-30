@@ -73,7 +73,7 @@ export function applyRelevance(reference: Identity, scored: readonly ScoredOffer
   const found = scored.filter((s) => inFamily(s) && !out.has(s)).length;
   const others = scored.filter((s) => s.match.band === 'weak');
   const shown = found < FEW_FOUND && others.length >= OTHER_MODEL_CROWD ? OTHER_MODEL_LIMIT : 0;
-  const closest = [...others].sort((a, b) => (b.match.signals?.contentF1 ?? 0) - (a.match.signals?.contentF1 ?? 0));
+  const closest = [...others].sort((a, b) => (b.match.contentF1 ?? 0) - (a.match.contentF1 ?? 0));
   for (const s of closest.slice(shown)) out.set(s, hide(s.match, 'Aynı markanın başka modeli'));
 
   return scored.map((s) => {

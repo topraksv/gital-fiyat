@@ -9,13 +9,6 @@
  */
 export type Band = 'same' | 'near' | 'similar' | 'weak' | 'unrelated';
 
-export const BAND_MIN: Readonly<Record<Exclude<Band, 'unrelated'>, number>> = {
-  same: 95,
-  near: 75,
-  similar: 45,
-  weak: 1,
-};
-
 export const BAND_ORDER: readonly Band[] = ['same', 'near', 'similar', 'weak', 'unrelated'];
 
 export const BAND_LABEL: Readonly<Record<Band, string>> = {
@@ -25,11 +18,3 @@ export const BAND_LABEL: Readonly<Record<Band, string>> = {
   weak: 'Az benzer',
   unrelated: 'İlgisiz',
 };
-
-export function bandFor(score: number): Band {
-  if (score >= BAND_MIN.same) return 'same';
-  if (score >= BAND_MIN.near) return 'near';
-  if (score >= BAND_MIN.similar) return 'similar';
-  if (score >= BAND_MIN.weak) return 'weak';
-  return 'unrelated';
-}

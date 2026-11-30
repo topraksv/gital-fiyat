@@ -65,3 +65,27 @@ export function applyOffers(item: TrackedItem, offers: readonly SavedOffer[], at
     notes,
   };
 }
+
+/** A store page read again: its price, and whether it is in stock. */
+export function readAgain(offer: SavedOffer, page: { readonly price: number; readonly inStock: boolean | null }): SavedOffer {
+  const everyone = page.price + (offer.shipping ?? 0);
+  // A member price (Trendyol Plus, Akakçe's "Premium" row) is not on the page and is a price of its own, not a
+  // discount off it: it stands until everyone's price falls under it, and the next search reads it again. A
+  // guess from the page would ring a drop or a target that is not there.
+  const member = offer.cost !== null && (offer.price === null || offer.cost < offer.price + (offer.shipping ?? 0));
+  return { ...offer, price: page.price, cost: member ? Math.min(everyone, offer.cost as number) : everyone, inStock: page.inStock ?? offer.inStock };
+}
+
+/**
+ * A check's results written into the list as it is stored now. An item tracked, removed or searched again while
+ * the check ran stays as the panel left it, and so do the owner's target and switches.
+ */
+export function mergeChecked(stored: readonly TrackedItem[], loaded: readonly TrackedItem[], checked: readonly TrackedItem[]): TrackedItem[] {
+  const byId = new Map(checked.map((i) => [i.id, i]));
+  const read = new Map(loaded.map((i) => [i.id, i.lastLight]));
+  return stored.map((i) => {
+    const c = byId.get(i.id);
+    if (!c || read.get(i.id) !== i.lastLight) return i;
+    return { ...c, target: i.target, notifyDrop: i.notifyDrop, notifyStock: i.notifyStock, notifyStore: i.notifyStore };
+  });
+}

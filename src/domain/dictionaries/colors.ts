@@ -12,7 +12,7 @@ export interface ColorFamily {
   readonly names: readonly string[];
 }
 
-export const COLOR_FAMILIES: readonly ColorFamily[] = [
+const COLOR_FAMILIES: readonly ColorFamily[] = [
   { family: 'black', names: ['siyah', 'black', 'gece yarisi', 'gece siyahi', 'obsidyen', 'uzay siyahi', 'mat siyah', 'jet black', 'titanyum siyah'] },
   { family: 'white', names: ['beyaz', 'white', 'pamuk beyazi', 'kirik beyaz', 'inci beyazi', 'titanyum beyaz'] },
   { family: 'gray', names: ['gri', 'gray', 'grey', 'uzay grisi', 'space gray', 'grafit', 'graphite', 'antrasit', 'fume', 'koyu gri', 'acik gri', 'titanyum gri'] },

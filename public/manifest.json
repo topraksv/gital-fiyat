@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "gital uygun fiyat",
   "short_name": "gital fiyat",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA5pzxAyfVAKT0+4B+t2F6BQjl4h8zUB6EwOw65llRKpCppSk9qOPx5zYZgXlZwg8BAdFvd1slk4eG1Xi8w5xetX32boGkkkG6KYC2JC83u8Ds0Fwul2es2sFjEh3CfpAkwpE4PWBLuucimxuGpui8OBhngMIQ5wpZgsZ2cFZV/BUYpYkXb8c4P42z7YLRDGJyCdbCVe28ZBuJbPPgCnkZ7oHSNGo3an7KoryLYMb7QmQru1DjW2kGE1ygPQb/iZO6V/hDUuJiVwNWyuBeWa1dF1d1Wmu58d9oQWK7w0HtsieG0r8BsMEgkH3F/t4W/o9JV3PDQ6yHBqs6IfmsbIYycwIDAQAB",
   "description": "Kişisel fiyat karşılaştırma: aynı ürünü mağazalarda bulur, benzerlik oranıyla eşleştirir ve en uygununu gösterir. Hiçbir veri dışarı gönderilmez.",
   "minimum_chrome_version": "116",

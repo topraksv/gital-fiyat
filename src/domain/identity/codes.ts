@@ -20,14 +20,14 @@ function gtinCheckDigitOk(digits: string): boolean {
 }
 
 /** Apple part number, e.g. MG8H4TU/A: "MG8H4" = model+color+capacity, "TU" = Türkiye. */
-export function matchAppleCode(text: string): ModelCode | null {
+function matchAppleCode(text: string): ModelCode | null {
   const m = /(?<![A-Z0-9])([A-Z][A-Z0-9]{3}[0-9])([A-Z]{1,2})\/A(?![A-Z0-9])/.exec(text.toUpperCase());
   if (!m?.[1] || !m[2]) return null;
   return { scheme: 'apple', base: m[1], variant: null, region: m[2], raw: m[0] };
 }
 
 /** Samsung model code, e.g. SM-S928BZKDTUR: "S928B" = model, "ZKD" = color/storage, "TUR" = region. */
-export function matchSamsungCode(text: string): ModelCode | null {
+function matchSamsungCode(text: string): ModelCode | null {
   const m = /(?<![A-Z0-9])SM-([A-Z]\d{3,4}[A-Z]?)(?:\/[A-Z]{1,3})?([A-Z0-9]{0,6})(?![A-Z0-9])/.exec(text.toUpperCase());
   if (!m?.[1]) return null;
   const rest = m[2] ?? '';
@@ -41,14 +41,14 @@ export function matchSamsungCode(text: string): ModelCode | null {
 }
 
 /** Shoe/clothing style code, e.g. XX1234-100: "XX1234" = style, "100" = color code. */
-export function matchStyleCode(text: string): ModelCode | null {
+function matchStyleCode(text: string): ModelCode | null {
   const m = /(?<![A-Z0-9])([A-Z]{2}\d{4})-(\d{3})(?![A-Z0-9])/.exec(text.toUpperCase());
   if (!m?.[1] || !m[2]) return null;
   return { scheme: 'style', base: m[1], variant: m[2], region: null, raw: m[0] };
 }
 
 /** IKEA article number written as 123.456.78. */
-export function matchIkeaNumber(text: string): string | null {
+function matchIkeaNumber(text: string): string | null {
   const m = /(?<!\d)(\d{3})\.(\d{3})\.(\d{2})(?!\d)/.exec(text);
   return m ? `${m[1]}${m[2]}${m[3]}` : null;
 }

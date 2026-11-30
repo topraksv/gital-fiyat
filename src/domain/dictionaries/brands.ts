@@ -11,7 +11,7 @@ export interface BrandEntry {
   readonly ambiguous?: boolean;
 }
 
-export const BRANDS: readonly BrandEntry[] = [
+const BRANDS: readonly BrandEntry[] = [
   // Phones, computers, electronics
   { name: 'apple', display: 'Apple', series: ['iphone', 'ipad', 'macbook', 'imac', 'mac mini', 'airpods', 'apple watch'] },
   { name: 'samsung', display: 'Samsung', series: ['galaxy'] },

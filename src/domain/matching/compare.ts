@@ -2,25 +2,21 @@ import { stemTr } from '../dictionaries/descriptors.ts';
 import { leadsWith } from '../identity/extract.ts';
 import { phraseRegex } from '../text/normalize.ts';
 import type { BrandInfo, Identity } from '../identity/types.ts';
-import { compactCode, sameCode, sameModelNumber, withinOneEdit, type ContentMatch } from '../text/similarity.ts';
+import { compactCode, sameCode, sameModelNumber, withinOneEdit } from '../text/similarity.ts';
 import type { Band } from './bands.ts';
 
 /**
  * same         identical product and option
  * variant      same product, another option (color, size, capacity, warranty, condition)
- * rebrand      same physical product under another brand label
- * unconfirmed  the titles agree but nothing confirms the brand or model (generic products)
  * similar      a different product of the same kind
  * other-type   another kind of product or an accessory
  */
-export type Relation = 'same' | 'variant' | 'rebrand' | 'unconfirmed' | 'similar' | 'other-type';
+export type Relation = 'same' | 'variant' | 'similar' | 'other-type';
 
 export interface Reason {
   readonly code: string;
   /** Turkish explanation shown to the owner. */
   readonly text: string;
-  /** Similarity points added (negative = lost). */
-  readonly delta?: number;
   /** good = supports the match, bad = speaks against it, info = neutral detail. */
   readonly tone: 'good' | 'bad' | 'info';
 }
@@ -33,30 +29,16 @@ export interface MatchOptions {
   readonly acceptRefurbished?: boolean;
 }
 
-/** How the candidate relates to the searched product, for the pool-level relevance pass (offers/relevance.ts). */
-export interface MatchSignals {
-  /** Same kind of product: dictionary type, or the same head noun when a type is unknown. */
-  readonly kind: 'same' | 'related' | 'different' | 'unknown';
-  /** An accessory made for the searched kind of product ("Dyson V15 batarya"). */
-  readonly accessoryFor: boolean;
-  readonly contentRecall: number;
-  readonly contentF1: number;
-  /** Share of the searched product's model words found in the candidate (null: no model words). */
-  readonly keyRecall: number | null;
-  /** Candidate price / searched price, when both are known. */
-  readonly priceRatio: number | null;
-  readonly sameBrand: boolean;
-}
-
 export interface MatchResult {
   /** Similarity in percent (0-100): how well the candidate replaces the searched product. */
   readonly score: number;
   readonly band: Band;
   readonly relation: Relation;
   readonly sameProduct: boolean;
-  readonly confidence: 'high' | 'medium' | 'low';
+  readonly confidence: 'high' | 'medium';
   readonly reasons: readonly Reason[];
-  readonly signals?: MatchSignals;
+  /** How much of the title an "other model" shares with the searched one; the pool pass shows the closest (offers/relevance.ts). */
+  readonly contentF1?: number;
 }
 
 type HardIdentity =
@@ -76,13 +58,13 @@ interface BrandComparison {
   readonly soft: boolean;
 }
 
-const good = (code: string, text: string, delta?: number): Reason => ({ code, text, delta, tone: 'good' });
-const bad = (code: string, text: string, delta?: number): Reason => ({ code, text, delta, tone: 'bad' });
+const good = (code: string, text: string): Reason => ({ code, text, tone: 'good' });
+const bad = (code: string, text: string): Reason => ({ code, text, tone: 'bad' });
 /**
  * Kind relation for relevance: dictionary types when both have one; otherwise the head nouns
  * ("temizleyici" ↔ "supurge" are different kinds even when neither is in the dictionary).
  */
-export function kindRelation(a: Identity, b: Identity): MatchSignals['kind'] {
+export function kindRelation(a: Identity, b: Identity): TypeRelation {
   const typed = typeRelation(a, b);
   // A group is wide ("small appliances" holds vacuums and blenders): two types are related only when
   // their names share a word ("Tencere" / "Tencere seti", "Dikey süpürge" / "Süpürge").
@@ -107,28 +89,6 @@ function sharesTypeWord(a: Identity, b: Identity): boolean {
     new Set((id.productType?.terms ?? []).map((t) => t.split(' ').filter((w) => !GENERIC_TYPE_WORDS.has(w)).pop() ?? '').filter(Boolean).map(stemTr));
   const ha = heads(a);
   return [...heads(b)].some((w) => ha.has(w));
-}
-
-export function signalsOf(ref: Identity, cand: Identity, content: ContentMatch | null, keyRecall: number | null): MatchSignals {
-  // An accessory made for this product names it: its kind ("… Dikey Süpürge Standı") or its model
-  // ("Karchr Easyfix Sc2 … Mop Bezi").
-  const accessoryFor =
-    cand.isAccessory &&
-    !ref.isAccessory &&
-    Boolean(
-      ref.productType?.terms.some((term) => phraseRegex(term, true).test(cand.normTitle)) ||
-        (ref.head && cand.normTitle.includes(ref.head)) ||
-        (keyRecall !== null && keyRecall >= 0.5),
-    );
-  return {
-    kind: cand.isAccessory !== ref.isAccessory ? 'different' : kindRelation(ref, cand),
-    accessoryFor,
-    contentRecall: content?.recall ?? 0,
-    contentF1: content?.f1 ?? 0,
-    keyRecall,
-    priceRatio: ref.price && cand.price ? cand.price / ref.price : null,
-    sameBrand: brandRelation(ref, cand).rel === 'same',
-  };
 }
 
 export function hardIdentity(a: Identity, b: Identity): HardIdentity {

@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { SavedOffer, TrackedItem } from '../../src/data/store.ts';
-import { applyOffers, bestOf } from '../../src/data/watch.ts';
-import { brokenSources } from '../../src/data/store.ts';
+import { applyOffers, bestOf, mergeChecked, readAgain } from '../../src/data/watch.ts';
+import { brokenSources, updateTracked } from '../../src/data/store.ts';
 import { maxInstallments } from '../../src/domain/installments.ts';
 
 const offer = (id: string, cost: number | null, inStock: boolean | null = true, store = id): SavedOffer => ({
@@ -23,6 +23,29 @@ describe('tracking', () => {
     expect(notes.some((n) => n.startsWith('Stoğa girdi'))).toBe(true);
   });
 
+  it('reads a page again without guessing a member price the page does not show', () => {
+    const plus = { ...offer('a', 900), price: 1000 };
+    expect(readAgain(plus, { price: 1000, inStock: true }).cost, 'the Plus price stands').toBe(900);
+    expect(readAgain(plus, { price: 850, inStock: true }).cost, "everyone's price under it is the price; no 750 to ring a target").toBe(850);
+    expect(readAgain(plus, { price: 1200, inStock: true }).cost, 'a rise is not added to it').toBe(900);
+    const premium = { ...offer('b', 950), price: null };
+    expect(readAgain(premium, { price: 1000, inStock: false })).toMatchObject({ cost: 950, inStock: false });
+    expect(readAgain({ ...offer('c', 520), price: 500, shipping: 20 }, { price: 450, inStock: null }).cost, 'shipping stays as found').toBe(470);
+  });
+
+  it("writes a check into the list as it is now: what the panel did meanwhile and the owner's settings stay", () => {
+    const loaded = item([offer('a', 1000)]);
+    const checked = applyOffers(loaded, [offer('a', 900)], 5, 'full').item;
+    const edited = { ...loaded, target: 850, notifyDrop: false };
+    const added = { ...item([offer('n', 10)]), id: 'n' };
+    const merged = mergeChecked([edited, added], [loaded], [checked]);
+    expect(merged.map((i) => i.id)).toEqual(['k', 'n']);
+    expect(merged[0]).toMatchObject({ best: 900, lastFull: 5, target: 850, notifyDrop: false });
+    expect(mergeChecked([added], [loaded], [checked]), 'an item removed meanwhile stays removed').toEqual([added]);
+    const searched = applyOffers(loaded, [offer('a', 800)], 3, 'full').item;
+    expect(mergeChecked([searched], [loaded], [checked]), 'a search the panel finished meanwhile stands').toEqual([searched]);
+  });
+
   it('ignores out-of-stock offers for the best price and keeps quiet without a change', () => {
     const before = item([offer('a', 1000), offer('b', 900, false)]);
     expect(before.best).toBe(1000);
@@ -40,5 +63,31 @@ describe('tracking', () => {
     expect(maxInstallments('tablet', 20000, false)).toBe(6);
     expect(maxInstallments('tv', 4000, false)).toBe(9);
     expect(maxInstallments('tv', 40000, false)).toBe(4);
+  });
+});
+
+describe('updateTracked', () => {
+  it('lets the background check and the panel change the list one after the other', async () => {
+    let stored: Record<string, unknown> = { tracked: [] };
+    const tick = () => new Promise((done) => setTimeout(done, 0));
+    vi.stubGlobal('chrome', {
+      storage: { local: { get: async (key: string) => (await tick(), { [key]: stored[key] }), set: async (v: Record<string, unknown>) => void (await tick(), (stored = { ...stored, ...v })) } },
+    });
+    // The browser's lock manager, as the worker and the panel share it: one holder per name, the rest wait in turn.
+    const held = new Map<string, Promise<unknown>>();
+    vi.stubGlobal('navigator', {
+      locks: {
+        request: (name: string, run: () => Promise<unknown>) => {
+          const next = (held.get(name) ?? Promise.resolve()).then(run);
+          held.set(name, next.catch(() => undefined));
+          return next;
+        },
+      },
+    });
+    const a = item([offer('a', 100)], { id: 'a' });
+    const b = item([offer('b', 200)], { id: 'b' });
+    await Promise.all([updateTracked((list) => [...list, a]), updateTracked((list) => [...list, b])]);
+    expect((stored['tracked'] as TrackedItem[]).map((i) => i.id)).toEqual(['a', 'b']);
+    vi.unstubAllGlobals();
   });
 });

@@ -46,7 +46,9 @@ const BRAND_PHRASE_LIST: readonly string[] = [...BRAND_PHRASES.keys()];
 const UNAMBIGUOUS_BRAND_PHRASES: readonly string[] = BRAND_PHRASE_LIST.filter((p) => !BRAND_PHRASES.get(p)?.ambiguous);
 const SERIES_PHRASE_LIST: readonly string[] = [...SERIES_PHRASES.keys()];
 const ACCESSORY_TERMS: readonly string[] = PRODUCT_TYPES.filter((p) => p.group === 'accessory').flatMap((p) => p.terms);
-const MATERIAL_LIST: readonly string[] = Object.keys(MATERIAL_PHRASES);
+const longestFirst = (phrases: readonly string[]): string[] => [...phrases].sort((a, b) => b.length - a.length);
+const MATERIAL_LIST: readonly string[] = longestFirst(Object.keys(MATERIAL_PHRASES));
+const COLOR_NAMES_LONGEST_FIRST: readonly string[] = longestFirst(ALL_COLOR_NAMES);
 const GIFT_CONNECTORS = new Set(['+', 've', '&', 'ile', 'veya']);
 const GIFT_WORD = /^(?:hediye(?:li|si|siyle)?|dahil|dahildir)$/;
 const PACK_PATTERNS: readonly RegExp[] = [
@@ -140,21 +142,27 @@ const TERMS_LONGEST_FIRST: readonly { readonly type: ProductType; readonly term:
   type.terms.map((term) => ({ type, term })),
 ).sort((a, b) => b.term.length - a.term.length);
 
-/** Every product-type phrase in the text, without overlaps (longer phrases win), in title order. */
-function typeMatches(text: string): TypeMatch[] {
+/** Every occurrence of the phrases (given longest first, so a longer one wins) in the text, without overlaps, in title order. */
+function scanPhrases<I>(text: string, items: readonly I[], phraseOf: (item: I) => string, withSuffix: boolean): { item: I; index: number; end: number }[] {
   const taken: [number, number][] = [];
-  const out: TypeMatch[] = [];
-  for (const { type, term } of TERMS_LONGEST_FIRST) {
-    if (!mayContain(text, term)) continue;
-    for (const m of text.matchAll(phraseRegex(term, true))) {
+  const out: { item: I; index: number; end: number }[] = [];
+  for (const item of items) {
+    const phrase = phraseOf(item);
+    if (!mayContain(text, phrase)) continue;
+    for (const m of text.matchAll(phraseRegex(phrase, withSuffix))) {
       const start = m.index;
       const end = start + m[0].length;
       if (taken.some(([s, e]) => start < e && end > s)) continue;
       taken.push([start, end]);
-      out.push({ type, term, index: start, end });
+      out.push({ item, index: start, end });
     }
   }
   return out.sort((a, b) => a.index - b.index);
+}
+
+/** Every product-type phrase in the text, without overlaps (longer phrases win), in title order. */
+function typeMatches(text: string): TypeMatch[] {
+  return scanPhrases(text, TERMS_LONGEST_FIRST, (t) => t.term, true).map(({ item, index, end }) => ({ type: item.type, term: item.term, index, end }));
 }
 
 /**
@@ -482,7 +490,7 @@ export function extractIdentity(input: ListingInput): Identity {
   const tailNorm = normalizeText(tail);
   const text = stripGifts(norm);
 
-  const colorHits = findAllPhrases(text, ALL_COLOR_NAMES);
+  const colorHits = findAllPhrases(text, COLOR_NAMES_LONGEST_FIRST);
   // Color words are removed before type detection: "Krem Rengi Kazak" is a sweater, not a cream.
   const typeText = removePhrases(` ${text} `, colorHits.map((h) => h.phrase)).trim();
   const titleType = chooseTitleType(typeText);
@@ -539,7 +547,11 @@ export function extractIdentity(input: ListingInput): Identity {
   // Packs first: "2 x 3kg" goes whole, not as a weight that leaves "2 x".
   for (const re of PACK_PATTERNS) masked = masked.replace(re, ' ');
   for (const re of ATTRIBUTE_PATTERNS) masked = masked.replace(re, ' ');
-  if (bare) masked = masked.replace(new RegExp(`(?<![a-z0-9.])${bare[1]}(?![a-z0-9.])`), ' ');
+  if (bare) {
+    // The first of the size the text wrote, by the same fixed pattern: no pattern is built from the text.
+    let left = true;
+    masked = masked.replace(/(?<![a-z0-9.])(?:32|64|128|256|512)(?![a-z0-9.])/g, (m) => (left && m === bare[1] ? ((left = false), ' ') : m));
+  }
   // The model part is found before gender words go: "Bebek Arabası" must stay a type phrase.
   const genders = GENDER_TERMS.map((g) => g.phrase);
   const located = modelClause(masked);
@@ -644,7 +656,7 @@ export function extractIdentity(input: ListingInput): Identity {
     digitTokens: modelTokens.filter((t) => isKey(t) && primary.has(t) && /\d/.test(t)),
     longCodes: contentTokens.filter(isLongCode),
     attributes,
-    color: toColor(input.color, colours[0]?.phrase ?? findAllPhrases(tailNorm, ALL_COLOR_NAMES)[0]?.phrase, compoundColor(text, colours)),
+    color: toColor(input.color, colours[0]?.phrase ?? findAllPhrases(tailNorm, COLOR_NAMES_LONGEST_FIRST)[0]?.phrase, compoundColor(text, colours)),
     warranty,
     condition,
     packCount,
@@ -774,21 +786,9 @@ function detectPack(norm: string): number {
   return n >= 2 && n <= 500 ? n : 1;
 }
 
-/** All non-overlapping occurrences of the phrases, longest phrases first, ordered by position. */
+/** All non-overlapping occurrences of the phrases (given longest first), ordered by position. */
 function findAllPhrases(text: string, phrases: readonly string[]): { phrase: string; index: number }[] {
-  const taken: [number, number][] = [];
-  const hits: { phrase: string; index: number }[] = [];
-  for (const phrase of [...phrases].sort((a, b) => b.length - a.length)) {
-    if (!mayContain(text, phrase)) continue;
-    for (const m of text.matchAll(phraseRegex(phrase))) {
-      const start = m.index;
-      const end = start + m[0].length;
-      if (taken.some(([s, e]) => start < e && end > s)) continue;
-      taken.push([start, end]);
-      hits.push({ phrase, index: start });
-    }
-  }
-  return hits.sort((a, b) => a.index - b.index);
+  return scanPhrases(text, phrases, (p) => p, false).map(({ item, index }) => ({ phrase: item, index }));
 }
 
 /** Two colors written together ("Siyah-Kırmızı", "Mavi/Beyaz", "Black&Brass") are one two-tone color. */
@@ -809,7 +809,7 @@ function compoundColor(text: string, hits: readonly { phrase: string; index: num
 
 function toColor(structured: string | null | undefined, detected: string | undefined, compound: ColorInfo | null = null): ColorInfo | null {
   const raw = structured ? normalizeText(structured) : '';
-  const hit = findAllPhrases(raw, ALL_COLOR_NAMES)[0];
+  const hit = findAllPhrases(raw, COLOR_NAMES_LONGEST_FIRST)[0];
   // Trendyol's "color" field can hold the variant's other value ("2 TB", "4", an id): with digits and no colour
   // name it is not a colour, and the title's colour is read instead.
   if (raw && (hit || !/\d/.test(raw))) return { raw, family: hit ? (COLOR_NAME_TO_FAMILY.get(hit.phrase) ?? null) : null };

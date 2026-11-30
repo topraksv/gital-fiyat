@@ -122,8 +122,6 @@ export interface ContentMatch {
   /** Weighted share of the candidate's words found in the searched title, 0-1. */
   readonly precision: number;
   readonly f1: number;
-  readonly missing: readonly string[];
-  readonly extra: readonly string[];
 }
 
 /**
@@ -136,8 +134,6 @@ export function contentSimilarity(
   cand: readonly string[],
   refTail: ReadonlySet<string> = new Set(),
   candTail: ReadonlySet<string> = new Set(),
-  /** Weight both sides already share outside these words (same type, same brand). */
-  prior = 0,
 ): ContentMatch {
   const missing = ref.filter((t) => !cand.some((u) => sameWord(t, u)));
   const extra = cand.filter((u) => !ref.some((t) => sameWord(t, u)));
@@ -146,13 +142,13 @@ export function contentSimilarity(
     list.reduce((s, t) => s + contentWeight(t) * (tail.has(t) ? TAIL_FACTOR : 1), 0);
   const refWeight = weigh(refTail);
   const candWeight = weigh(candTail);
-  const refTotal = refWeight(ref) + prior;
-  const candTotal = candWeight(cand) + prior;
+  const refTotal = refWeight(ref);
+  const candTotal = candWeight(cand);
   // Nothing left to compare on one side (everything was type, brand, color or size): no contradiction.
   const recall = refTotal ? 1 - refWeight(missing) / refTotal : 1;
   const precision = candTotal ? 1 - candWeight(extra) / candTotal : 1;
   const f1 = recall + precision > 0 ? (2 * recall * precision) / (recall + precision) : 0;
-  return { recall, precision, f1, missing, extra };
+  return { recall, precision, f1 };
 }
 
 const TAIL_FACTOR = 0.35;

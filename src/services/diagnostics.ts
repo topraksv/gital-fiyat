@@ -30,7 +30,8 @@ export async function saveCaptures(lastQuery: string | null): Promise<{ folder: 
     if (!e.result.html) continue;
     i++;
     const name = `${String(i).padStart(2, '0')}-${e.sourceId}-${e.purpose}.html`;
-    await download(`<!-- ${e.url} -->\n${scrubCapture(e.result.html)}`, 'text/html', `${folder}/${name}`);
+    // A link carries a store's token as a page does (Kitapyurdu's `s_token`).
+    await download(`<!-- ${scrubCapture(e.url)} -->\n${scrubCapture(e.result.html)}`, 'text/html', `${folder}/${name}`);
   }
   const summary = {
     savedAt: new Date().toISOString(),
@@ -42,7 +43,7 @@ export async function saveCaptures(lastQuery: string | null): Promise<{ folder: 
       at: new Date(e.at).toISOString(),
       sourceId: e.sourceId,
       purpose: e.purpose,
-      url: e.url,
+      url: scrubCapture(e.url),
       status: e.result.status,
       via: e.result.via,
       blocked: e.result.blocked,

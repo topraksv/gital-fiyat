@@ -22,4 +22,4 @@ show('A', ra);
 show('B', rb);
 const m = decide(ra, rb);
 console.log(`\n%${m.score} ${m.band} ${m.relation} aynı=${m.sameProduct}`);
-for (const r of m.reasons) console.log(`  ${r.tone === 'good' ? '+' : r.tone === 'bad' ? '-' : '·'} ${r.text}${r.delta ? ` (${r.delta})` : ''}`);
+for (const r of m.reasons) console.log(`  ${r.tone === 'good' ? '+' : r.tone === 'bad' ? '-' : '·'} ${r.text}`);

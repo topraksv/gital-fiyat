@@ -1,6 +1,6 @@
 import { cleanTitle, extractIdentity } from '../identity/extract.ts';
 import type { Identity } from '../identity/types.ts';
-import { BAND_ORDER, bandFor } from '../matching/bands.ts';
+import { BAND_ORDER } from '../matching/bands.ts';
 import type { MatchOptions, MatchResult } from '../matching/compare.ts';
 import { decide, nameShares } from '../matching/decide.ts';
 import { normalizeText } from '../text/normalize.ts';
@@ -10,8 +10,6 @@ import { applyRelevance } from './relevance.ts';
 export interface PriceOptions {
   /** Membership programs the owner has ("Trendyol Plus", "Hepsiburada Premium", "Amazon Prime"). */
   readonly memberships?: readonly string[];
-  /** @deprecated Use `memberships`. */
-  readonly useMemberPrice?: boolean;
 }
 
 /** The owner's verdict on one pair ("Bu aynı ürün" / "Bu farklı ürün"), kept in the browser. */
@@ -35,12 +33,12 @@ export const feedbackKey = (title: string): string => normalizeText(cleanTitle(t
  * What the owner pays: the price everyone pays, or a membership price for a program the owner has,
  * plus shipping (unknown shipping counted as 0 and named in the notes).
  */
-export function offerCost(offer: Offer, options: PriceOptions = {}): Cost | null {
+function offerCost(offer: Offer, options: PriceOptions = {}): Cost | null {
   const programs = options.memberships ?? [];
   const member =
     offer.memberPrice !== null &&
     offer.memberProgram !== null &&
-    (options.useMemberPrice || programs.some((p) => p.toLowerCase() === offer.memberProgram?.toLowerCase()))
+    programs.some((p) => p.toLowerCase() === offer.memberProgram?.toLowerCase())
       ? offer.memberPrice
       : null;
   const base = member !== null && (offer.price === null || member < offer.price) ? member : offer.price;
@@ -51,11 +49,6 @@ export function offerCost(offer: Offer, options: PriceOptions = {}): Cost | null
   else if (offer.shipping === null) notes.push('kargo bilinmiyor');
   else notes.push('kargo dahil');
   return { total: base + (offer.shipping ?? 0), price: base, shipping: offer.shipping, program: base === member ? offer.memberProgram : null, notes };
-}
-
-/** Kept for callers that only need the number. */
-export function netPrice(offer: Offer, options: PriceOptions = {}): number | null {
-  return offerCost(offer, options)?.total ?? null;
 }
 
 function applyFeedback(match: MatchResult, verdict: Feedback['verdict'] | undefined): MatchResult {
@@ -71,11 +64,10 @@ function applyFeedback(match: MatchResult, verdict: Feedback['verdict'] | undefi
     };
   }
   if (verdict === 'different' && match.sameProduct) {
-    const score = Math.min(match.score, 60);
     return {
       ...match,
-      score,
-      band: bandFor(score),
+      score: 60,
+      band: 'similar',
       relation: 'similar',
       sameProduct: false,
       reasons: [{ code: 'feedback', text: 'Sen "farklı ürün" dedin', tone: 'bad' }, ...match.reasons],

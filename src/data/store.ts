@@ -132,9 +132,23 @@ export async function recordHistory(key: string, point: PricePoint): Promise<Pri
 }
 
 export const loadTracked = (): Promise<TrackedItem[]> => read<TrackedItem[]>(KEYS.tracked, []);
-export const saveTracked = (items: readonly TrackedItem[]): Promise<void> => write(KEYS.tracked, items);
+/**
+ * Changes a list as it is stored now: the panel's windows and the background check each hold a copy, and writing a
+ * whole copy back would undo what another wrote meanwhile. The lock keeps two changes from reading the same list:
+ * the worker and the panel are one origin, so they share one lock manager.
+ */
+function update<T>(key: string, change: (items: T[]) => T[]): Promise<T[]> {
+  return navigator.locks.request(key, async () => {
+    // Not `read`: a failed read is an error here, since its empty fallback written back would drop the whole list.
+    const stored = (await chrome.storage.local.get(key))[key] as T[] | undefined;
+    const next = change(stored ?? []);
+    await write(key, next);
+    return next;
+  });
+}
+export const updateTracked = (change: (items: TrackedItem[]) => TrackedItem[]): Promise<TrackedItem[]> => update(KEYS.tracked, change);
 export const loadBasket = (): Promise<BasketItem[]> => read<BasketItem[]>(KEYS.basket, []);
-export const saveBasket = (items: readonly BasketItem[]): Promise<void> => write(KEYS.basket, items);
+export const updateBasket = (change: (items: BasketItem[]) => BasketItem[]): Promise<BasketItem[]> => update(KEYS.basket, change);
 
 export const loadHealth = (): Promise<Record<string, HealthEntry[]>> => read<Record<string, HealthEntry[]>>(KEYS.health, {});
 

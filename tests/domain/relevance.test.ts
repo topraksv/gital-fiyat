@@ -181,9 +181,12 @@ describe('pool-level relevance', () => {
   });
 
   it('shows the closest other models only when the product is scarce and its kind is crowded', () => {
-    const others = Array.from({ length: 20 }, (_, i) => offer(`Karcher SC ${i + 3} Premium Buharlı Temizleyici`, 9000 + i));
+    // The two closest by their words come last, so only a sort by content keeps them.
+    const closest = ['Karcher SC 2 Deluxe EasyFix Buharlı Temizleyici', 'Karcher SC 2 Plus EasyFix Buharlı Temizleyici'];
+    const others = [...Array.from({ length: 20 }, (_, i) => offer(`Karcher SC ${i + 3} Premium Buharlı Temizleyici`, 9000 + i)), ...closest.map((t) => offer(t, 9100))];
     const scarce = scoreOffers(ref, [offer('Karcher SC 2 EasyFix Buharlı Temizleyici', 6999), ...others]);
     expect(scarce.filter((s) => s.match.band === 'weak')).toHaveLength(OTHER_MODEL_LIMIT);
+    for (const title of closest) expect(bandOf(scarce, title), title).toBe('weak');
     const found = ['Karcher SC 2 EasyFix Buharlı Temizleyici', 'Karcher SC 2 EasyFix Buharlı Temizlik Makinesi', 'Karcher SC2 Easyfix Buharlı Temizleyici'].map((t) => offer(t, 6999));
     expect(scoreOffers(ref, [...found, ...others]).filter((s) => s.match.band === 'weak')).toHaveLength(0);
   });

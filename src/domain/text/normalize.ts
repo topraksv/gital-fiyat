@@ -131,7 +131,8 @@ export function phraseRegex(phrase: string, withSuffix = false): RegExp {
   if (!re) {
     const body = phrase.split(' ').map(escapeRe).join('\\s+');
     // Consonant softening before a vowel suffix: kulaklık → kulaklığı, dolap → dolabı.
-    const last = phrase.slice(-1);
+    // From the escaped body, not the phrase: only k and p soften, and a phrase's raw letter never reaches the pattern.
+    const last = body.slice(-1);
     const soft = withSuffix ? SOFTENING[last] : undefined;
     const full = soft ? `${body.slice(0, -1)}(?:${last}${SUFFIX}|${soft}(?:i|u))` : `${body}${withSuffix ? SUFFIX : ''}`;
     re = new RegExp(`(?<![a-z0-9])${full}(?![a-z0-9])`, 'g');
