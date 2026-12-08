@@ -98,21 +98,27 @@ async function read<T>(key: string, fallback: T): Promise<T> {
 
 const write = (key: string, value: unknown): Promise<void> => chrome.storage.local.set({ [key]: value });
 
+/**
+ * Changes a value as it is stored now: the panel's windows and the background check each hold a copy, and writing a
+ * whole copy back would undo what another wrote meanwhile. The lock keeps two changes from reading the same value:
+ * the worker and the panel are one origin, so they share one lock manager.
+ */
+function update<T>(key: string, change: (value: T) => T, empty: T): Promise<T> {
+  return navigator.locks.request(key, async () => {
+    // Not `read`: a failed read is an error here, since its empty fallback written back would drop everything kept.
+    const next = change(((await chrome.storage.local.get(key))[key] as T | undefined) ?? empty);
+    await write(key, next);
+    return next;
+  });
+}
+
 export const loadFeedback = (): Promise<FeedbackRecord[]> => read<FeedbackRecord[]>(KEYS.feedback, []);
 
+const other = (ref: string, cand: string) => (f: FeedbackRecord) => !(f.ref === ref && f.cand === cand);
 /** Saves a verdict; a newer verdict on the same pair replaces the older one. */
-export async function saveFeedback(record: FeedbackRecord): Promise<FeedbackRecord[]> {
-  const list = (await loadFeedback()).filter((f) => !(f.ref === record.ref && f.cand === record.cand));
-  const next = [...list, record].slice(-2000);
-  await write(KEYS.feedback, next);
-  return next;
-}
-
-export async function removeFeedback(ref: string, cand: string): Promise<FeedbackRecord[]> {
-  const next = (await loadFeedback()).filter((f) => !(f.ref === ref && f.cand === cand));
-  await write(KEYS.feedback, next);
-  return next;
-}
+export const saveFeedback = (record: FeedbackRecord): Promise<FeedbackRecord[]> =>
+  update<FeedbackRecord[]>(KEYS.feedback, (list) => [...list.filter(other(record.ref, record.cand)), record].slice(-2000), []);
+export const removeFeedback = (ref: string, cand: string): Promise<FeedbackRecord[]> => update<FeedbackRecord[]>(KEYS.feedback, (list) => list.filter(other(ref, cand)), []);
 
 export async function loadHistory(key: string): Promise<PricePoint[]> {
   return (await read<Record<string, PricePoint[]>>(KEYS.history, {}))[key] ?? [];
@@ -120,45 +126,30 @@ export async function loadHistory(key: string): Promise<PricePoint[]> {
 
 /** Adds a search result to a product's price history (kept 180 days, at most one point per hour). */
 export async function recordHistory(key: string, point: PricePoint): Promise<PricePoint[]> {
-  const all = await read<Record<string, PricePoint[]>>(KEYS.history, {});
   const since = Date.now() - 180 * 864e5;
-  const list = (all[key] ?? []).filter((p) => p.at >= since && point.at - p.at > 36e5);
-  const next = [...list, point].slice(-300);
-  all[key] = next;
-  const keys = Object.keys(all);
-  if (keys.length > 500) for (const k of keys.slice(0, keys.length - 500)) delete all[k];
-  await write(KEYS.history, all);
+  let next: PricePoint[] = [];
+  await update<Record<string, PricePoint[]>>(KEYS.history, (all) => {
+    next = all[key] = [...(all[key] ?? []).filter((p) => p.at >= since && point.at - p.at > 36e5), point].slice(-300);
+    const keys = Object.keys(all);
+    for (const k of keys.slice(0, keys.length - 500)) delete all[k];
+    return all;
+  }, {});
   return next;
 }
 
 export const loadTracked = (): Promise<TrackedItem[]> => read<TrackedItem[]>(KEYS.tracked, []);
-/**
- * Changes a list as it is stored now: the panel's windows and the background check each hold a copy, and writing a
- * whole copy back would undo what another wrote meanwhile. The lock keeps two changes from reading the same list:
- * the worker and the panel are one origin, so they share one lock manager.
- */
-function update<T>(key: string, change: (items: T[]) => T[]): Promise<T[]> {
-  return navigator.locks.request(key, async () => {
-    // Not `read`: a failed read is an error here, since its empty fallback written back would drop the whole list.
-    const stored = (await chrome.storage.local.get(key))[key] as T[] | undefined;
-    const next = change(stored ?? []);
-    await write(key, next);
-    return next;
-  });
-}
-export const updateTracked = (change: (items: TrackedItem[]) => TrackedItem[]): Promise<TrackedItem[]> => update(KEYS.tracked, change);
+export const updateTracked = (change: (items: TrackedItem[]) => TrackedItem[]): Promise<TrackedItem[]> => update(KEYS.tracked, change, []);
 export const loadBasket = (): Promise<BasketItem[]> => read<BasketItem[]>(KEYS.basket, []);
-export const updateBasket = (change: (items: BasketItem[]) => BasketItem[]): Promise<BasketItem[]> => update(KEYS.basket, change);
+export const updateBasket = (change: (items: BasketItem[]) => BasketItem[]): Promise<BasketItem[]> => update(KEYS.basket, change, []);
 
 export const loadHealth = (): Promise<Record<string, HealthEntry[]>> => read<Record<string, HealthEntry[]>>(KEYS.health, {});
 
 /** Keeps the last 5 results per source. */
-export async function recordHealth(entries: Readonly<Record<string, HealthEntry>>): Promise<Record<string, HealthEntry[]>> {
-  const all = await loadHealth();
-  for (const [id, entry] of Object.entries(entries)) all[id] = [...(all[id] ?? []), entry].slice(-5);
-  await write(KEYS.health, all);
-  return all;
-}
+export const recordHealth = (entries: Readonly<Record<string, HealthEntry>>): Promise<Record<string, HealthEntry[]>> =>
+  update<Record<string, HealthEntry[]>>(KEYS.health, (all) => {
+    for (const [id, entry] of Object.entries(entries)) all[id] = [...(all[id] ?? []), entry].slice(-5);
+    return all;
+  }, {});
 
 /**
  * Sources whose reader failed in each of the last 3 searches (the page loaded but nothing could be read)

@@ -7,6 +7,7 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 
 ## 0.5.0
 
+- Aynı anda verilen iki eşleşme kararı ya da aynı anda biten iki arama artık birbirinin kaydını silmiyor.
 - Yazılan aramada modeller mağazalar cevap verdikçe listeleniyor; bir modelin fiyatlarından "Modellere dön" ile listeye dönülüyor.
 - Takipten ya da sepetten çıkarılan ürün, 10 saniye içinde "Geri al" ile hedef fiyatı ve geçmişiyle geri geliyor.
 - Ayarlar değiştiği anda kaydediliyor; "Kaydet" düğmesi kalktı.

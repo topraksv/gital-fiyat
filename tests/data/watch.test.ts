@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SavedOffer, TrackedItem } from '../../src/data/store.ts';
 import { applyOffers, bestOf, mergeChecked, readAgain } from '../../src/data/watch.ts';
-import { brokenSources, updateTracked } from '../../src/data/store.ts';
+import { brokenSources, recordHealth, recordHistory, saveFeedback, updateTracked, type FeedbackRecord } from '../../src/data/store.ts';
 import { maxInstallments } from '../../src/domain/installments.ts';
 
 const offer = (id: string, cost: number | null, inStock: boolean | null = true, store = id): SavedOffer => ({
@@ -66,8 +66,8 @@ describe('tracking', () => {
   });
 });
 
-describe('updateTracked', () => {
-  it('lets the background check and the panel change the list one after the other', async () => {
+describe('the stored lists', () => {
+  it('let the background check and the panel windows change one after the other', async () => {
     let stored: Record<string, unknown> = { tracked: [] };
     const tick = () => new Promise((done) => setTimeout(done, 0));
     vi.stubGlobal('chrome', {
@@ -84,10 +84,11 @@ describe('updateTracked', () => {
         },
       },
     });
-    const a = item([offer('a', 100)], { id: 'a' });
-    const b = item([offer('b', 200)], { id: 'b' });
-    await Promise.all([updateTracked((list) => [...list, a]), updateTracked((list) => [...list, b])]);
-    expect((stored['tracked'] as TrackedItem[]).map((i) => i.id)).toEqual(['a', 'b']);
+    const at = { at: Date.now(), best: 1, store: 's', state: 'ok', count: 1, method: 'x' };
+    const add = (k: string) => [updateTracked((list) => [...list, item([], { id: k })]), saveFeedback({ ref: 'r', cand: k } as FeedbackRecord), recordHistory(k, at), recordHealth({ [k]: at })];
+    await Promise.all(['a', 'b'].flatMap(add));
+    const keys = (kept: unknown) => (Array.isArray(kept) ? kept.map((x: { id?: string; cand?: string }) => x.id ?? x.cand) : Object.keys(kept as object));
+    expect(['tracked', 'feedback', 'priceHistory', 'sourceHealth'].map((key) => keys(stored[key])), 'each change lands on the last').toEqual(Array(4).fill(['a', 'b']));
     vi.unstubAllGlobals();
   });
 });

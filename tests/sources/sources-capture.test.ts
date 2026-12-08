@@ -1,16 +1,13 @@
-import { readFileSync } from 'node:fs';
-import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
 import { decide, extractIdentity, rankOffers, scoreOffers } from '../../src/domain/index.ts';
 import { readProductFromDocument } from '../../src/sources/product-reader.ts';
 import { SOURCES, sourceById } from '../../src/sources/registry.ts';
+import { gunzipped } from '../fixtures/page.ts';
 
-// Pages saved from the owner's browser with the extension's diagnostics capture on 2026-11-23, for the
-// search "Geseus Kovası Deterjan" (the Trendyol listing of a Geseus sensor bin with a toilet brush).
-// See fixtures/capture-2026-11-23/README.md.
+// Pages from the owner's browser: fixtures/captures/<day>/README.md.
 const page = (name: string): Document =>
-  parseHTML(gunzipSync(readFileSync(new URL(`../fixtures/captures/2026-11-23/${name}.html.gz`, import.meta.url))).toString('utf8'))
+  parseHTML(gunzipped(`./captures/2026-11-23/${name}.html.gz`))
     .document as unknown as Document;
 const search = (id: string) => {
   const source = sourceById(id);
@@ -109,9 +106,8 @@ describe('the Geseus search, all captured sources together', () => {
   });
 });
 
-// Search pages recorded in the owner's browser on 2026-11-29 (see fixtures/captures/2026-11-29/README.md).
 const page1129 = (id: string): Document =>
-  parseHTML(gunzipSync(readFileSync(new URL(`../fixtures/captures/2026-11-29/${id}-search.html.gz`, import.meta.url))).toString('utf8'))
+  parseHTML(gunzipped(`./captures/2026-11-29/${id}-search.html.gz`))
     .document as unknown as Document;
 
 describe('store readers on the search pages recorded on 2026-11-29', () => {
