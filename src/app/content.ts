@@ -83,9 +83,11 @@ async function startSearch(root: ShadowRoot): Promise<void> {
 }
 
 // Many stores change the URL without reloading the page; re-check shortly after each change.
-setInterval(() => {
+function onUrl(): void {
   if (location.href === checkedUrl) return;
   checkedUrl = location.href;
   hide();
   for (const delay of [300, 1500, 4000]) setTimeout(refresh, delay);
-}, 1000);
+}
+onUrl();
+navigation.addEventListener('navigatesuccess', onUrl);

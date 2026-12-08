@@ -24,6 +24,7 @@ const options = {
   format: 'iife',
   target: 'chrome116',
   sourcemap: true,
+  minify: !watch,
   logLevel: 'info',
 };
 

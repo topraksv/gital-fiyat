@@ -393,7 +393,6 @@ function detectMaterials(text: string): string[] {
 const isNoise = (t: string): boolean => STOPWORDS.has(t) || NOISE_TOKENS.has(t) || NOISE_PATTERNS.some((re) => re.test(t));
 const isMaterialWord = (t: string): boolean => MATERIAL_PHRASES[t] !== undefined;
 
-/** Words that name the model rather than describe it. */
 function isIdentifier(t: string): boolean {
   if (/\d/.test(t) || DISCRIMINATORS.has(t)) return true;
   if (t.length === 1) return true;

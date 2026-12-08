@@ -285,7 +285,6 @@ function priceVerdict(best: ScoredOffer, history: readonly PricePoint[]): HTMLEl
   return h('div', { class: 'verdict warn' }, icon('alert', 13), `Önceki aramalardan pahalı: en düşüğü ${formatPrice(lowest.best)} (${shortDate(lowest.at)}), %${Math.round(diff * 100)} yukarıda. Takibe alıp bekleyebilirsin.`);
 }
 
-/** A tiny line chart of earlier best prices. */
 function sparkline(points: readonly PricePoint[], current: number | null): HTMLElement | null {
   const values = [...points.map((p) => p.best), ...(current !== null ? [current] : [])];
   if (values.length < 3) return null;
