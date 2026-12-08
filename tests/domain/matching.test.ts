@@ -3,6 +3,8 @@ import { decide, extractIdentity, feedbackKey, rankOffers, scoreOffers } from '.
 import type { Offer } from '../../src/domain/index.ts';
 import { GOLDEN } from '../fixtures/golden.ts';
 
+const ref = extractIdentity({ title: 'Apple iPhone 17 Pro 256 GB Kozmik Turuncu' });
+
 describe('golden set', () => {
   for (const group of GOLDEN) {
     describe(group.reference.title, () => {
@@ -46,7 +48,6 @@ describe("owner's ordering", () => {
 
 describe('signals beyond the title', () => {
   it('reads the color from the photo when the title has none', () => {
-    const ref = extractIdentity({ title: 'Apple iPhone 17 Pro 256 GB Kozmik Turuncu' });
     const blue = decide(ref, extractIdentity({ title: 'Apple iPhone 17 Pro 256 GB', imageColor: 'blue' }));
     const orange = decide(ref, extractIdentity({ title: 'Apple iPhone 17 Pro 256 GB', imageColor: 'orange' }));
     expect(blue.band).toBe('near');
@@ -87,7 +88,6 @@ describe('ranking', () => {
   });
 
   it('puts the cheapest same product first and similar products after', () => {
-    const ref = extractIdentity({ title: 'Apple iPhone 17 Pro 256 GB Kozmik Turuncu' });
     const ranked = rankOffers(
       scoreOffers(ref, [
         offer('a', 'iPhone 17 Pro Max 256 GB Kozmik Turuncu', 105999),
@@ -101,7 +101,6 @@ describe('ranking', () => {
   });
 
   it('hides a same-product offer far below the others', () => {
-    const ref = extractIdentity({ title: 'Apple iPhone 17 Pro 256 GB Kozmik Turuncu' });
     const scored = scoreOffers(ref, [
       offer('a', 'iPhone 17 Pro 256 GB Kozmik Turuncu', 98499),
       offer('b', 'iPhone 17 Pro 256 GB Kozmik Turuncu', 99999),
@@ -134,7 +133,6 @@ describe("the owner's verdicts and accepted differences", () => {
   });
 
   it('does not penalize a difference the owner accepts', () => {
-    const ref = extractIdentity({ title: 'Apple iPhone 17 Pro 256 GB Kozmik Turuncu' });
     const cand = extractIdentity({ title: 'Apple iPhone 17 Pro 256 GB Gümüş' });
     expect(decide(ref, cand).band).toBe('near');
     expect(decide(ref, cand, { ignoreColor: true }).band).toBe('same');

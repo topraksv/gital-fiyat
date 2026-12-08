@@ -68,7 +68,7 @@ describe('tracking', () => {
 
 describe('the stored lists', () => {
   it('let the background check and the panel windows change one after the other', async () => {
-    let stored: Record<string, unknown> = { tracked: [] };
+    let stored: Record<string, unknown> = { tracked: [], priceHistory: Object.fromEntries([...Array(300).keys()].map((n) => [n, []])) };
     const tick = () => new Promise((done) => setTimeout(done, 0));
     vi.stubGlobal('chrome', {
       storage: { local: { get: async (key: string) => (await tick(), { [key]: stored[key] }), set: async (v: Record<string, unknown>) => void (await tick(), (stored = { ...stored, ...v })) } },
@@ -87,8 +87,9 @@ describe('the stored lists', () => {
     const at = { at: Date.now(), best: 1, store: 's', state: 'ok', count: 1, method: 'x' };
     const add = (k: string) => [updateTracked((list) => [...list, item([], { id: k })]), saveFeedback({ ref: 'r', cand: k } as FeedbackRecord), recordHistory(k, at), recordHealth({ [k]: at })];
     await Promise.all(['a', 'b'].flatMap(add));
-    const keys = (kept: unknown) => (Array.isArray(kept) ? kept.map((x: { id?: string; cand?: string }) => x.id ?? x.cand) : Object.keys(kept as object));
+    const keys = (kept: unknown) => (Array.isArray(kept) ? kept.map((x: { id?: string; cand?: string }) => x.id ?? x.cand) : Object.keys(kept as object)).slice(-2);
     expect(['tracked', 'feedback', 'priceHistory', 'sourceHealth'].map((key) => keys(stored[key])), 'each change lands on the last').toEqual(Array(4).fill(['a', 'b']));
+    expect(Object.keys(stored['priceHistory'] as object), 'under 500, none dropped').toHaveLength(302);
     vi.unstubAllGlobals();
   });
 });

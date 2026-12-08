@@ -131,7 +131,7 @@ export async function recordHistory(key: string, point: PricePoint): Promise<Pri
   await update<Record<string, PricePoint[]>>(KEYS.history, (all) => {
     next = all[key] = [...(all[key] ?? []).filter((p) => p.at >= since && point.at - p.at > 36e5), point].slice(-300);
     const keys = Object.keys(all);
-    for (const k of keys.slice(0, keys.length - 500)) delete all[k];
+    for (const k of keys.slice(0, -500)) delete all[k];
     return all;
   }, {});
   return next;
