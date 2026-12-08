@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { externalRequest, GITAL_WEB } from '../../src/services/messages.ts';
+import { admitted, externalRequest, GITAL_WEB } from '../../src/services/messages.ts';
 
 // What a web page may ask the extension: gital's path alone, and only a search shaped as gital sends it.
 describe('externalRequest', () => {
@@ -29,4 +29,11 @@ describe('externalRequest', () => {
     expect(externalRequest({ type: 'gital-search', title: 'x'.repeat(301) }, from, 1)).toBeNull();
     expect(externalRequest({ type: 'gital-search', title: 5 }, from, 1)).toBeNull();
   });
+});
+
+it('lets a web page start a search and nothing else', () => {
+  const ext = 'chrome-extension://abc/';
+  expect(admitted('start-search', 'https://a.com/', ext)).toBe(true);
+  for (const type of ['fetch-via-tab', 'read-active-product', 'check-tracked-now', 'full-search', 'parse-product'])
+    expect([admitted(type, 'https://a.com/', ext), admitted(type, undefined, ext), admitted(type, `${ext}x.html`, ext)]).toEqual([false, false, true]);
 });

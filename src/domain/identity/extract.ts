@@ -66,14 +66,12 @@ const ACCESSORY_NOUN_TYPE: Readonly<Record<string, string>> = {
   kordon: 'strap', kordonu: 'strap', kayis: 'strap', kayisi: 'strap',
   koruyucu: 'screen-protector', koruyucusu: 'screen-protector',
 };
-/** Brand fields that name no brand. */
 const PLACEHOLDER_BRANDS = new Set(['diger', 'diğer', '-', 'genel', 'markasiz', 'no name', 'noname', 'other', 'oem', 'generic', 'yok', 'belirtilmemis']);
 /** Comma, bracket, colon, " - ", " | ", "+": the model part of a title ends at the first of these. */
 const CLAUSE_SEPARATOR = /\s[-|/]\s|[,()[\]:;|]|\s\+\s|\+/;
 /** Shoe size after the product type: "41 1/3", "46.5", "44 EU". */
 const SHOE_SIZE = /(?<![a-z0-9./])(3[3-9]|4\d|50)(?:\.(5))?(?:\s+([12])\/3)?(?:\s*eu)?(?![a-z0-9/]|\.\d)/g;
 const LETTER_SIZE = /^(?:xxs|xs|s|m|l|xl|xxl|xxxl|[2-5]xl|sm|md|lg)$/;
-/** Site names and "Fiyatı, Yorumları" written after the product name in page titles. */
 const SITE_SUFFIX =
   /\s*[-|–—]\s*(?:fiyat[ıi](?!\p{L}).*|fiyatlar[ıi](?!\p{L}).*|yorumlar[ıi](?!\p{L}).*|trendyol(?!\p{L}).*|hepsiburada(?!\p{L}).*|n11(?!\p{L}).*|amazon(?:\.com\.tr)?(?!\p{L}).*|akak[çc]e(?!\p{L}).*|cimri(?!\p{L}).*|pttavm(?!\p{L}).*|teknosa(?!\p{L}).*|mediamarkt(?!\p{L}).*|vatan(?!\p{L}).*)$/iu;
 
@@ -160,7 +158,6 @@ function scanPhrases<I>(text: string, items: readonly I[], phraseOf: (item: I) =
   return out.sort((a, b) => a.index - b.index);
 }
 
-/** Every product-type phrase in the text, without overlaps (longer phrases win), in title order. */
 function typeMatches(text: string): TypeMatch[] {
   return scanPhrases(text, TERMS_LONGEST_FIRST, (t) => t.term, true).map(({ item, index, end }) => ({ type: item.type, term: item.term, index, end }));
 }
@@ -299,7 +296,6 @@ function withoutTrailingTarget(clause: string): string {
   return tokens.join(' ');
 }
 
-/** Head nouns that name a part or a consumable of another product. */
 const PART_HEADS = new Set([
   'koruyucu', 'koruyucusu', 'kilif', 'kilifi', 'kordon', 'kordonu', 'kayisi', 'batarya', 'bataryasi', 'pedi', 'pedleri',
   'sungeri', 'bez', 'bezi', 'bezleri', 'torbasi', 'torbalari', 'bicak', 'bicagi', 'bicaklari', 'filtresi', 'filtreleri',
@@ -786,7 +782,6 @@ function detectPack(norm: string): number {
   return n >= 2 && n <= 500 ? n : 1;
 }
 
-/** All non-overlapping occurrences of the phrases (given longest first), ordered by position. */
 function findAllPhrases(text: string, phrases: readonly string[]): { phrase: string; index: number }[] {
   return scanPhrases(text, phrases, (p) => p, false).map(({ item, index }) => ({ phrase: item, index }));
 }

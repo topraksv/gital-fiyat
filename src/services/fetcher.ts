@@ -24,7 +24,7 @@ export interface FetchLogEntry {
   method?: string;
 }
 
-export interface FetchOptions {
+interface FetchOptions {
   readonly sourceId: string;
   readonly purpose: FetchPurpose;
   readonly renderInTab?: boolean;

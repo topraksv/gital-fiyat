@@ -1,5 +1,5 @@
 import { rankOffers, type SearchSnapshot } from '../domain/index.ts';
-import type { FullSearchResult, Message, OffscreenParseResponse, ParsedProduct } from '../services/messages.ts';
+import { admitted, type FullSearchResult, type Message, type OffscreenParseResponse, type ParsedProduct } from '../services/messages.ts';
 import { readProductFromDocument } from '../sources/product-reader.ts';
 import { offersToKeep } from '../data/watch.ts';
 import { allowTabs } from '../services/fetcher.ts';
@@ -10,7 +10,8 @@ import { SOURCES } from '../sources/registry.ts';
 // search of a tracked item runs here too (without opening tabs).
 allowTabs(false);
 
-chrome.runtime.onMessage.addListener((message: Message, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message: Message, sender, sendResponse) => {
+  if (!admitted(message?.type, sender.url, chrome.runtime.getURL(''))) return false;
   switch (message.type) {
     case 'offscreen-parse': {
       const doc = new DOMParser().parseFromString(message.html, 'text/html');

@@ -32,7 +32,7 @@ export interface CardActions {
   readonly onCompare: (s: ScoredOffer, on: boolean) => void;
 }
 
-export interface HeroExtras {
+interface HeroExtras {
   /** Earlier searches for this product (oldest first). */
   readonly history: readonly PricePoint[];
   readonly installment: string;
@@ -42,7 +42,7 @@ export interface HeroExtras {
   readonly onBasket: () => void;
 }
 
-export interface ProgressExtras {
+interface ProgressExtras {
   /** Sources whose reader failed in the last searches. */
   readonly broken: readonly string[];
   readonly onCapture: () => void;

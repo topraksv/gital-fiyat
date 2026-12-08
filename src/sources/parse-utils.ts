@@ -26,7 +26,7 @@ export interface RawCard {
   readonly seller?: string | null;
 }
 
-export interface OfferDraft {
+interface OfferDraft {
   readonly title: string;
   readonly url: string;
   readonly price: number | null;

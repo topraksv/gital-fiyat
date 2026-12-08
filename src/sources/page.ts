@@ -2,7 +2,7 @@ import type { ParseResult, ProductPage } from '../domain/index.ts';
 import { readProductFromDocument } from './product-reader.ts';
 import { sourceById } from './registry.ts';
 
-export type PageKind = 'search' | 'sellers' | 'product';
+type PageKind = 'search' | 'sellers' | 'product';
 
 /**
  * Reads the page this runs in with the extension's own readers. gital injects it into the WebView that loaded

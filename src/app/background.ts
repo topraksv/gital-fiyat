@@ -7,6 +7,7 @@ import {
   PENDING_SEARCH_KEY,
   PRODUCT_NAME,
   externalRequest,
+  admitted,
   type CheckResult,
   type FetchViaTabResponse,
   type FullSearchResult,
@@ -18,6 +19,9 @@ import {
 } from '../services/messages.ts';
 
 const MENU_ID = 'gital-uygun-fiyat-selection';
+
+// Content scripts speak for their pages: they never see what the owner tracks.
+void chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => undefined);
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({ id: MENU_ID, title: `${PRODUCT_NAME} ile ara: “%s”`, contexts: ['selection'] });
@@ -138,14 +142,13 @@ chrome.notifications.onClicked.addListener((id) => {
 chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(() => undefined);
 
 chrome.action.onClicked.addListener((tab) => {
-  // open() must run before any await to keep the user gesture.
-  if (tab.id !== undefined) chrome.sidePanel.open({ tabId: tab.id }).catch(() => undefined);
+  void openPanel(tab.id);
   void setPending({ kind: 'active-tab', createdAt: Date.now() });
 });
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId !== MENU_ID || !info.selectionText) return;
-  if (tab?.id !== undefined) chrome.sidePanel.open({ tabId: tab.id }).catch(() => undefined);
+  void openPanel(tab?.id);
   void setPending({
     kind: 'listing',
     listing: { title: info.selectionText.trim().slice(0, 300) },
@@ -156,10 +159,10 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
 });
 
 chrome.runtime.onMessage.addListener((message: Message, sender, sendResponse) => {
+  if (!admitted(message?.type, sender.url, chrome.runtime.getURL(''))) return false;
   switch (message.type) {
     case 'start-search': {
-      const tabId = sender.tab?.id;
-      const opening = tabId === undefined ? Promise.resolve(false) : chrome.sidePanel.open({ tabId }).then(() => true, () => false);
+      const opening = openPanel(sender.tab?.id);
       void setPending({
         kind: 'listing',
         listing: message.listing,
@@ -202,9 +205,8 @@ chrome.runtime.onMessageExternal.addListener((message: unknown, sender, sendResp
     return false;
   }
   lastExternalSearch = now;
-  // open() before any await, as the click's gesture reaches it; where Edge refuses, the panel opens as a tab.
-  const tabId = sender.tab?.id;
-  const opening = tabId === undefined ? Promise.resolve(false) : chrome.sidePanel.open({ tabId }).then(() => true, () => false);
+  // Where Edge refuses the panel, it opens as a tab.
+  const opening = openPanel(sender.tab?.id);
   void setPending(request.pending).then(async () => {
     const opened = await opening;
     if (!opened) await chrome.tabs.create({ url: chrome.runtime.getURL('sidepanel.html') });
@@ -212,6 +214,9 @@ chrome.runtime.onMessageExternal.addListener((message: unknown, sender, sendResp
   });
   return true;
 });
+
+/** Called before any await, so the click's user gesture still reaches open(). */
+const openPanel = (tabId?: number) => (tabId === undefined ? Promise.resolve(false) : chrome.sidePanel.open({ tabId }).then(() => true, () => false));
 
 async function setPending(pending: PendingSearch): Promise<void> {
   await chrome.storage.session.set({ [PENDING_SEARCH_KEY]: pending });

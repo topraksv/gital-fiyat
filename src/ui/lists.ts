@@ -83,7 +83,7 @@ export function renderTracked(el: HTMLElement, items: readonly TrackedItem[], a:
   );
 }
 
-export interface BasketActions {
+interface BasketActions {
   readonly onBack: () => void;
   readonly onQuantity: (item: BasketItem, quantity: number) => void;
   readonly onRemove: (item: BasketItem) => void;

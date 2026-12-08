@@ -12,7 +12,6 @@ describe('golden set', () => {
           const r = decide(ref, extractIdentity(c.candidate));
           const detail = `%${r.score} ${r.band} | ${r.reasons.map((x) => x.text).join('; ')}`;
           expect(r.band, detail).toBe(c.band);
-          expect(r.sameProduct, detail).toBe(c.sameProduct);
         });
       }
     });

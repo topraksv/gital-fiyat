@@ -36,6 +36,9 @@ export type Message =
   /** Panel → service worker: check tracked items now. */
   | { readonly type: 'check-tracked-now' };
 
+/** A content script speaks for its web page, and a compromised page can speak as it: it may only start a search. */
+export const admitted = (type: unknown, from = '', extension: string) => type === 'start-search' || from.startsWith(extension);
+
 export interface ParsedProduct {
   readonly ok: boolean;
   readonly price: number | null;
@@ -61,7 +64,7 @@ export interface CheckResult {
  */
 export const GITAL_WEB = 'https://topraksv.github.io/gital/';
 
-export type ExternalRequest = { readonly kind: 'ping' } | { readonly kind: 'search'; readonly pending: PendingSearch };
+type ExternalRequest = { readonly kind: 'ping' } | { readonly kind: 'search'; readonly pending: PendingSearch };
 
 const TITLE_MAX = 300;
 const URL_MAX = 2048;

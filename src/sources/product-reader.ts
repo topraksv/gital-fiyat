@@ -9,7 +9,7 @@ const meta = (doc: Document, key: string): string | null =>
  * The product on a page, and `name`: the name the page gives it, for gital's wish. The listing's title is the
  * one matching reads, the most informative candidate, which can be the shop's whole `<title>` sentence.
  */
-export interface ReadProduct extends JsonLdProduct {
+interface ReadProduct extends JsonLdProduct {
   readonly name: string | null;
 }
 

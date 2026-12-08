@@ -98,7 +98,6 @@ const recorded = new Set<number>();
 let keptModels: SearchSnapshot | null = null;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 
-// Static icons.
 els.form.querySelector('.search-icon')?.append(icon('search', 16));
 els.toggleSettings.append(icon('sliders', 17));
 els.fromPage.append(icon('target', 15), 'Bu sayfadaki ürünü ara');

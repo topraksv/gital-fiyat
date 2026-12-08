@@ -13,7 +13,7 @@ import {
 import type { SourceAdapter } from './types.ts';
 
 /** Explicit card markup, when known from a real page. */
-export interface CardSelectors {
+interface CardSelectors {
   readonly card: string;
   readonly link: string;
   readonly title: string;
@@ -23,7 +23,7 @@ export interface CardSelectors {
   readonly brand?: string;
 }
 
-export interface GenericSourceConfig extends LinkCardOptions, SourceInfo {
+interface GenericSourceConfig extends LinkCardOptions, SourceInfo {
   readonly cards?: CardSelectors;
   readonly memberProgram?: string;
   /** A store that sells only its own labels: the brand of a card that writes none (DeFacto, Koton). */
