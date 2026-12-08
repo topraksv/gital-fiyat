@@ -2,8 +2,9 @@
 
 Kişisel kullanım için bir Microsoft Edge eklentisi. Beğendiğin ürünü Türkiye'deki karşılaştırma sitelerinde ve mağazalarda arar, aynı ürünü bulur, senin ödeyeceğin tutara göre sıralar; benzerlerini benzerlik yüzdesiyle ayırır, uzak sonuçları gizler. Arama motoru [gital](https://github.com/topraksv/gital) ile ortaktır. Analitik, reklam ve affiliate yok.
 
-- **Karşılaştırma siteleri:** Akakçe, Cimri
-- **Mağazalar:** Trendyol, Hepsiburada, Amazon TR, N11, PttAVM, MediaMarkt, Vatan, Teknosa, IKEA
+- **Karşılaştırma sitesi:** Akakçe
+- **Mağazalar:** Trendyol, Hepsiburada, Amazon TR, N11, PttAVM, MediaMarkt, Vatan Bilgisayar, Teknosa, IKEA, İtopya,
+  Gürgençler, Koçtaş, Karaca, Vivense, D&R, Kitapyurdu, LC Waikiki, Koton, DeFacto, FLO, Gratis
 
 ## Edge'e yükleme
 
