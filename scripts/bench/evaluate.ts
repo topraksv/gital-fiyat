@@ -9,6 +9,7 @@
 //   npm run bench -- bench/akakce-2026-11-23.json [--errors=40] [--save=out.json] [--compare=prev.json]
 //   npm run bench -- ~/Downloads/gital-uygun-fiyat-tani/duzeltmeler-….json   (the owner's verdicts, exported from Ayarlar)
 import { readFileSync, writeFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { BAND_ORDER, decide, extractIdentity, type Band, type ListingInput } from '../../src/domain/index.ts';
 import type { BenchCategory } from './collect-akakce.ts';
 
@@ -31,13 +32,14 @@ if (!file) {
   console.error('Kullanım: npm run bench -- <benchmark.json> [--errors=40] [--save=out.json] [--compare=prev.json] [--category=slug]');
   process.exit(1);
 }
-const data = JSON.parse(readFileSync(file, 'utf8')) as {
+const raw = readFileSync(file);
+const data = JSON.parse((file.endsWith('.gz') ? gunzipSync(raw) : raw).toString('utf8')) as {
   categories?: BenchCategory[];
   positives?: Pair[];
   negatives?: Pair[];
 };
 const onlyCategory = option('category');
-/** Pair files: the benchmark sample (tests/fixtures/akakce-pairs.json) or the owner's exported verdicts. */
+/** Pair files: the benchmark sample (tests/fixtures/akakce-pairs.json.gz) or the owner's exported verdicts. */
 type Pair = [string, string, number | null, string, number | null, string | null];
 
 const results: PairResult[] = [];

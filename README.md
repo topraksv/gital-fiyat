@@ -52,7 +52,7 @@ Node 22 (`.nvmrc`). Kararlar ve belgeler özel aynada (`docs/`).
 | `npm run verify` | Tip denetimi, kapsamalı testler ve lint sınırı |
 | `npm run build` | Eklentiyi `dist` içine paketler |
 | `npm run eval -- "<ürün ya da link>"` | Aramayı açık kaynaklarla canlı dener |
-| `npm run bench -- bench/akakce-2026-11-23.json` | Eşleştirmeyi Akakçe ölçüm setinde ölçer |
+| `npm run bench -- bench/akakce-2026-11-23.json.gz` | Eşleştirmeyi Akakçe ölçüm setinde ölçer |
 | `npm run bench:review -- bench/live-2026-11-23` | Canlı aday havuzlarında hangi grupta kaç sonuç olduğunu gösterir |
 | `npm run replay -- <tanılama klasörü>` | Tarayıcıdan kaydedilen sayfaları yeniden puanlar |
 | `npm run pair -- "aranan" "aday"` | İki başlığın karşılaştırmasını ayrıntılı gösterir |
