@@ -3,12 +3,14 @@ import { DOMParser as LinkedomParser } from 'linkedom';
 import { DEFAULT_SETTINGS } from '../../src/data/settings.ts';
 import type { SearchSnapshot } from '../../src/domain/index.ts';
 import { redirectTarget, runSearch } from '../../src/services/search.ts';
-import akakceSearch from '../fixtures/pages/akakce-search.html?raw';
-import akakceProduct from '../fixtures/pages/akakce-product.html?raw';
-import amazonSearch from '../fixtures/pages/amazon-search.html?raw';
-import mediamarktSearch from '../fixtures/pages/mediamarkt-search.html?raw';
-import vatanSearch from '../fixtures/pages/vatan-search.html?raw';
-import vatanProduct from '../fixtures/pages/vatan-product.html?raw';
+import { page } from '../fixtures/page.ts';
+
+const akakceSearch = page('akakce-search');
+const akakceProduct = page('akakce-product');
+const amazonSearch = page('amazon-search');
+const mediamarktSearch = page('mediamarkt-search');
+const vatanSearch = page('vatan-search');
+const vatanProduct = page('vatan-product');
 
 const BLOCKED = '<html><head><title>Attention Required! | Cloudflare</title></head><body>cf-chl-</body></html>';
 

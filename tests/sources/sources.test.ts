@@ -6,17 +6,19 @@ import { amazon } from '../../src/sources/amazon.ts';
 import { mediamarkt, vatan } from '../../src/sources/registry.ts';
 import { readProductFromDocument } from '../../src/sources/product-reader.ts';
 import { readPage } from '../../src/sources/page.ts';
-import akakceSearch from '../fixtures/pages/akakce-search.html?raw';
-import akakceProduct from '../fixtures/pages/akakce-product.html?raw';
-import amazonSearch from '../fixtures/pages/amazon-search.html?raw';
-import amazonProduct from '../fixtures/pages/amazon-product.html?raw';
-import mediamarktSearch from '../fixtures/pages/mediamarkt-search.html?raw';
-import vatanSearch from '../fixtures/pages/vatan-search.html?raw';
-import vatanProduct from '../fixtures/pages/vatan-product.html?raw';
-import pazaramaProduct from '../fixtures/pages/pazarama-product.html?raw';
-import amazonPhone from '../fixtures/pages/amazon-product-phone.html?raw';
-import mediamarktProduct from '../fixtures/pages/mediamarkt-product.html?raw';
-import teknosaProduct from '../fixtures/pages/teknosa-product.html?raw';
+import { page } from '../fixtures/page.ts';
+
+const akakceSearch = page('akakce-search');
+const akakceProduct = page('akakce-product');
+const amazonSearch = page('amazon-search');
+const amazonProduct = page('amazon-product');
+const mediamarktSearch = page('mediamarkt-search');
+const vatanSearch = page('vatan-search');
+const vatanProduct = page('vatan-product');
+const pazaramaProduct = page('pazarama-product');
+const amazonPhone = page('amazon-product-phone');
+const mediamarktProduct = page('mediamarkt-product');
+const teknosaProduct = page('teknosa-product');
 
 // Fixtures were captured on 2026-11-23 with a plain request ("iphone 17 pro 256" searches).
 const doc = (html: string): Document => parseHTML(html).document as unknown as Document;
