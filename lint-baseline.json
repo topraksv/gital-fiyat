@@ -1,4 +1,6 @@
 {
-  "total": 0,
-  "rules": {}
+  "total": 37,
+  "rules": {
+    "complexity": 37
+  }
 }

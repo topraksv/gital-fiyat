@@ -1,5 +1,5 @@
 # Generated files, marked so GitHub folds them away. No `-diff`: it turns a file's diff into "Binary files
-# differ", and the secret scan in `push-both.sh` reads diffs (it hid a store's Google key in a fixture).
+# differ" for every reader.
 src/domain/dictionaries/brand-data.ts linguist-generated=true
 src/domain/dictionaries/lexicon-data.ts linguist-generated=true
 package-lock.json linguist-generated=true

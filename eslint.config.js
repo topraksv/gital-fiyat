@@ -16,4 +16,6 @@ export default tseslint.config(
       },
     },
   },
+  // A signal, as in the apps: the lint ratchet stops the count growing.
+  { files: ["src/**/*.ts"], rules: { complexity: ["warn", 15] } },
 );
