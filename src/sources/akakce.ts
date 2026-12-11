@@ -30,7 +30,7 @@ export const akakce: SourceAdapter = {
       if (!name || !url) return [];
       // Each product's own category is the first path segment ("/plaj-semsiyesi/en-ucuz-…");
       // the search's related categories describe the whole search, not this product.
-      const category = new URL(url).pathname.split('/')[1]?.replace(/-/g, ' ') ?? null;
+      const category = new URL(url).pathname.replace(/^\/([^/]*)[\s\S]*/, '$1').replace(/-/g, ' ');
       const colors = Array.isArray(p['colorVariants']) ? p['colorVariants'].filter((c) => typeof c === 'string') : [];
       return [
         makeOffer(meta, {

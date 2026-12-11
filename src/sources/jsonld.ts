@@ -27,9 +27,9 @@ export const str = (v: unknown): string | null => {
 /** Every JSON-LD object on the page, with arrays and @graph flattened. */
 export function jsonLdObjects(doc: Document): JsonObject[] {
   const out: JsonObject[] = [];
-  for (const script of Array.from(doc.querySelectorAll('script[type="application/ld+json"]'))) {
+  for (const script of Array.from(doc.querySelectorAll<HTMLScriptElement>('script[type="application/ld+json"]'))) {
     try {
-      collect(JSON.parse(script.textContent ?? ''), out);
+      collect(JSON.parse(script.text), out);
     } catch {
       // Broken JSON-LD is common; skip it.
     }

@@ -83,7 +83,7 @@ export function readProductFromDocument(doc: Document, url: string): ReadProduct
     !offersForeign([main?.['offers'], ...(Array.isArray(main?.['hasVariant']) ? main['hasVariant'].map((v) => (isObject(v) ? v['offers'] : null)) : [])]);
   const price = fromLd?.price ?? (lira ? (parseTrPrice(ogPrice) ?? domPrice(doc)) : null);
   const own = ldName ?? h1;
-  const name = nameOf(own, ogTitle ?? (doc.title || null));
+  const name = nameOf(own, ogTitle ?? doc.title);
   const siteBrand = SITE_BRANDS[host];
   return {
     listing: {
@@ -117,8 +117,8 @@ function cleanCandidate(s: string): string {
  * JSON-LD (N11). A `<title>` or og:title also loses its last " - Shop". Not `cleanTitle`: its colon and seller
  * cuts read a result row, and on a page's own name they cut "LEGO Star Wars: Millennium Falcon 75192".
  */
-function nameOf(own: string | null, sentence: string | null): string | null {
-  const name = own ? cleanCandidate(own) : sentence ? cleanCandidate(sentence).replace(/\s[-–]\s[^-–]{2,30}$/, '') : '';
+function nameOf(own: string | null, sentence: string): string | null {
+  const name = own ? cleanCandidate(own) : cleanCandidate(sentence).replace(/\s[-–]\s[^-–]{2,30}$/, '');
   return stripSiteSuffix(name) || null;
 }
 
@@ -128,9 +128,10 @@ function nameOf(own: string | null, sentence: string | null): string | null {
  * "URBAN Care No: 4 …" and a lens's "F:1.8" stay whole (measured on the live pools' Amazon titles).
  */
 function amazonName(title: string | null): string | null {
-  const name = nameOf(title, null);
-  const colon = name?.search(/:\s/) ?? -1;
-  if (!name || colon < 0) return name;
+  const name = nameOf(title, '');
+  if (!name) return name;
+  const colon = name.search(/:\s/);
+  if (colon < 0) return name;
   const head = name.slice(0, colon).trim();
   return /\d/.test(head) && head.length < name.length - colon ? head : name;
 }
@@ -146,7 +147,7 @@ function bestTitle(candidates: readonly (string | null)[], ldName: string | null
     const c = cleanCandidate(raw);
     if (c.length < 4 || c.length > 220) continue;
     const words = c.split(' ').length;
-    const containsName = ldName ? c.toLowerCase().includes(cleanCandidate(ldName).toLowerCase().split(',')[0] ?? '') : false;
+    const containsName = ldName ? c.toLowerCase().includes(cleanCandidate(ldName).toLowerCase().replace(/,[\s\S]*/, '')) : false;
     const score = (SPEC_PATTERN.test(c) ? 3 : 0) + Math.min(words, 14) + (containsName ? 2 : 0) + (raw === ldName ? 0.5 : 0);
     if (score > bestScore) {
       best = c;
@@ -166,7 +167,7 @@ function breadcrumb(objects: readonly JsonObject[], doc: Document): string | nul
   if (names.length >= 2) return names.slice(0, -1).join(' > ');
   const crumbs = Array.from(doc.querySelectorAll('[aria-label*="breadcrumb" i] a, [class*="breadcrumb" i] a'))
     .map((a) => text(a))
-    .filter((t): t is string => Boolean(t) && (t?.length ?? 0) < 60);
+    .filter((t): t is string => t !== null && t.length < 60);
   return crumbs.length >= 2 ? crumbs.join(' > ') : null;
 }
 
@@ -174,23 +175,23 @@ function breadcrumb(objects: readonly JsonObject[], doc: Document): string | nul
 function specCodes(doc: Document): { mpn: string | null; gtin: string | null } {
   let mpn: string | null = null;
   let gtin: string | null = null;
-  const take = (label: string, value: string | null) => {
-    if (!value) return;
+  const take = (label: string | null | undefined, value: string | null | undefined) => {
+    if (!label || !value) return;
     const l = foldLabel(label);
     if (!mpn && CODE_LABELS.test(l)) mpn = value;
     if (!gtin && BARCODE_LABELS.test(l) && /^\d{8,14}$/.test(value.replace(/\s/g, ''))) gtin = value.replace(/\s/g, '');
   };
   for (const row of Array.from(doc.querySelectorAll('tr')).slice(0, 300)) {
     const cells = row.querySelectorAll('th, td');
-    if (cells.length >= 2) take(text(cells[0]) ?? '', text(cells[1]));
+    if (cells.length >= 2) take(text(cells[0]), text(cells[1]));
   }
   for (const dt of Array.from(doc.querySelectorAll('dt')).slice(0, 300)) {
     const dd = dt.nextElementSibling;
-    if (dd?.tagName.toLowerCase() === 'dd') take(text(dt) ?? '', text(dd));
+    if (dd?.tagName.toLowerCase() === 'dd') take(text(dt), text(dd));
   }
   for (const li of Array.from(doc.querySelectorAll('li')).slice(0, 600)) {
     const m = /^([^:]{2,30}):\s*(.{2,40})$/.exec(text(li) ?? '');
-    if (m?.[1] && m[2]) take(m[1], m[2]);
+    if (m) take(m[1], m[2]);
   }
   return { mpn, gtin };
 }

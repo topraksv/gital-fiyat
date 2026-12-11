@@ -23,7 +23,7 @@ const fallback = genericSource({
 /** The search page's own data: window["__single-search-result__PROPS"] = {…, products: [...]}. */
 function searchProps(doc: Document): unknown {
   for (const script of Array.from(doc.querySelectorAll('script'))) {
-    const text = script.textContent ?? '';
+    const text = script.text;
     const at = text.indexOf('__single-search-result__PROPS');
     if (at < 0) continue;
     const eq = text.indexOf('=', at);

@@ -1,7 +1,7 @@
 import { DISCRIMINATORS } from '../dictionaries/phrases.ts';
 import { extractIdentity } from '../identity/extract.ts';
 import type { Attributes, Identity } from '../identity/types.ts';
-import { brandRelation, kindRelation, typeRelation } from '../matching/compare.ts';
+import { brandRelation, typeRelation } from '../matching/compare.ts';
 import { decide, writes } from '../matching/decide.ts';
 import { cheapOutliers } from './relevance.ts';
 import type { ScoredOffer } from './types.ts';
@@ -58,8 +58,7 @@ function named(text: Identity, id: Identity): boolean {
   if (id.isAccessory !== text.isAccessory) return false;
   if (text.brand && brandRelation(text, id).rel !== 'same') return false;
   if (text.productType) {
-    const type = typeRelation(text, id);
-    if (type !== 'same' && !(type === 'related' && kindRelation(text, id) === 'same')) return false;
+    if (typeRelation(text, id) !== 'same') return false;
   }
   if (!text.nameTokens.every((t) => writes(id, t))) return false;
   // A model the text names is not its bigger edition: "iPhone 16 Pro" is not "iPhone 16 Pro Max".

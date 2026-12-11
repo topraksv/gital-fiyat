@@ -3,7 +3,8 @@ import { extractIdentity, scoreOffers } from '../../src/domain/index.ts';
 import type { Offer } from '../../src/domain/index.ts';
 import { decide } from '../../src/domain/matching/decide.ts';
 import { modelRows, namesAProduct } from '../../src/domain/offers/models.ts';
-import { OTHER_MODEL_LIMIT } from '../../src/domain/offers/relevance.ts';
+import { applyRelevance, OTHER_MODEL_LIMIT } from '../../src/domain/offers/relevance.ts';
+import { judgeOffers } from '../../src/domain/offers/score.ts';
 
 // Titles are real listings from the live pools in bench/live-2026-11-23.
 
@@ -187,6 +188,11 @@ describe('pool-level relevance', () => {
     const scarce = scoreOffers(ref, [offer('Karcher SC 2 EasyFix Buharlı Temizleyici', 6999), ...others]);
     expect(scarce.filter((s) => s.match.band === 'weak')).toHaveLength(OTHER_MODEL_LIMIT);
     for (const title of closest) expect(bandOf(scarce, title), title).toBe('weak');
+    // A match that measured none of its words is taken to share none: it goes before those that share some.
+    const unmeasured = judgeOffers(ref, [offer('Karcher SC 2 EasyFix Buharlı Temizleyici', 6999), ...others]).map((s) => (closest.includes(s.offer.title) ? { ...s, match: { ...s.match, contentF1: undefined } } : s));
+    const hidden = applyRelevance(ref, unmeasured);
+    for (const title of closest) expect(bandOf(hidden, title), title).toBe('unrelated');
+    expect(hidden.filter((s) => s.match.band === 'weak')).toHaveLength(OTHER_MODEL_LIMIT);
     const found = ['Karcher SC 2 EasyFix Buharlı Temizleyici', 'Karcher SC 2 EasyFix Buharlı Temizlik Makinesi', 'Karcher SC2 Easyfix Buharlı Temizleyici'].map((t) => offer(t, 6999));
     expect(scoreOffers(ref, [...found, ...others]).filter((s) => s.match.band === 'weak')).toHaveLength(0);
   });
@@ -216,5 +222,27 @@ describe('pool-level relevance', () => {
     expect(rows.map((r) => r.title)).toEqual(['Apple iPhone 16 Pro 256 GB Siyah']);
     const tips = extractIdentity({ title: 'anker powerbank 20000' });
     expect(modelRows(tips, scoreOffers(tips, [offer('Anker PowerCore 20000 mAh Powerbank', 1200)]))).toHaveLength(1);
+
+    const listed = (title: string, pool: [string, number | null][]) => {
+      const typed = extractIdentity({ title });
+      return modelRows(typed, scoreOffers(typed, pool.map(([t, price]) => offer(t, price)))).map((r) => r.title);
+    };
+    // A counted feature it writes is held to, one a listing leaves out is not; a colour, a brand, a kind and a model's words are held to as well.
+    expect(listed('çift kişilik nevresim takımı', [['Taç Çift Kişilik Nevresim Takımı Pamuk', 900], ['Taç Tek Kişilik Nevresim Takımı Pamuk', 700], ['Özdilek Nevresim Takımı Saten', 800]])).toEqual([
+      'Özdilek Nevresim Takımı Saten',
+      'Taç Çift Kişilik Nevresim Takımı Pamuk',
+    ]);
+    expect(listed('iphone 16 pro siyah', [['Apple iPhone 16 Pro 256 GB Siyah', 70000], ['Apple iPhone 16 Pro 256 GB Mavi', 71000], ['Apple iPhone 15 Pro 256 GB Siyah', 60000]])).toEqual(['Apple iPhone 16 Pro 256 GB Siyah']);
+    expect(listed('karcher', [['Karcher SC 2 EasyFix Buharlı Temizleyici', 6999], ['Bosch Serie 4 Dikey Süpürge', 5000]])).toEqual(['Karcher SC 2 EasyFix Buharlı Temizleyici']);
+    expect(listed('apple iphone 16 pro', [['Apple iPhone 16 Pro 256 GB Siyah', 70000], ['Samsung iPhone 16 Pro 256 GB Siyah', 71000]])).toEqual(['Apple iPhone 16 Pro 256 GB Siyah']);
+    expect(listed('karaca tencere', [['Karaca Bio Diamond Tencere Seti 7 Parça', 5000], ['Karaca Bio Diamond Tencere 24 cm', 2000]])).toEqual(['Karaca Bio Diamond Tencere 24 cm']);
+    // A model nobody prices is no row; of rows alike in stores and offers, the cheapest leads.
+    expect(
+      listed('karcher buharlı temizleyici', [
+        ['Karcher SC 2 EasyFix Buharlı Temizleyici', null],
+        ['Karcher SC 5 EasyFix Buharlı Temizleyici', 9000],
+        ['Karcher SC 4 EasyFix Buharlı Temizleyici', 8000],
+      ]),
+    ).toEqual(['Karcher SC 4 EasyFix Buharlı Temizleyici', 'Karcher SC 5 EasyFix Buharlı Temizleyici']);
   });
 });

@@ -191,7 +191,7 @@ const lcw: SourceAdapter = {
   parseSearch(doc, pageUrl) {
     const cards: RawCard[] = [];
     for (const script of Array.from(doc.querySelectorAll('script'))) {
-      const text = script.textContent ?? '';
+      const text = script.text;
       const at = text.indexOf('var catalogModel = ');
       const json = at < 0 ? null : balancedJson(text, at + 'var catalogModel = '.length);
       if (!json) continue;

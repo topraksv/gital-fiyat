@@ -156,8 +156,7 @@ export function jsonLdCards(doc: Document, base: string): RawCard[] {
 export function embeddedJson(doc: Document): unknown[] {
   const out: unknown[] = [];
   for (const script of Array.from(doc.querySelectorAll('script'))) {
-    const type = script.getAttribute('type') ?? '';
-    const text = script.textContent ?? '';
+    const { type, text } = script;
     if (type === 'application/ld+json' || text.length < 50) continue;
     if (type === 'application/json' || script.id === '__NEXT_DATA__') {
       try {
@@ -267,32 +266,29 @@ const GENERIC_NOISE = [
   '[class*="taksit"]', '[class*="strikethrough"]',
 ];
 
-const keyOf = (href: string): string => href.split(/[?#]/)[0] ?? href;
+const keyOf = (href: string): string => href.replace(/[?#][\s\S]*/, '');
 
 /**
  * Generic search-result reader: groups links that point at product pages, climbs to the element that
  * contains only that product, and reads title and price from it.
  */
 export function cardsFromLinks(doc: Document, base: string, o: LinkCardOptions): RawCard[] {
-  const groups = new Map<string, HTMLAnchorElement[]>();
-  for (const a of Array.from(doc.querySelectorAll<HTMLAnchorElement>('a[href]'))) {
-    const href = a.getAttribute('href') ?? '';
-    if (!o.linkPattern.test(href)) continue;
+  const groups = new Map<string, { first: HTMLAnchorElement; href: string; links: HTMLAnchorElement[] }>();
+  for (const a of Array.from(doc.querySelectorAll<HTMLAnchorElement>('a'))) {
+    const href = a.getAttribute('href');
+    if (href === null || !o.linkPattern.test(href)) continue;
     const key = keyOf(href);
-    const list = groups.get(key);
-    if (list) list.push(a);
-    else groups.set(key, [a]);
+    const group = groups.get(key);
+    if (group) group.links.push(a);
+    else groups.set(key, { first: a, href, links: [a] });
   }
   const cards: RawCard[] = [];
-  for (const [key, links] of groups) {
-    const first = links[0];
-    if (!first) continue;
+  for (const [key, { first, href, links }] of groups) {
     const card = cardContainer(first, key, o.linkPattern);
     const title = pickTitle(card, links, o);
     const price = pickPrice(card, o);
-    const url = absoluteUrl(first.getAttribute('href'), base);
+    const url = absoluteUrl(href, base);
     if (!title || !url) continue;
-    const href = first.getAttribute('href') ?? '';
     cards.push({
       title,
       url,
@@ -310,9 +306,9 @@ function cardContainer(anchor: Element, key: string, pattern: RegExp): Element {
   for (let depth = 0; depth < 8 && el.parentElement; depth++) {
     const parent: Element = el.parentElement;
     const keys = new Set(
-      Array.from(parent.querySelectorAll('a[href]'))
-        .map((a) => a.getAttribute('href') ?? '')
-        .filter((h) => pattern.test(h))
+      Array.from(parent.querySelectorAll('a'))
+        .map((a) => a.getAttribute('href'))
+        .filter((h): h is string => h !== null && pattern.test(h))
         .map(keyOf),
     );
     keys.delete(key);

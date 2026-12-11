@@ -31,8 +31,8 @@ export function offersToKeep(results: readonly ScoredOffer[], limit = 8): SavedO
 }
 
 export function bestOf(offers: readonly SavedOffer[]): { best: number | null; store: string | null } {
-  const available = offers.filter((o) => o.cost !== null && o.inStock !== false);
-  const top = [...available].sort((a, b) => (a.cost ?? 0) - (b.cost ?? 0))[0];
+  const available = offers.flatMap((o) => (o.cost !== null && o.inStock !== false ? [{ cost: o.cost, store: o.store }] : []));
+  const top = available.sort((a, b) => a.cost - b.cost)[0];
   return { best: top?.cost ?? null, store: top?.store ?? null };
 }
 

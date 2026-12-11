@@ -1,7 +1,16 @@
 {
-  "src": 360663,
-  "srcLines": 8864,
-  "tests": 95491,
-  "testsLines": 1878,
-  "raised": []
+  "src": 360544,
+  "srcLines": 8860,
+  "tests": 138889,
+  "testsLines": 2601,
+  "raised": [
+    {
+      "on": "2026-12-11",
+      "src": 360544,
+      "srcLines": 8860,
+      "tests": 138889,
+      "testsLines": 2601,
+      "reason": "100% logic coverage (owner decision 4, modernize 2026-12-08): sources and data reach every branch; tests read pages as the sites write them"
+    }
+  ]
 }

@@ -120,16 +120,19 @@ describe("the owner's verdicts and accepted differences", () => {
 
   it('applies "aynı" and "farklı" to the same pair in later searches', () => {
     const ref = extractIdentity({ title: 'Philips Airfryer XXL HD9650/90' });
-    const offers = [offer('Philips Airfryer XXL HD9650/90 Siyah', 7000), offer('Philips Airfryer XXL HD9870/20', 9000)];
+    const offers = [offer('Philips Airfryer XXL HD9650/90 Siyah', 7000), offer('Philips Airfryer XXL HD9870/20', 9000), offer('Philips Airfryer XXL HD9650/90', 6900)];
     const feedback = [
       { ref: feedbackKey(ref.title), cand: feedbackKey(offers[0]!.title), verdict: 'different' as const },
       { ref: feedbackKey(ref.title), cand: feedbackKey(offers[1]!.title), verdict: 'same' as const },
+      { ref: feedbackKey(ref.title), cand: feedbackKey(offers[2]!.title), verdict: 'same' as const },
     ];
-    const [a, b] = scoreOffers(ref, offers, { feedback });
+    const [a, b, c] = scoreOffers(ref, offers, { feedback });
     expect(a?.match.sameProduct).toBe(false);
     expect(a?.match.band).toBe('similar');
     expect(a?.match.reasons[0]?.code).toBe('feedback');
     expect(b?.match.band).toBe('same');
+    // A verdict that agrees with the reading adds nothing to it.
+    expect(c?.match).toEqual(decide(ref, extractIdentity({ title: offers[2]!.title })));
   });
 
   it('does not penalize a difference the owner accepts', () => {
