@@ -144,7 +144,6 @@ describe('the stored lists', () => {
         },
       },
     });
-    // One holder per name, the rest wait in turn.
     const held = new Map<string, Promise<unknown>>();
     vi.stubGlobal('navigator', {
       locks: {
@@ -158,6 +157,7 @@ describe('the stored lists', () => {
     return stored;
   }
   const point = (at: number) => ({ at, best: 1, store: 's' });
+  const basket = { id: 'b', title: 'Ürün', quantity: 2, request: { listing: { title: 'Ürün' } }, offers: [] };
 
   it('let the background check and the panel windows change one after the other', async () => {
     const stored = stubBrowser({ tracked: [], priceHistory: Object.fromEntries([...Array(300).keys()].map((n) => [n, []])) });
@@ -171,7 +171,6 @@ describe('the stored lists', () => {
 
   it('reads each list as kept, an empty one when none is kept, and fails a change it cannot read', async () => {
     const tracked = item([offer('a', 5)]);
-    const basket = { id: 'b', title: 'Ürün', quantity: 2, request: { listing: { title: 'Ürün' } }, offers: [] };
     const health = { x: [{ at: 1, state: 'ok', count: 2, method: 'json-ld' }] };
     const feedback = { ref: 'r', cand: 'c' } as FeedbackRecord;
     stubBrowser({ tracked: [tracked], basket: [basket], sourceHealth: health, feedback: [feedback], priceHistory: { k: [point(1)] } });
@@ -194,7 +193,7 @@ describe('the stored lists', () => {
     await saveFeedback(verdict('d', 2));
     expect(await saveFeedback(verdict('c', 3))).toEqual([verdict('d', 2), verdict('c', 3)]);
     expect(await removeFeedback('r', 'd')).toEqual([verdict('c', 3)]);
-    expect(await updateBasket((list) => [...list, { id: 'b', title: 'Ürün', quantity: 1, request: { listing: { title: 'Ürün' } }, offers: [] }])).toHaveLength(1);
+    expect(await updateBasket((list) => [...list, basket])).toHaveLength(1);
     expect(await loadBasket()).toHaveLength(1);
   });
 
@@ -208,11 +207,12 @@ describe('the stored lists', () => {
         long: Array.from({ length: 310 }, (_, n) => point(now - (400 - n) * hour)),
       },
     });
+    await recordHistory('p0', point(now));
     expect(await recordHistory('k', point(now)), 'an old point and one within the hour go').toEqual([point(now - 3 * hour), point(now)]);
     expect(await recordHistory('long', point(now))).toHaveLength(300);
     expect(await recordHistory('fresh', point(now))).toEqual([point(now)]);
     const kept = Object.keys(stored['priceHistory'] as object);
     expect(kept).toHaveLength(500);
-    expect([kept.includes('p0'), kept.at(-1)]).toEqual([false, 'fresh']);
+    expect([kept[0], ...kept.slice(-4)]).toEqual(['p24', 'p0', 'k', 'long', 'fresh']);
   });
 });

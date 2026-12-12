@@ -2,7 +2,7 @@
  * A page saved by the diagnostics capture leaves the browser as a file the owner shares and a test fixture
  * later carries in a public repository. Two kinds of value must not travel with it:
  * - the shopper: a signed-in store writes the account into its page (Trendyol put the email and district into
- *   its product page);
+ *   its product page, and the IP and city into every page);
  * - credentials: stores ship their own client keys, tokens and even passwords in the page (Vatan's Google API
  *   key, Pazarama's `M2M_PASSWORD`).
  * Their values are emptied, so what a reader parses stays and neither who was signed in nor a key does.
@@ -10,7 +10,7 @@
 
 const PERSONAL_KEY =
   'e-?mail|first_?name|last_?name|full_?name|user_?name|phone(?:_?number)?|mobile|gsm|address|adres|birth_?date|' +
-  'token|access_?token|refresh_?token|id_?token|session_?id|jwt|user_?id|customer_?id|user_customerid|member_?id';
+  'token|access_?token|refresh_?token|id_?token|session_?id|jwt|user_?id|customer_?id|user_customerid|member_?id|ip|client_?ip|asn|city';
 
 const QUOTED = `(?:"(?:[^"\\\\]|\\\\.)*"|'(?:[^'\\\\]|\\\\.)*')`;
 

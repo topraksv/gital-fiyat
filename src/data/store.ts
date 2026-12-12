@@ -89,14 +89,11 @@ const KEYS = {
 
 async function read<T>(key: string, fallback: T): Promise<T> {
   try {
-    const value = (await chrome.storage.local.get(key))[key] as T | undefined;
-    return value ?? fallback;
+    return ((await chrome.storage.local.get(key))[key] as T | undefined) ?? fallback;
   } catch {
     return fallback;
   }
 }
-
-const write = (key: string, value: unknown): Promise<void> => chrome.storage.local.set({ [key]: value });
 
 /**
  * Changes a value as it is stored now: the panel's windows and the background check each hold a copy, and writing a
@@ -107,7 +104,7 @@ function update<T>(key: string, change: (value: T) => T, empty: T): Promise<T> {
   return navigator.locks.request(key, async () => {
     // Not `read`: a failed read is an error here, since its empty fallback written back would drop everything kept.
     const next = change(((await chrome.storage.local.get(key))[key] as T | undefined) ?? empty);
-    await write(key, next);
+    await chrome.storage.local.set({ [key]: next });
     return next;
   });
 }
@@ -128,11 +125,9 @@ export async function loadHistory(key: string): Promise<PricePoint[]> {
 export async function recordHistory(key: string, point: PricePoint): Promise<PricePoint[]> {
   const since = Date.now() - 180 * 864e5;
   let next: PricePoint[] = [];
-  await update<Record<string, PricePoint[]>>(KEYS.history, (all) => {
-    next = all[key] = [...(all[key] ?? []).filter((p) => p.at >= since && point.at - p.at > 36e5), point].slice(-300);
-    const keys = Object.keys(all);
-    for (const k of keys.slice(0, -500)) delete all[k];
-    return all;
+  await update<Record<string, PricePoint[]>>(KEYS.history, ({ [key]: old = [], ...rest }) => {
+    next = [...old.filter((p) => p.at >= since && point.at - p.at > 36e5), point].slice(-300);
+    return Object.fromEntries([...Object.entries(rest).slice(-499), [key, next]]);
   }, {});
   return next;
 }
