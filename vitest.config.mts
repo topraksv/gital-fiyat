@@ -14,10 +14,10 @@ export default defineConfig({
       // The measured whole as a floor, until each file meets the family's per-file floors (docs/BACKLOG.md
       // "Measured debt").
       thresholds: {
-        statements: 89,
-        branches: 81,
-        functions: 90,
-        lines: 91,
+        statements: 98,
+        branches: 93,
+        functions: 99,
+        lines: 99,
       },
     },
   },
