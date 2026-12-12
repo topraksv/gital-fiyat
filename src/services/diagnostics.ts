@@ -1,4 +1,3 @@
-import type { Message, OffscreenParseResponse } from './messages.ts';
 import { loadSettings } from '../data/settings.ts';
 import { fetchLog } from './fetcher.ts';
 import { scrubCapture } from './scrub.ts';
@@ -56,26 +55,4 @@ export async function saveCaptures(lastQuery: string | null): Promise<{ folder: 
   };
   await download(JSON.stringify(summary, null, 2), 'application/json', `${folder}/summary.json`);
   return { folder, files: i + 1 };
-}
-
-/** Checks whether this browser supports offscreen documents (needed later for background alarms). */
-export async function testOffscreen(): Promise<string> {
-  if (!chrome.offscreen?.createDocument) return 'Desteklenmiyor: chrome.offscreen API yok';
-  try {
-    await chrome.offscreen.createDocument({
-      url: 'offscreen.html',
-      reasons: [chrome.offscreen.Reason.DOM_PARSER],
-      justification: 'HTML sayfalarını arka planda ayrıştırmak',
-    });
-  } catch (e) {
-    const text = e instanceof Error ? e.message : String(e);
-    if (!/single offscreen/i.test(text)) return `Desteklenmiyor: ${text}`;
-  }
-  try {
-    const message: Message = { type: 'offscreen-parse', html: '<p id="x">tamam</p>' };
-    const r = (await chrome.runtime.sendMessage(message)) as OffscreenParseResponse | undefined;
-    return r?.ok && r.text === 'tamam' ? 'Destekleniyor' : 'Belge açıldı ama yanıt vermedi';
-  } finally {
-    await chrome.offscreen.closeDocument().catch(() => undefined);
-  }
 }

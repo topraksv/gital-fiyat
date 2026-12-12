@@ -32,7 +32,7 @@ import {
 import { applyOffers, bestOf, offersToKeep, storeOf } from '../data/watch.ts';
 import { renderBasket, renderCompare, renderTracked, type TrackedActions } from '../ui/lists.ts';
 import { SOURCES } from '../sources/registry.ts';
-import { CAPTURE_DIR, saveCaptures, testOffscreen } from '../services/diagnostics.ts';
+import { CAPTURE_DIR, saveCaptures } from '../services/diagnostics.ts';
 import { h } from '../ui/dom.ts';
 import { fetchHtml } from '../services/fetcher.ts';
 import { icon } from '../ui/icons.ts';
@@ -676,11 +676,6 @@ function renderSettings(): void {
   });
   const bench = h('button', { type: 'button', class: 'button' }, 'Test modunu aç');
   bench.addEventListener('click', () => void chrome.tabs.create({ url: chrome.runtime.getURL('bench.html') }));
-  const offscreen = h('button', { type: 'button', class: 'button' }, 'Arka plan ayrıştırma testi');
-  offscreen.addEventListener('click', async () => {
-    diagOut.textContent = 'Deneniyor…';
-    diagOut.textContent = `Offscreen belge: ${await testOffscreen()}`;
-  });
 
   els.settings.replaceChildren(
     h('h2', {}, 'Ayarlar'),
@@ -713,7 +708,6 @@ function renderSettings(): void {
       h('legend', {}, 'Tanılama'),
       h('p', { class: 'note' }, `Sayfalar yalnız bu bilgisayardaki İndirilenler/${CAPTURE_DIR} klasörüne kaydedilir; hiçbir yere gönderilmez.`),
       capture,
-      offscreen,
       bench,
       exportFeedback,
       diagOut,

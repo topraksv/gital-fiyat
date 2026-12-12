@@ -1,5 +1,5 @@
 import { rankOffers, type SearchSnapshot } from '../domain/index.ts';
-import { admitted, type FullSearchResult, type Message, type OffscreenParseResponse, type ParsedProduct } from '../services/messages.ts';
+import { admitted, type FullSearchResult, type Message, type ParsedProduct } from '../services/messages.ts';
 import { readProductFromDocument } from '../sources/product-reader.ts';
 import { offersToKeep } from '../data/watch.ts';
 import { allowTabs } from '../services/fetcher.ts';
@@ -13,11 +13,6 @@ allowTabs(false);
 chrome.runtime.onMessage.addListener((message: Message, sender, sendResponse) => {
   if (!admitted(message?.type, sender.url, chrome.runtime.getURL(''))) return false;
   switch (message.type) {
-    case 'offscreen-parse': {
-      const doc = new DOMParser().parseFromString(message.html, 'text/html');
-      sendResponse({ ok: true, text: doc.querySelector('#x')?.textContent ?? '' } satisfies OffscreenParseResponse);
-      return false;
-    }
     case 'parse-product': {
       const page = readProductFromDocument(new DOMParser().parseFromString(message.html, 'text/html'), message.url);
       sendResponse({ ok: Boolean(page), price: page?.price ?? null, inStock: page?.inStock ?? null, title: page?.listing.title ?? null } satisfies ParsedProduct);

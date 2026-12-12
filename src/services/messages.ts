@@ -28,7 +28,6 @@ export type Message =
   | { readonly type: 'read-product' }
   | { readonly type: 'read-active-product' }
   | { readonly type: 'fetch-via-tab'; readonly url: string; readonly waitMs: number }
-  | { readonly type: 'offscreen-parse'; readonly html: string }
   /** Service worker → offscreen document: read one store product page. */
   | { readonly type: 'parse-product'; readonly html: string; readonly url: string }
   /** Service worker → offscreen document: run a full search for a tracked item. */
@@ -93,11 +92,6 @@ export interface ReadProductResponse {
 export type FetchViaTabResponse =
   | { readonly ok: true; readonly html: string; readonly finalUrl: string; readonly title: string }
   | { readonly ok: false; readonly error: string };
-
-export interface OffscreenParseResponse {
-  readonly ok: boolean;
-  readonly text: string;
-}
 
 /**
  * Page titles of bot-protection interstitials: Cloudflare ("Attention Required!", "Just a moment..."),

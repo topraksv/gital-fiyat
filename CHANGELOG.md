@@ -7,6 +7,7 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 
 ## 0.5.0
 
+- Ayarlar'daki "Arka plan ayrıştırma testi" düğmesi kalktı: arka plan kontrolü artık her zaman bu belgeyi kullanıyor ve düğme çalışan bir kontrolü yarıda kesebiliyordu.
 - Sık aranan bir ürünün fiyat geçmişi, 500'den fazla ürün arandığında artık silinmiyor; en uzun süredir aranmayan siliniyor.
 - Tanılama kaydı, Trendyol'un sayfaya yazdığı IP adresini ve şehri de siliyor.
 - Aynı anda verilen iki eşleşme kararı ya da aynı anda biten iki arama artık birbirinin kaydını silmiyor.
