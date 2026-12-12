@@ -1,4 +1,4 @@
-import type { CategoryId } from './index.ts';
+import type { CategoryId } from './identity/types.ts';
 
 /**
  * Maximum credit card installments by category (BDDK, from 1 October 2026, as Turkcell's blog summarised it
