@@ -130,8 +130,7 @@ async function inBatches<T>(items: readonly T[], size: number, task: (item: T) =
   let next = 0;
   const workers = Array.from({ length: Math.min(size, items.length) }, async () => {
     while (next < items.length) {
-      const item = items[next++];
-      if (item !== undefined) await task(item);
+      await task(items[next++]!);
     }
   });
   await Promise.all(workers);
@@ -227,8 +226,7 @@ export async function runSearch(
     emitSoon();
   };
   const setStatus = (id: string, patch: Partial<SourceStatus>) => {
-    const current = statuses.get(id);
-    if (current) statuses.set(id, { ...current, ...patch });
+    statuses.set(id, { ...statuses.get(id)!, ...patch });
     emitSoon();
   };
 
@@ -275,12 +273,11 @@ export async function runSearch(
   const aggregates = scoreOffers(reference, offers, scoreOptions())
     .filter((s) => s.offer.sellerCount !== null && (s.match.band === 'same' || s.match.band === 'near'))
     .filter((s) => sourceById(s.offer.sourceId)?.listsSellers)
-    .sort((a, b) => b.match.score - a.match.score || (b.offer.sellerCount ?? 0) - (a.offer.sellerCount ?? 0))
+    .sort((a, b) => b.match.score - a.match.score || b.offer.sellerCount! - a.offer.sellerCount!)
     .slice(0, settings.expandAggregates);
   await Promise.all(
     aggregates.map(async ({ offer, match }) => {
-      const source = sourceById(offer.sourceId);
-      if (!source?.listsSellers) return;
+      const source = sourceById(offer.sourceId)!;
       const read = await ports.readSellers(source, offer.url);
       if (!read.ok || !read.value.offers.length) return;
       const confirmed = match.band === 'same' ? source.name : null;
@@ -344,13 +341,13 @@ export async function runSearch(
 
 /** A store the search asked itself, by an aggregator's seller name ("Hepsiburada · CaseOnn", "Amazon Prime"). */
 function listedStore(seller: string, sources: readonly SourceInfo[]): SourceInfo | undefined {
-  const store = fold(seller.split(' · ')[0] ?? '').replace(/[^a-z0-9]/g, '');
-  return sources.find((s) => s.kind === 'store' && store.startsWith(fold(s.name).split(' ')[0] ?? s.id));
+  const store = fold(seller.split(' · ')[0]!).replace(/[^a-z0-9]/g, '');
+  return sources.find((s) => s.kind === 'store' && store.startsWith(fold(s.name).split(' ')[0]!));
 }
 
 /** The seller row of a store the search asked itself, at the price that store's own row shows. */
 function foundDirectly(row: ScoredOffer, direct: readonly ScoredOffer[], sources: readonly SourceInfo[]): boolean {
-  const store = listedStore(row.offer.seller ?? '', sources);
+  const store = listedStore(row.offer.seller!, sources);
   const price = row.netPrice;
   if (!store || price === null) return false;
   return direct.some((s) => s.offer.sourceId === store.id && s.netPrice !== null && Math.abs(s.netPrice - price) <= 0.01 * price);
@@ -364,9 +361,8 @@ function foundDirectly(row: ScoredOffer, direct: readonly ScoredOffer[], sources
 const TRACKING = /^(?:tag|linkcode|utm_[a-z_]+|filter_name|s_token|s_time|waw_keyword)$/i;
 
 export function withoutTracking(url: string): string {
-  const m = /^([^?#]*)(?:\?([^#]*))?(#.*)?$/.exec(url);
-  if (!m) return url;
-  const kept = (m[2] ?? '').split('&').filter((p) => p && !TRACKING.test(p.split('=')[0] ?? ''));
+  const m = /^([^?#]*)(?:\?([^#]*))?(#[\s\S]*)?$/.exec(url)!;
+  const kept = (m[2] ?? '').split('&').filter((p) => p && !TRACKING.test(p.split('=')[0]!));
   return `${m[1]}${kept.length ? `?${kept.join('&')}` : ''}${m[3] ?? ''}`;
 }
 
@@ -374,7 +370,7 @@ export function withoutTracking(url: string): string {
 function atStore(offer: Offer, url: string, sources: readonly SourceInfo[]): Offer {
   const host = hostOf(url) ?? url;
   const listed = sources.find((s) => hostOf(s.origin) === host);
-  const [store, seller] = (offer.seller ?? '').split(' · ');
+  const [store, seller] = offer.seller!.split(' · ');
   return {
     ...offer,
     sourceId: listed?.id ?? host,

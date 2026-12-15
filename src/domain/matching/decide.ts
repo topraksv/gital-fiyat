@@ -108,7 +108,7 @@ const PACK_WORDS = new Set(['paket', 'adet', 'li', 'lu', 'x']);
 function names(id: Identity, book = id.productType?.id === 'book'): string[] {
   // A book's title is made of everyday words ("Nutuk", "Geometri"), and each of them names it; its subtitle
   // after a colon or dash, and the author in brackets, are written differently by every seller.
-  const raw = book ? tokenize(normalizeText(id.title.split(/[:([]|\s[-–]\s/)[0] ?? '')) : id.nameTokens;
+  const raw = book ? tokenize(normalizeText(id.title.split(/[:([]|\s[-–]\s/)[0]!)) : id.nameTokens;
   // "Yüz&Vücut" is two words; a maker's name beside the brand ("Nescafe Nestlé", "Pro Plan Purina") is no model.
   // A book's brand is its publisher: a maker's name in its title is a word of it ("Atomic Habits").
   const t = raw.flatMap((w) => w.split('&')).filter((w, i, all) => w && (book || !brandAt(all, i)));
@@ -312,7 +312,7 @@ function sameTitles(ref: Identity, cand: Identity, recall = 0.8): boolean {
 function bookSet(ref: Identity, cand: Identity): boolean {
   // The set's name is often after a colon, which the title proper leaves out.
   if (/\b\d+ (?:books?|kitap(?:lik)?) (?:collection )?(?:set|seti|box)\b/.test(cand.contentTokens.join(' '))) return true;
-  const parts = (cand.normTitle.split(/[:(]/)[0] ?? '').split(/\s&\s/).map((p) => p.trim().split(' '));
+  const parts = cand.normTitle.split(/[:(]/)[0]!.split(/\s&\s/).map((p) => p.trim().split(' '));
   return parts.length > 1 && parts.some((p) => p.length >= 2 && p.filter((w) => writes(ref, w)).length * 2 < p.length);
 }
 
@@ -354,7 +354,7 @@ function colourState(ref: Identity, cand: Identity): 'equal' | 'differs' | 'unkn
   }
   if (a.raw === b.raw) return 'equal';
   if (a.family && b.family) return a.family === b.family ? 'equal' : 'differs';
-  const head = (raw: string) => raw.split(' ')[0] ?? raw;
+  const head = (raw: string) => raw.split(' ')[0]!;
   return a.raw.includes(head(b.raw)) || b.raw.includes(head(a.raw)) ? 'equal' : 'differs';
 }
 
@@ -446,7 +446,7 @@ export function decide(ref: Identity, cand: Identity, options: MatchOptions = {}
   // Only two dictionary types tell kinds apart for sure; a head noun guessed from a long title ("… ilham alarak")
   // does not.
   if (!gtin && typeRelation(ref, cand) === 'different') {
-    return result('hidden', [bad('type', `Ürün türü farklı (${cand.productType?.label ?? cand.head ?? '?'} ↔ ${ref.productType?.label ?? ref.head ?? '?'})`)], ref, cand);
+    return result('hidden', [bad('type', `Ürün türü farklı (${cand.productType!.label} ↔ ${ref.productType!.label})`)], ref, cand);
   }
   // A listing with no brand of its own is not the branded product searched for ("Kalın Poli Taban … Bot"),
   // unless it writes every word of the searched title but the brand (a seller that left the brand out).
@@ -457,7 +457,7 @@ export function decide(ref: Identity, cand: Identity, options: MatchOptions = {}
   // Another type of one group ("komodin" for "çalışma masası" in one furniture line) is another product, though its
   // line's name is the same. Not when the two names share a word ("Masa" / "Çalışma masası") or a title writes the
   // other's type too ("Vitrin, Kitaplık"): that is one product named two ways.
-  const namesType = (a: Identity, b: Identity) => (b.productType?.terms ?? []).some((t) => ` ${a.normTitle} `.includes(` ${t} `));
+  const namesType = (a: Identity, b: Identity) => b.productType!.terms.some((t) => ` ${a.normTitle} `.includes(` ${t} `));
   const otherType = !gtin && kindRelation(ref, cand) === 'different' && typeRelation(ref, cand) === 'related' && !namesType(ref, cand) && !namesType(cand, ref);
   let f: Family = gtin ? { family: true, evidence: 'Barkod aynı', codeVariant: false } : otherType ? { family: false, why: bad('type', `Ürün türü başka (${cand.productType?.label} ↔ ${ref.productType?.label})`) } : family(ref, cand, shares);
   // A seller row of a comparison site's page that is the very item: the site grouped it there, though its own

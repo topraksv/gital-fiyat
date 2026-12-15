@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AKAKCE, AMAZON, IKEA, runSearch, TRENDYOL, VATAN, type Offer, type SearchPorts, type SearchSnapshot } from '../../src/domain/index.ts';
+import { AKAKCE, AMAZON, IKEA, runSearch, TRENDYOL, VATAN, withoutTracking, type Offer, type SearchPorts, type SearchRequest, type SearchSnapshot } from '../../src/domain/index.ts';
 import { makeOffer } from '../../src/sources/parse-utils.ts';
 
 // The pipeline over hand-made ports: what gital's WebView ports must answer, with no page and no DOM.
@@ -42,10 +42,15 @@ function ports(overrides: Partial<SearchPorts> = {}): SearchPorts {
   };
 }
 
-async function search(p: SearchPorts, stopAfter?: (s: SearchSnapshot) => boolean): Promise<SearchSnapshot[]> {
+async function search(
+  p: SearchPorts,
+  stopAfter?: (s: SearchSnapshot) => boolean,
+  request: SearchRequest = { listing: { title: TITLE }, imageUrl: 'https://img/ref.jpg' },
+  config = settings,
+): Promise<SearchSnapshot[]> {
   const seen: SearchSnapshot[] = [];
   const signal = { aborted: false };
-  await runSearch({ listing: { title: TITLE }, imageUrl: 'https://img/ref.jpg' }, settings, p, (s) => {
+  await runSearch(request, config, p, (s) => {
     seen.push(s);
     if (stopAfter?.(s)) signal.aborted = true;
   }, signal);
@@ -96,8 +101,89 @@ describe('the search pipeline over ports', () => {
     expect(last?.results).toHaveLength(0);
   });
 
-  it('stops where it was given up', async () => {
-    const seen = await search(ports(), (s) => s.phase === 'expand');
-    expect(seen.at(-1)?.phase).toBe('expand');
+  it.each(['search', 'expand', 'images', 'verify'] as const)('stops where it was given up, in the %s phase', async (phase) => {
+    const seen = await search(ports(), (s) => s.phase === phase);
+    expect(seen.at(-1)?.phase).toBe(phase);
+  });
+
+  it('asks a wider query only when the first found too little', async () => {
+    const asked: Record<string, number> = {};
+    const three = (source: typeof AKAKCE) => [1, 2, 3].map((n) => offer(source, `https://${source.id}.test/${n}`, 6000 + n));
+    await search(ports({
+      readSearch: async (source) => {
+        asked[source.id] = (asked[source.id] ?? 0) + 1;
+        const found = source.id === AMAZON.id ? three(AMAZON) : [offer(source, `https://${source.id}.test/1`, 6000, { listing: { title: `${TITLE} Refill`, price: 6000 } })];
+        return { ok: true, value: { offers: found, method: 'test' }, finalUrl: source.origin, via: 'fetch' };
+      },
+    }), undefined, undefined, { ...settings, queriesPerSource: 2 });
+    expect(asked[AMAZON.id]).toBe(1);
+    expect(asked[AKAKCE.id]).toBeGreaterThan(1);
+  });
+
+  it('lists the models a typed text names, once the search is done', async () => {
+    const seen = await search(ports(), undefined, { listing: { title: 'Philips Airfryer' }, models: true });
+    expect(seen.at(-1)?.models).toBeDefined();
+    expect(seen.filter((s) => s.phase !== 'done').every((s) => s.models === undefined)).toBe(true);
+  });
+
+  it('calls a source empty that found nothing, and one with no query to ask the same', async () => {
+    const none = await search(ports({ readSearch: async (source) => ({ ok: true, value: { offers: [], method: 'none' }, finalUrl: source.origin, via: 'fetch' }) }));
+    expect(none.at(-1)?.sources.find((s) => s.id === AMAZON.id)).toMatchObject({ state: 'empty', method: 'none' });
+    const short = await search(ports(), undefined, { listing: { title: 'Ab' } });
+    expect(short.at(-1)?.sources.find((s) => s.id === AMAZON.id)).toMatchObject({ state: 'empty', count: 0 });
+  });
+
+  it('keeps the offers it has when an aggregator cannot list its sellers', async () => {
+    const last = (await search(ports({ readSellers: async () => ({ ok: false, blocked: false, error: 'HTTP 500' }) }))).at(-1);
+    expect(last?.results.some((r) => r.offer.sourceName === 'MediaMarkt')).toBe(false);
+    expect(last?.results.some((r) => r.offer.sourceId === AMAZON.id)).toBe(true);
+  });
+
+  it("keeps an offer's own price, stock and photo where its page says none, and takes the warranty the page states", async () => {
+    const last = (await search(ports({
+      readSearch: async (source) => ({
+        ok: true,
+        value: { offers: [offer(source, 'https://www.amazon.com.tr/dp/B0X', 6400, { imageUrl: null, inStock: true })], method: 'test' },
+        finalUrl: source.origin,
+        via: 'fetch',
+      }),
+      readProductPage: async (_id, url) => ({
+        ok: true,
+        finalUrl: url,
+        via: 'fetch',
+        value: { listing: { title: `${TITLE} (Philips Türkiye Garantili)` }, price: null, image: 'https://img/page.jpg', inStock: null },
+      }),
+    }), undefined, { listing: { title: TITLE } })).at(-1);
+    const row = last?.results.find((r) => r.offer.sourceId === AMAZON.id);
+    expect(row?.offer).toMatchObject({ price: 6400, inStock: true, imageUrl: 'https://img/page.jpg', verified: false });
+    expect(row?.offer.listing.title).toContain('Garantili');
+  });
+
+  it("names a store from its seller row even when the store's page is at no web address", async () => {
+    const last = (await search(ports({
+      readSellers: async () => ({
+        ok: true,
+        value: { offers: [offer(AKAKCE, 'https://www.akakce.com/c/?p=2', 5800, { seller: ' · CaseOnn' })], method: 'astro' },
+        finalUrl: AKAKCE.origin,
+        via: 'fetch',
+      }),
+      readProductPage: async (sourceId, url) => ({
+        ok: true,
+        finalUrl: sourceId === AKAKCE.id ? 'app://case-onn/p1' : url,
+        via: 'fetch',
+        value: { listing: { title: TITLE }, price: 5800, image: null, inStock: true },
+      }),
+    }))).at(-1);
+    expect(last?.results.find((r) => r.offer.seller === 'CaseOnn')?.offer).toMatchObject({ sourceId: 'app://case-onn/p1', sourceName: 'app://case-onn/p1', sourceKind: 'store' });
+  });
+});
+
+describe('tracking in a link', () => {
+  it.each([
+    ['https://shop.test/p/1', 'https://shop.test/p/1'],
+    ['https://shop.test/p/1?tag=a&utm_source=b#top', 'https://shop.test/p/1#top'],
+    ['https://shop.test/p/1?color=red&tag=a', 'https://shop.test/p/1?color=red'],
+  ])('keeps what picks the option in %s', (url, expected) => {
+    expect(withoutTracking(url)).toBe(expected);
   });
 });

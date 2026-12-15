@@ -130,8 +130,8 @@ export function extractAttributes(norm: string, category: CategoryId | null): At
 
   const specs: Record<string, number> = {};
   for (const m of norm.matchAll(SPEC_PATTERN)) {
-    const noun = SPEC_NOUNS[m[2] ?? ''];
-    if (noun && specs[noun] === undefined) specs[noun] = Number(m[1]);
+    const noun = SPEC_NOUNS[m[2]!]!;
+    if (specs[noun] === undefined) specs[noun] = Number(m[1]);
   }
   // Umbrellas: "200/10" = 200 cm, 10 ribs.
   const umbrella = /(?<![\d.])(1\d{2}|2\d{2}|3\d{2})\/(6|8|10|12|16|24)(?![\d])/.exec(norm);

@@ -1,8 +1,8 @@
 {
-  "src": 358784,
-  "srcLines": 8807,
-  "tests": 138878,
-  "testsLines": 2601,
+  "src": 357998,
+  "srcLines": 8793,
+  "tests": 149269,
+  "testsLines": 2781,
   "raised": [
     {
       "on": "2026-12-11",
@@ -11,6 +11,14 @@
       "tests": 138889,
       "testsLines": 2601,
       "reason": "100% logic coverage (owner decision 4, modernize 2026-12-08): sources and data reach every branch; tests read pages as the sites write them"
+    },
+    {
+      "on": "2026-12-15",
+      "src": 357998,
+      "srcLines": 8793,
+      "tests": 149269,
+      "testsLines": 2781,
+      "reason": "F2 per-file 100% coverage of hand-written src (owner decision 13)"
     }
   ]
 }

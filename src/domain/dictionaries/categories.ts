@@ -299,7 +299,7 @@ export const WEAK_TYPE_TERMS: ReadonlySet<string> = new Set([
 export const TYPE_WORDS: ReadonlySet<string> = new Set(PRODUCT_TYPES.flatMap((p) => p.terms.flatMap((term) => term.split(' '))));
 
 /** The last word of every type term ("saat" of "akilli saat"): a word that can end a noun phrase as its head. */
-export const TYPE_HEAD_WORDS: ReadonlySet<string> = new Set(PRODUCT_TYPES.flatMap((p) => p.terms.map((term) => term.split(' ').pop() ?? '')));
+export const TYPE_HEAD_WORDS: ReadonlySet<string> = new Set(PRODUCT_TYPES.flatMap((p) => p.terms.map((term) => term.split(' ').pop()!)));
 
 /** Every type and accessory term, for removing them from model words. */
 export const ALL_TYPE_TERMS: readonly string[] = PRODUCT_TYPES.flatMap((p) => p.terms);

@@ -117,11 +117,11 @@ export function stripGifts(norm: string): string {
   const removable = (t: string) =>
     GIFT_CONNECTORS.has(t) || (!/\d/.test(t) && !DISCRIMINATORS.has(t) && !COLOR_NAME_TO_FAMILY.has(t) && (isTypeWord(t) || isDescriptor(t)));
   for (let i = 0; i < tokens.length; i++) {
-    if (!GIFT_WORD.test(tokens[i] ?? '')) continue;
+    if (!GIFT_WORD.test(tokens[i]!)) continue;
     let start = i;
-    while (start > 0 && i - start < 4 && removable(tokens[start - 1] ?? '')) start--;
+    while (start > 0 && i - start < 4 && removable(tokens[start - 1]!)) start--;
     let end = i + 1;
-    if (start === i) while (end < tokens.length && end - i <= 2 && removable(tokens[end] ?? '')) end++;
+    if (start === i) while (end < tokens.length && end - i <= 2 && removable(tokens[end]!)) end++;
     tokens.splice(start, end - start);
     i = start - 1;
   }
@@ -207,7 +207,7 @@ function chooseTitleType(text: string): TypeChoice {
   const main = pool.filter((m) => m.index < end);
   const heads = main.length > 1 ? main.filter((m) => !modifier(m)) : main;
   const chosen = heads.length ? heads : main;
-  return { match: chosen.length ? (chosen[chosen.length - 1] ?? null) : (pool[0] ?? null), target };
+  return { match: chosen.length ? chosen[chosen.length - 1]! : pool[0]!, target };
 }
 
 /**
@@ -228,10 +228,10 @@ function detectType(text: string, structured: string | null | undefined, title: 
     }
   }
   const series = findPhrase(text, Object.keys(SERIES_TYPE));
-  const seriesType = series ? TYPE_BY_ID.get(SERIES_TYPE[series.phrase] ?? '') : undefined;
+  const seriesType = series ? TYPE_BY_ID.get(SERIES_TYPE[series.phrase]!) : undefined;
   // A weak word ("SSD" in a MacBook title) loses to a product line that names the type.
   if (title.match && !(seriesType && WEAK_TYPE_TERMS.has(title.match.term))) return title.match;
-  if (seriesType) return { type: seriesType, term: series?.phrase ?? '', index: series?.index ?? -1, end: -1 };
+  if (seriesType) return { type: seriesType, term: series!.phrase, index: series!.index, end: -1 };
   // A barcode in the book range (978, 979) is a book, whatever its title says ("Nutuk (Mustafa Kemal Atatürk)").
   const book = gtin && /^97[89]\d{10}$/.test(gtin) ? TYPE_BY_ID.get('book') : undefined;
   return book ? { type: book, term: '', index: -1, end: -1 } : null;
@@ -253,7 +253,7 @@ function accessoryType(text: string, title: TypeChoice): ProductType | null {
     const after = text.slice(m.end);
     for (const next of tokenize(after.slice(0, firstSeparator(after))).slice(0, 2)) {
       const accessory = ACCESSORY_NOUN_TYPE[next] ?? (ACCESSORY_NOUNS.includes(next) ? 'spare-part' : null);
-      if (accessory) return TYPE_BY_ID.get(accessory) ?? null;
+      if (accessory) return TYPE_BY_ID.get(accessory)!;
       if (PART_HEADS.has(next) && /[iu]$/.test(next)) part ??= next;
       if (isTypeWord(next)) break;
     }
@@ -261,11 +261,11 @@ function accessoryType(text: string, title: TypeChoice): ProductType | null {
   const forProduct = madeForProduct(text);
   if (title.target || forProduct || findPhrase(text, COMPATIBILITY_MARKERS)) {
     const term = findPhrase(text, ACCESSORY_TERMS, true);
-    if (term) return PRODUCT_TYPES.find((p) => p.group === 'accessory' && p.terms.includes(term.phrase)) ?? null;
-    if ((title.target && !m) || forProduct) return TYPE_BY_ID.get('spare-part') ?? null;
+    if (term) return PRODUCT_TYPES.find((p) => p.group === 'accessory' && p.terms.includes(term.phrase))!;
+    if ((title.target && !m) || forProduct) return TYPE_BY_ID.get('spare-part')!;
     // "… S10t (BHR5887EU) Uyumlu Yan Fırça": made for a product, and a part is the last thing it names.
     const end = headWords(withoutTrailingTarget(text)).pop();
-    if (end && PART_HEADS.has(end)) return TYPE_BY_ID.get(ACCESSORY_NOUN_TYPE[end] ?? 'spare-part') ?? null;
+    if (end && PART_HEADS.has(end)) return TYPE_BY_ID.get(ACCESSORY_NOUN_TYPE[end] ?? 'spare-part')!;
   }
   // Turkish noun phrases end with their head: "… Dikey Süpürge Batarya", "… Watch 7 Kasa Koruyucu",
   // "… Cam Silme Aparatı Karcher ile Uyumlu".
@@ -275,20 +275,20 @@ function accessoryType(text: string, title: TypeChoice): ProductType | null {
   // "Külot Bez" after "Bebek Bezi" is the same head without its suffix.
   const stem = (t: string) => t.replace(/(?:leri|lari|si|su|i|u)$/, '');
   const typeHead = (t: string) =>
-    typeMatches(clause).some((x) => x.type.group !== 'accessory' && stem(clause.slice(x.index, x.end).split(' ').pop() ?? '') === stem(t));
-  if (last && PART_HEADS.has(last) && !typeHead(last)) return TYPE_BY_ID.get(ACCESSORY_NOUN_TYPE[last] ?? 'spare-part') ?? null;
-  return part ? (TYPE_BY_ID.get(ACCESSORY_NOUN_TYPE[part] ?? 'spare-part') ?? null) : null;
+    typeMatches(clause).some((x) => x.type.group !== 'accessory' && stem(clause.slice(x.index, x.end).split(' ').pop()!) === stem(t));
+  if (last && PART_HEADS.has(last) && !typeHead(last)) return TYPE_BY_ID.get(ACCESSORY_NOUN_TYPE[last] ?? 'spare-part')!;
+  return part ? TYPE_BY_ID.get('spare-part')! : null;
 }
 
 const SERIES_NUMBER = /(?<![a-z0-9])(\d{1,5}[a-z]?)\s+(?:seri|serisi|series)(?![a-z])|(?<![a-z])(?:serie|series|seri|serisi)\s+(\d{1,5}[a-z]?)(?![a-z0-9])/g;
 /** "… Cam Silme Aparatı Karcher ile Uyumlu": the product it is made for, written last, is not the head. */
 function withoutTrailingTarget(clause: string): string {
   const tokens = tokenize(clause);
-  if (!['uyumlu', 'uyumludur'].includes(tokens[tokens.length - 1] ?? '')) return clause;
+  if (!['uyumlu', 'uyumludur'].includes(tokens[tokens.length - 1]!)) return clause;
   tokens.pop();
   if (tokens[tokens.length - 1] === 'ile') tokens.pop();
   for (let n = 0; n < 6 && tokens.length > 1; n++) {
-    const t = tokens[tokens.length - 1] ?? '';
+    const t = tokens[tokens.length - 1]!;
     const brandHere = brandAt(tokens, tokens.length - 1);
     if (!/\d/.test(t) && !(brandHere && brandHere.length === 1)) break;
     tokens.pop();
@@ -325,7 +325,7 @@ function madeForProduct(text: string): boolean {
   if (first.includes('yedek') || first.includes('compatible') || first.includes('replacement')) return true;
   for (const marker of text.matchAll(/(?<![a-z])(?:uyumlu|uyumludur|icin)(?![a-z])/g)) {
     const lead = text.slice(0, marker.index);
-    const cut = Math.max(...[...lead.matchAll(/\s[-|/]\s|[,()[\]:;|]|\s\+\s/g)].map((m) => (m.index ?? 0) + m[0].length), 0);
+    const cut = Math.max(...[...lead.matchAll(/\s[-|/]\s|[,()[\]:;|]|\s\+\s/g)].map((m) => m.index! + m[0].length), 0);
     // "JBL için" names a product; "Kuru Saçlar için" a use: for "için" only the two words before count.
     const before = tokenize(lead.slice(cut))
       .filter((t) => t !== 'ile' && t !== 've')
@@ -339,7 +339,7 @@ function madeForProduct(text: string): boolean {
     if (!named) continue;
     // "X uyumlu Y": Y is what is sold. A part ("Pedi", "Toz Torbası") or a word no type knows makes it an
     // accessory; a product type of its own ("PS5 Uyumlu Gaming Kulaklık") keeps it a product.
-    const rest = text.slice((marker.index ?? 0) + marker[0].length);
+    const rest = text.slice(marker.index! + marker[0].length);
     const phrase = rest.slice(0, firstSeparator(rest));
     const head = headWords(phrase).pop();
     // "Bosch Uyumlu BBS711ANM, BBS711TR, …": only model codes follow, the listing is made for them.
@@ -384,8 +384,7 @@ function detectMaterials(text: string): string[] {
   for (const hit of findAllPhrases(text, MATERIAL_LIST)) {
     const next = tokenize(text.slice(hit.index + hit.phrase.length))[0] ?? '';
     if (PART_WORDS.some((p) => next.startsWith(p))) continue;
-    const family = MATERIAL_PHRASES[hit.phrase];
-    if (family) families.add(family);
+    families.add(MATERIAL_PHRASES[hit.phrase]!);
   }
   return [...families].sort();
 }
@@ -428,7 +427,7 @@ function headNoun(clause: string, brand: BrandInfo | null): string | null {
   const brandWords = new Set(brand ? brand.name.split(/\s+/) : []);
   const words = wordsIn(clause);
   for (let i = words.length - 1; i >= 0; i--) {
-    const t = words[i] ?? '';
+    const t = words[i]!;
     if (t.length < 3 || /\d/.test(t) || brandWords.has(t) || DISCRIMINATORS.has(t) || isFluff(t)) continue;
     if (COLOR_NAME_TO_FAMILY.has(t) || isMaterialWord(t) || CUT_WORDS.has(t)) continue;
     if (/(?:li|lu|siz|suz|lik|luk)$/.test(t) && t.length >= 5) continue;
@@ -453,9 +452,9 @@ const CUT_WORDS = new Set(['kisa', 'uzun', 'buyuk', 'kucuk', 'orta', 'genis', 'd
 function modelClause(masked: string): { clause: string; part: string } {
   const clauses = masked.split(CLAUSE_SEPARATOR);
   const named = (c: string) => wordsIn(c).some((t) => isIdentifier(t) && !DISCRIMINATORS.has(t));
-  let clause = clauses.find(named) ?? clauses[0] ?? '';
+  let clause = clauses.find(named) ?? clauses[0]!;
   // A one-word note after a full first clause ("… Nevresim Takımı (PP)") is not the model name.
-  if (clause !== clauses[0] && wordsIn(clauses[0] ?? '').length >= 3 && wordsIn(clause).length <= 1) clause = clauses[0] ?? '';
+  if (clause !== clauses[0] && wordsIn(clauses[0]!).length >= 3 && wordsIn(clause).length <= 1) clause = clauses[0]!;
   const first = typeMatches(clause)[0];
   if (first) {
     const before = clause.slice(0, first.index);
@@ -471,7 +470,7 @@ function modelClause(masked: string): { clause: string; part: string } {
 function isBundle(norm: string): boolean {
   if (norm.split(' ').some((t) => /^hediye(?:li|si|siyle)?$/.test(t))) return true;
   for (const plus of norm.matchAll(/\+/g)) {
-    const rest = norm.slice((plus.index ?? 0) + 1).trim();
+    const rest = norm.slice(plus.index! + 1).trim();
     const phrase = rest.slice(0, firstSeparator(rest));
     const words = tokenize(phrase);
     if (words.some((t) => PART_HEADS.has(t) || ACCESSORY_NOUNS.includes(t)) || typeMatches(phrase).length) return true;
@@ -536,8 +535,7 @@ export function extractIdentity(input: ListingInput): Identity {
   if (size) {
     // The size is the last word that reads so; the same letters inside a word ("S" of "Standart") are not it.
     const raw = size.raw.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
-    const at = [...masked.matchAll(new RegExp(`(?<![a-z0-9])${raw}(?![a-z0-9])`, 'g'))].pop();
-    if (at) masked = `${masked.slice(0, at.index)} ${masked.slice(at.index + at[0].length)}`;
+    masked = masked.replace(new RegExp(`(?<![a-z0-9])${raw}(?![a-z0-9])(?![\\s\\S]*(?<![a-z0-9])${raw}(?![a-z0-9]))`), ' ');
   }
   // Packs first: "2 x 3kg" goes whole, not as a weight that leaves "2 x".
   for (const re of PACK_PATTERNS) masked = masked.replace(re, ' ');
@@ -564,7 +562,7 @@ export function extractIdentity(input: ListingInput): Identity {
   const contentTokens = unique([...wordsIn(masked), ...colonTail]);
   // The head of the first clause; when that clause is only a name ("Philips Airstyler 3000, 3 Stil Eki,
   // 800G Sıcak Hava Fırçası"), the head of the rest of the title (a bundle after "+" aside).
-  const head = headNoun(clauseText, brand) ?? headNoun(text.split(/\s\+\s|\+/)[0] ?? '', brand);
+  const head = headNoun(clauseText, brand) ?? headNoun(text.split(/\s\+\s|\+/)[0]!, brand);
   const withoutTypes = removePhrases(removePhrases(masked, ALL_TYPE_TERMS, true), ACCESSORY_NOUNS);
   const modelTokens = unique(wordsIn(withoutTypes));
   const partWords = wordsIn(removePhrases(removePhrases(part, ALL_TYPE_TERMS, true), ACCESSORY_NOUNS));
@@ -612,7 +610,7 @@ export function extractIdentity(input: ListingInput): Identity {
   // "3000 Serisi", "Serie 4", "Series 5000" name a product line, not a model: the number still tells two
   // lines apart, but it does not prove the model.
   const seriesWords = new Set(['serie']);
-  for (const m of norm.matchAll(SERIES_NUMBER)) seriesWords.add(m[1] ?? m[2] ?? '');
+  for (const m of norm.matchAll(SERIES_NUMBER)) seriesWords.add(m[1] ?? m[2]!);
   const isKey = (t: string) => (isIdentifier(t) || slot.has(t)) && t !== probable && t !== initials && !seriesWords.has(t);
   const keyTokens = modelTokens.filter((t) => isKey(t) && primary.has(t) && !isLongCode(t));
   const hasModelName = keyTokens.some((t) => !DISCRIMINATORS.has(t));
@@ -674,7 +672,7 @@ function isLongCode(t: string): boolean {
   const compact = t.replace(/[-/.]/g, '');
   if (compact.length < 6 || !/\d/.test(compact)) return false;
   if (/^\d+$/.test(compact)) return compact.length >= 7;
-  return /[a-z]/.test(compact) && (compact.match(/\d/g)?.length ?? 0) >= 2;
+  return /[a-z]/.test(compact) && compact.replace(/\D/g, '').length >= 2;
 }
 
 function detectBrand(norm: string, structuredRaw: string | null | undefined, isAccessory: boolean): BrandInfo | null {
@@ -688,7 +686,7 @@ function detectBrand(norm: string, structuredRaw: string | null | undefined, isA
 
   // A brand the dictionary does not know ("Form Outdoor"), confirmed by the title starting with it.
   if (structuredNorm && leadsWith(norm, structuredNorm)) {
-    return { name: structuredNorm, display: (structured ?? '').trim(), verified: true, source: 'title-confirmed' };
+    return { name: structuredNorm, display: structured!.trim(), verified: true, source: 'title-confirmed' };
   }
 
   if (!isAccessory) {
@@ -701,7 +699,7 @@ function detectBrand(norm: string, structuredRaw: string | null | undefined, isA
   }
 
   if (structuredNorm) {
-    return { name: structuredNorm, display: (structured ?? '').trim(), verified: false, source: 'unverified' };
+    return { name: structuredNorm, display: structured!.trim(), verified: false, source: 'unverified' };
   }
   return null;
 }
@@ -715,7 +713,7 @@ function probableBrand(norm: string, title: string): BrandInfo | null {
   if (!first || first.length < 3 || /\d/.test(first) || isNoise(first)) return null;
   if (isDescriptor(first) || isTypeWord(first) || isMaterialWord(first) || COLOR_NAME_TO_FAMILY.has(first)) return null;
   if (DISCRIMINATORS.has(first) || GENDER_TERMS.some((g) => g.phrase === first) || SERIES_TYPE[first]) return null;
-  const display = title.split(/\s+/)[0]?.replace(/[^\p{L}\p{N}&'-]/gu, '') ?? first;
+  const display = title.split(/\s+/)[0]!.replace(/[^\p{L}\p{N}&'-]/gu, '');
   return { name: first, display, verified: false, source: 'probable' };
 }
 
@@ -788,9 +786,8 @@ function findAllPhrases(text: string, phrases: readonly string[]): { phrase: str
 /** Two colors written together ("Siyah-Kırmızı", "Mavi/Beyaz", "Black&Brass") are one two-tone color. */
 function compoundColor(text: string, hits: readonly { phrase: string; index: number }[]): ColorInfo | null {
   for (let i = 0; i + 1 < hits.length; i++) {
-    const a = hits[i];
-    const b = hits[i + 1];
-    if (!a || !b) continue;
+    const a = hits[i]!;
+    const b = hits[i + 1]!;
     const between = text.slice(a.index + a.phrase.length, b.index);
     if (!/^\s*(?:[-/&+]|ve)\s*$/.test(between)) continue;
     const fa = COLOR_NAME_TO_FAMILY.get(a.phrase);
@@ -806,9 +803,9 @@ function toColor(structured: string | null | undefined, detected: string | undef
   const hit = findAllPhrases(raw, COLOR_NAMES_LONGEST_FIRST)[0];
   // Trendyol's "color" field can hold the variant's other value ("2 TB", "4", an id): with digits and no colour
   // name it is not a colour, and the title's colour is read instead.
-  if (raw && (hit || !/\d/.test(raw))) return { raw, family: hit ? (COLOR_NAME_TO_FAMILY.get(hit.phrase) ?? null) : null };
+  if (raw && (hit || !/\d/.test(raw))) return { raw, family: hit ? COLOR_NAME_TO_FAMILY.get(hit.phrase)! : null };
   if (compound) return compound;
-  if (detected) return { raw: detected, family: COLOR_NAME_TO_FAMILY.get(detected) ?? null };
+  if (detected) return { raw: detected, family: COLOR_NAME_TO_FAMILY.get(detected)! };
   return null;
 }
 

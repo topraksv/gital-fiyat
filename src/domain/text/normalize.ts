@@ -9,7 +9,7 @@ const UNIT_ALIASES: Readonly<Record<string, string>> = {
 
 /** Turkish-aware lower case: I → ı, İ → i. */
 export function trLower(input: string): string {
-  return input.replace(/[Iİ]/g, (c) => LOWER_I[c] ?? c).toLowerCase();
+  return input.replace(/[Iİ]/g, (c) => LOWER_I[c]!).toLowerCase();
 }
 
 /** Lower case and strip Turkish diacritics, for comparison only (never for display). */
@@ -17,7 +17,7 @@ export function fold(input: string): string {
   return trLower(input)
     .normalize('NFKD')
     .replace(/[̀-ͯ]/g, '')
-    .replace(/[ışğüöç]/g, (c) => FOLD[c] ?? c);
+    .replace(/[ışğüöç]/g, (c) => FOLD[c]!);
 }
 
 const toDecimal = (n: string): string => n.replace(',', '.');
@@ -49,7 +49,7 @@ export function normalizeText(input: string): string {
     // One product word written apart: "Air Fryer" = "Airfryer".
     .replace(/(?<![a-z])air\s*-?\s*fryer/g, 'airfryer')
     // Roman numerals after a model name: "Cloud III" = "Cloud 3".
-    .replace(/(?<=[a-z0-9] )(ii|iii|iv|vi|vii|viii)(?![a-z0-9])/g, (r: string) => ROMAN[r] ?? r);
+    .replace(/(?<=[a-z0-9] )(ii|iii|iv|vi|vii|viii)(?![a-z0-9])/g, (r: string) => ROMAN[r]!);
 
   s = s.replace(
     /(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)(?:\s*[x×*]\s*(\d+(?:[.,]\d+)?))?\s*(cm|mm)?(?![a-z0-9])/g,
@@ -95,14 +95,14 @@ export function tokenize(normalized: string): string[] {
     // ("84934931-ess" → "84934931" + "ess", "ktp211-c-beyaz" → "ktp211-c" + "beyaz").
     if (/[-/]/.test(t)) {
       if (!/\d/.test(t)) {
-        for (const part of t.split(/[-/]+/)) if (part) out.push(part.replace(/'/g, ''));
+        for (const part of t.split(/[-/]+/)) out.push(part.replace(/'/g, ''));
         continue;
       }
       const parts = t.split(/([-/]+)/);
       const head: string[] = [];
       const tail: string[] = [];
-      while (parts.length > 2 && /^[a-z]{3,}$/.test(parts[0] ?? '')) head.push(parts.shift() ?? '', parts.shift() ?? '');
-      while (parts.length > 2 && /^[a-z]{3,}$/.test(parts[parts.length - 1] ?? '')) tail.unshift(parts.pop() ?? '', parts.pop() ?? '');
+      while (parts.length > 2 && /^[a-z]{3,}$/.test(parts[0]!)) head.push(parts.shift()!, parts.shift()!);
+      while (parts.length > 2 && /^[a-z]{3,}$/.test(parts[parts.length - 1]!)) tail.unshift(parts.pop()!, parts.pop()!);
       for (const w of head.filter((_, i) => i % 2 === 0)) out.push(w);
       out.push(parts.join('').replace(/'/g, ''));
       for (const w of tail.filter((_, i) => i % 2 === 0)) out.push(w);

@@ -53,8 +53,7 @@ function cost(lines: readonly BasketLine[], picks: readonly number[]): number {
   const shipping = new Map<string, number>();
   let sum = 0;
   lines.forEach((line, i) => {
-    const c = line.choices[picks[i] ?? 0];
-    if (!c) return;
+    const c = line.choices[picks[i]!]!;
     sum += c.price * line.quantity;
     shipping.set(c.store, Math.max(shipping.get(c.store) ?? 0, c.shipping ?? 0));
   });
@@ -77,7 +76,7 @@ export function planBasket(input: readonly BasketLine[], maxChoices = 5): Basket
     for (let n = 0; n < combinations; n++) {
       let rest = n;
       for (let i = 0; i < lines.length; i++) {
-        const size = lines[i]?.choices.length ?? 1;
+        const size = lines[i]!.choices.length;
         picks[i] = rest % size;
         rest = Math.floor(rest / size);
       }
@@ -95,7 +94,7 @@ export function planBasket(input: readonly BasketLine[], maxChoices = 5): Basket
       improved = false;
       for (const store of stores) {
         const trial = best.map((k, i) => {
-          const at = lines[i]?.choices.findIndex((c) => c.store === store) ?? -1;
+          const at = lines[i]!.choices.findIndex((c) => c.store === store);
           return at >= 0 ? at : k;
         });
         const c = cost(lines, trial);
@@ -106,7 +105,7 @@ export function planBasket(input: readonly BasketLine[], maxChoices = 5): Basket
         }
       }
       for (let i = 0; i < lines.length; i++) {
-        for (let k = 0; k < (lines[i]?.choices.length ?? 0); k++) {
+        for (let k = 0; k < lines[i]!.choices.length; k++) {
           const trial = [...best];
           trial[i] = k;
           const c = cost(lines, trial);
@@ -122,8 +121,7 @@ export function planBasket(input: readonly BasketLine[], maxChoices = 5): Basket
 
   const byStore = new Map<string, PlannedLine[]>();
   lines.forEach((line, i) => {
-    const choice = line.choices[best[i] ?? 0];
-    if (!choice) return;
+    const choice = line.choices[best[i]!]!;
     const list = byStore.get(choice.store) ?? [];
     list.push({ itemId: line.itemId, title: line.title, quantity: line.quantity, choice });
     byStore.set(choice.store, list);
@@ -135,8 +133,8 @@ export function planBasket(input: readonly BasketLine[], maxChoices = 5): Basket
     shipping: Math.max(0, ...planned.map((l) => l.choice.shipping ?? 0)),
   }));
   const oneByOne = lines.reduce((s, l) => {
-    const c = l.choices[0];
-    return c ? s + c.price * l.quantity + (c.shipping ?? 0) : s;
+    const c = l.choices[0]!;
+    return s + c.price * l.quantity + (c.shipping ?? 0);
   }, 0);
   return { stores, total: bestCost, shipping: stores.reduce((s, x) => s + x.shipping, 0), oneByOne, missing };
 }

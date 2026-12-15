@@ -120,7 +120,7 @@ export function generateQueries(id: Identity): SearchQuery[] {
 
   const longCode = id.longCodes.find((c) => /[a-z]/.test(c) && /\d/.test(c));
   const code = id.codes.apple
-    ? `${id.codes.apple.base}${id.codes.apple.region ?? ''}/A`
+    ? `${id.codes.apple.base}${id.codes.apple.region}/A`
     : id.codes.samsung
       ? `SM-${id.codes.samsung.base}`
       : id.codes.style

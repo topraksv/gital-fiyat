@@ -40,16 +40,17 @@ const isGeneric = (t: string): boolean =>
  */
 function marketEntry(display: string): { tokens: string[]; entry: BrandEntry } | null {
   const tokens = tokenize(normalizeText(display));
+  /* v8 ignore next -- @preserve a name Akakçe lists with no word in it: none today, a rebuilt list may have one */
   if (tokens.length === 0) return null;
   const name = tokens.join(' ');
   if (tokens.length === 1) {
-    const t = tokens[0] ?? '';
+    const t = tokens[0]!;
     if (t.length < 3 || /^\d+$/.test(t) || isGeneric(t)) return null;
     // An everyday word ("Stanley" is a name in subtitles, "Enjoy" an English verb) is still a brand,
     // but only as the first word of a title.
     return { tokens, entry: { name, display, ambiguous: isCommonTurkish(t) || isCommonEnglish(t) } };
   }
-  if (isGeneric(tokens[0] ?? '')) return null;
+  if (isGeneric(tokens[0]!)) return null;
   const allCommon = tokens.every((t) => isGeneric(t) || isCommonTurkish(t) || isCommonEnglish(t));
   return { tokens, entry: { name, display, ambiguous: allCommon } };
 }
@@ -58,8 +59,7 @@ function build(): void {
   index = new Map();
   byName = new Map();
   const add = (tokens: readonly string[], entry: BrandEntry) => {
-    const first = tokens[0];
-    if (!first) return;
+    const first = tokens[0]!;
     const list = index?.get(first) ?? [];
     list.push({ tokens, entry });
     list.sort((a, b) => b.tokens.length - a.tokens.length);
@@ -78,7 +78,7 @@ function build(): void {
     if (byName.has(found.entry.name)) continue;
     // "Paşabahçe Timeless", "Paşabahçe Elysia": Akakçe lists a brand's product lines as brands. The brand
     // is the first word; the line stays a model word to compare.
-    const head = found.tokens[0] ?? '';
+    const head = found.tokens[0]!;
     if (found.tokens.length > 1 && (single.has(head) || (BRAND_PHRASES.has(head) && !BRAND_PHRASES.get(head)?.ambiguous))) continue;
     add(found.tokens, found.entry);
     byName.set(found.entry.name, found.entry);

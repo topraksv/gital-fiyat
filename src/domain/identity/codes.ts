@@ -30,7 +30,7 @@ function matchAppleCode(text: string): ModelCode | null {
 function matchSamsungCode(text: string): ModelCode | null {
   const m = /(?<![A-Z0-9])SM-([A-Z]\d{3,4}[A-Z]?)(?:\/[A-Z]{1,3})?([A-Z0-9]{0,6})(?![A-Z0-9])/.exec(text.toUpperCase());
   if (!m?.[1]) return null;
-  const rest = m[2] ?? '';
+  const rest = m[2]!;
   return {
     scheme: 'samsung',
     base: m[1],

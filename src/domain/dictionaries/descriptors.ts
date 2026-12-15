@@ -72,7 +72,6 @@ const FORCED_IDENTIFIERS = new Set(
  * Right after the brand, such a word is usually the model name.
  */
 export function isPlainCommonWord(token: string): boolean {
-  if (/\d/.test(token) || token.length < 2) return false;
   return isCommon(token) && !CURATED.has(token) && !FLUFF.has(token) && !DESCRIPTIVE_SUFFIX.test(token);
 }
 

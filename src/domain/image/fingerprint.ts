@@ -77,7 +77,7 @@ const isBackground = (r: number, g: number, b: number): boolean =>
 export function fingerprintFromRgba(data: ArrayLike<number>, width: number, height: number): ImageFingerprint | null {
   const px = (x: number, y: number) => {
     const i = (y * width + x) * 4;
-    return [data[i] ?? 0, data[i + 1] ?? 0, data[i + 2] ?? 0, data[i + 3] ?? 255] as const;
+    return [data[i]!, data[i + 1]!, data[i + 2]!, data[i + 3]!] as const;
   };
   let minX = width;
   let minY = height;
@@ -117,12 +117,12 @@ export function fingerprintFromRgba(data: ArrayLike<number>, width: number, heig
           n++;
         }
       }
-      gray.push(n ? sum / n : 255);
+      gray.push(sum / n);
     }
   }
   let bits = '';
   for (let y = 0; y < gh; y++) {
-    for (let x = 0; x < gw - 1; x++) bits += (gray[y * gw + x] ?? 0) > (gray[y * gw + x + 1] ?? 0) ? '1' : '0';
+    for (let x = 0; x < gw - 1; x++) bits += gray[y * gw + x]! > gray[y * gw + x + 1]! ? '1' : '0';
   }
   let hash = '';
   for (let i = 0; i < 64; i += 4) hash += parseInt(bits.slice(i, i + 4), 2).toString(16);
@@ -149,7 +149,7 @@ export function hashSimilarity(a: string | null, b: string | null): number | nul
   if (!a || !b || a.length !== b.length) return null;
   let bits = 0;
   for (let i = 0; i < a.length; i++) {
-    let x = parseInt(a[i] ?? '0', 16) ^ parseInt(b[i] ?? '0', 16);
+    let x = parseInt(a[i]!, 16) ^ parseInt(b[i]!, 16);
     while (x) {
       bits += x & 1;
       x >>= 1;

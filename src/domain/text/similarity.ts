@@ -34,10 +34,10 @@ export const compactCode = (t: string): string => t.replace(/[-/.]/g, '').replac
 function codeCore(t: string): { prefix: string; digits: string } | null {
   let best: RegExpExecArray | null = null;
   for (const m of t.matchAll(/([a-z]*)(\d+)/g)) {
-    if (!best || (m[2]?.length ?? 0) > (best[2]?.length ?? 0)) best = m as unknown as RegExpExecArray;
+    if (!best || m[2]!.length > best[2]!.length) best = m as unknown as RegExpExecArray;
   }
-  if (!best || (best[2]?.length ?? 0) < 3) return null;
-  return { prefix: best[1] ?? '', digits: best[2] ?? '' };
+  if (!best || best[2]!.length < 3) return null;
+  return { prefix: best[1]!, digits: best[2]! };
 }
 
 /** Two spellings of one model number: same digits, same letters before them (or none on one side). */
@@ -86,8 +86,8 @@ export function sameWord(a: string, b: string): boolean {
   const short = /^([a-z]{1,2})\.([a-z]{3,})$/;
   const ma = short.exec(a);
   const mb = short.exec(b);
-  if (ma && b.length > a.length && b.startsWith(ma[1] ?? '') && b.endsWith(ma[2] ?? '')) return true;
-  if (mb && a.length > b.length && a.startsWith(mb[1] ?? '') && a.endsWith(mb[2] ?? '')) return true;
+  if (ma && b.length > a.length && b.startsWith(ma[1]!) && b.endsWith(ma[2]!)) return true;
+  if (mb && a.length > b.length && a.startsWith(mb[1]!) && a.endsWith(mb[2]!)) return true;
   // "Somonlu" = "Somon": the -li/-lu (with) form of the same word.
   if (WITH_SUFFIX.test(a) && a.length - 2 >= 4 && (a.slice(0, -2) === b || a.slice(0, -2) === sb)) return true;
   if (WITH_SUFFIX.test(b) && b.length - 2 >= 4 && (b.slice(0, -2) === a || b.slice(0, -2) === sa)) return true;
@@ -104,7 +104,7 @@ export function alignJoins(a: readonly string[], b: readonly string[]): [string[
   const join = (list: readonly string[], other: ReadonlySet<string>): string[] => {
     const out: string[] = [];
     for (let i = 0; i < list.length; i++) {
-      const t = list[i] ?? '';
+      const t = list[i]!;
       const next = list[i + 1];
       if (next !== undefined && !other.has(t) && other.has(t + next)) {
         out.push(t + next);

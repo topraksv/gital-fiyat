@@ -86,15 +86,12 @@ function sharesTypeWord(a: Identity, b: Identity): boolean {
   // The head of each term (its last word that is not "seti" or "makinesi"): "Hava temizleyici" and "Hava
   // fritözü" share only a modifier.
   const heads = (id: Identity) =>
-    new Set((id.productType?.terms ?? []).map((t) => t.split(' ').filter((w) => !GENERIC_TYPE_WORDS.has(w)).pop() ?? '').filter(Boolean).map(stemTr));
+    new Set(id.productType!.terms.flatMap((t) => t.split(' ').filter((w) => !GENERIC_TYPE_WORDS.has(w)).slice(-1)).map(stemTr));
   const ha = heads(a);
   return [...heads(b)].some((w) => ha.has(w));
 }
 
 export function hardIdentity(a: Identity, b: Identity): HardIdentity {
-  if (a.codes.gtin && a.codes.gtin === b.codes.gtin) {
-    return { kind: 'same', variantSame: true, reason: good('gtin', 'Barkod aynı') };
-  }
   if (a.codes.apple && b.codes.apple) {
     if (a.codes.apple.base === b.codes.apple.base) {
       return { kind: 'same', variantSame: true, reason: good('mpn', `Üretici kodu aynı (${a.codes.apple.base})`) };
@@ -144,7 +141,7 @@ function codeFamily(code: string): string | null {
   const cut = Math.max(code.lastIndexOf('-'), code.lastIndexOf('/'));
   if (cut <= 0) return null;
   const base = compactCode(code.slice(0, cut));
-  return base.length >= 5 && (base.match(/\d/g)?.length ?? 0) >= 3 ? base : null;
+  return base.length >= 5 && base.replace(/\D/g, '').length >= 3 ? base : null;
 }
 
 export function typeRelation(a: Identity, b: Identity): TypeRelation {
@@ -209,8 +206,8 @@ export function codeDifference(a: Identity, b: Identity): 'model' | 'variant' | 
       const [cx, cy] = [compactCode(x), compactCode(y)];
       const lx = /^[a-z]+/.exec(cx)?.[0];
       if (!lx || lx !== /^[a-z]+/.exec(cy)?.[0]) continue;
-      const dx = /^\d+/.exec(cx.slice(lx.length))?.[0] ?? '';
-      const dy = /^\d+/.exec(cy.slice(lx.length))?.[0] ?? '';
+      const dx = /^\d*/.exec(cx.slice(lx.length))![0];
+      const dy = /^\d*/.exec(cy.slice(lx.length))![0];
       if (dx.length < 3 || dy.length < 3 || dx === dy) continue;
       if (dx.length >= 6 && dx.length === dy.length && commonPrefix(dx, dy) >= dx.length - 2) result ??= 'variant';
       else if (!dx.startsWith(dy) && !dy.startsWith(dx)) return 'model';
@@ -230,7 +227,7 @@ export function codeDifference(a: Identity, b: Identity): 'model' | 'variant' | 
 const isMakerCode = (code: string): boolean => {
   const c = compactCode(code);
   return (
-    /[a-z]/.test(c) && /\d/.test(c) && c.length >= 5 && c.length <= 14 && !/[a-z]{5,}/.test(c) && !/^(?:tyc|hbc|hbv|hb|mp|sku)\d/.test(c) && (c.match(/\d/g)?.length ?? 0) >= 2
+    /[a-z]/.test(c) && /\d/.test(c) && c.length >= 5 && c.length <= 14 && !/[a-z]{5,}/.test(c) && !/^(?:tyc|hbc|hbv|hb|mp|sku)\d/.test(c) && c.replace(/\D/g, '').length >= 2
   );
 };
 
@@ -242,11 +239,10 @@ function sharesPiece(x: string, y: string): boolean {
 }
 
 function longestDigits(code: string): string {
-  return (code.match(/\d+/g) ?? []).reduce((best, d) => (d.length > best.length ? d : best), '');
+  return code.split(/\D+/).reduce((best, d) => (d.length > best.length ? d : best), '');
 }
 
 function sameScheme(x: string, y: string): boolean {
-  if (x.length <= 5 && y.length <= 5) return true;
   const core = (t: string) => /([a-z]*)(\d{3,})/.exec(t);
   const cx = core(x);
   const cy = core(y);

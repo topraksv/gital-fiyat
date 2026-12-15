@@ -41,6 +41,11 @@ describe('image fingerprint', () => {
   it('reads the dominant product color', () => {
     expect(fingerprintFromRgba(canvas(64, umbrella([30, 90, 200])), 64, 64)?.color).toBe('blue');
     expect(fingerprintFromRgba(canvas(64, rug), 64, 64)?.color).toBe('beige');
+    expect(fingerprintFromRgba(canvas(64, umbrella([4, 4, 4])), 64, 64)?.color).toBe('black');
+  });
+
+  it('has no similarity for a missing or a different-length hash', () => {
+    expect([hashSimilarity(null, 'ab'), hashSimilarity('ab', 'abc'), hashSimilarity('ab', 'ab'), hashSimilarity('ab', 'ba')]).toEqual([null, null, 1, 0.75]);
   });
 
   it('returns null for a blank image', () => {

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { decide, extractIdentity, feedbackKey, rankOffers, scoreOffers } from '../../src/domain/index.ts';
+import type { ListingInput } from '../../src/domain/index.ts';
+import { codeDifference } from '../../src/domain/matching/compare.ts';
+import { writes } from '../../src/domain/matching/decide.ts';
 import type { Offer } from '../../src/domain/index.ts';
 import { GOLDEN } from '../fixtures/golden.ts';
 
@@ -145,5 +148,54 @@ describe("the owner's verdicts and accepted differences", () => {
     const o = { ...offer('X', 1000), memberPrice: 900, memberProgram: 'Trendyol Plus', shipping: 30 };
     expect(scoreOffers(extractIdentity({ title: 'X' }), [o], { memberships: ['Trendyol Plus'] })[0]?.netPrice).toBe(930);
     expect(scoreOffers(extractIdentity({ title: 'X' }), [o])[0]?.netPrice).toBe(1030);
+  });
+});
+
+describe('what decides a pair, axis by axis', () => {
+  const pair = (a: string | ListingInput, b: string | ListingInput, options = {}) =>
+    decide(extractIdentity(typeof a === 'string' ? { title: a } : a), extractIdentity(typeof b === 'string' ? { title: b } : b), options).reasons.map((r) => r.code);
+  const fryer = 'Philips Airfryer XXL HD9650/90';
+  const phone = 'Apple iPhone 17 Pro 256 GB Kozmik Turuncu';
+  const pet = 'Pro Plan Sterilised Kısırlaştırılmış';
+
+  it('names the axis that differs, or is not written', () => {
+    expect(pair(fryer, `${fryer} Refill`)).toEqual(['family', 'refill']);
+    expect(pair(`${pet} Somonlu Kedi Maması 10 kg`, `${pet} Kedi Maması 10 kg`)).toEqual(['family', 'flavour-unstated']);
+    expect(pair(`${phone} (Apple Türkiye Garantili)`, `${phone} (İthalatçı Garantili)`)).toEqual(['family', 'warranty']);
+    expect(pair(phone, `${phone} Yenilenmiş`)).toEqual(['family', 'condition']);
+    // A colour the dictionary has no name for ("Kahve") is the same as its family's name.
+    expect(pair({ title: fryer, color: 'Kahve' }, `${fryer} Kahverengi`)).toEqual(['family']);
+  });
+
+  it('lets the owner accept an importer or a refurbished one', () => {
+    expect(pair(`${phone} (Apple Türkiye Garantili)`, `${phone} (İthalatçı Garantili)`, { acceptImporter: true })).toEqual(['family']);
+    expect(pair(phone, `${phone} Yenilenmiş`, { acceptRefurbished: true })).toEqual(['family']);
+  });
+
+  it('takes the same barcode or the same IKEA article number for the same product, and another number for another', () => {
+    const gtin = '4006381333931';
+    expect(pair({ title: 'Bosch Serie 6 Kurutma', gtin }, { title: 'Bambaşka Ürün Kılıf', gtin })).toEqual(['family']);
+    expect(pair('IKEA BILLY Kitaplık 002.638.50 Beyaz', 'IKEA BILLY Kitaplık Siyah 002.638.50')).toEqual(['family', 'colour']);
+    expect(pair('IKEA BILLY Kitaplık 002.638.50 Beyaz', 'IKEA BILLY Kitaplık 104.638.50 Beyaz')).toEqual(['family']);
+  });
+
+  it.each([
+    // A platform code both share does not make the two one product.
+    ['Lenovo IdeaPad 14AKP10 82XX001ATR', 'Lenovo ThinkBook 14AKP10 83AB002BTR', null],
+    // Codes written with a separator and a suffix still tell a colour code from a model.
+    ['Marka A-BC123456 Ürün', 'Marka ABC123459XY Ürün', 'variant'],
+    ['Marka AB12XY9 Ürün', 'Marka AB13XY79Q Ürün', 'model'],
+    ['Marka ABC123456 Ürün', 'Marka ABC123459 Ürün', 'variant'],
+    ['Marka ABCD-123Z Ürün', 'Marka ABCD1234Z Ürün', null],
+  ])('reads the codes of %s and %s as %s', (a, b, expected) => {
+    expect(codeDifference(extractIdentity({ title: a }), extractIdentity({ title: b }))).toBe(expected);
+  });
+
+  it('finds a word written as part of another, or as one', () => {
+    const w = (title: string, word: string) => writes(extractIdentity({ title }), word);
+    expect(w('Volkswagen I.d.TM Buzz', 'i.d')).toBe(true);
+    expect(w('Pro Plan', 'proplan')).toBe(true);
+    expect(w('Pro Plan', 'proplanx')).toBe(false);
+    expect(w('Pro', 'proplanx')).toBe(false);
   });
 });

@@ -28,7 +28,7 @@ export function findTrPrices(text: string): number[] {
   const out: number[] = [];
   const re = /(?:₺\s*(\d[\d.,]*)|(\d[\d.,]*)\s*(?:TL|₺))/gi;
   for (const m of text.matchAll(re)) {
-    const v = parseTrPrice(m[1] ?? m[2] ?? '');
+    const v = parseTrPrice(m[1] ?? m[2]);
     if (v !== null) out.push(v);
   }
   return out;

@@ -21,6 +21,7 @@ describe('Turkish text', () => {
     // A short hyphenated code stays one word; a name glued to its number does not.
     expect(normalizeText('POWERTEC TR-575 Tıraş Makinesi')).toBe('powertec tr575 tiras makinesi');
     expect(normalizeText('JBL Go5')).toBe('jbl go 5');
+    expect(normalizeText('Deterjan 500ml+ Yumuşatıcı')).toBe('deterjan 500ml yumusatici');
   });
 
   it('tokenizes model codes and splits plain hyphenated words', () => {
@@ -38,6 +39,8 @@ describe('prices', () => {
     ['12,50 TL', 12.5],
     ['1,299', 1299],
     ['49.90', 49.9],
+    ['1,299.90', 1299.9],
+    [1299.9, 1299.9],
   ])('parses %s', (input, expected) => {
     expect(parseTrPrice(input)).toBe(expected);
   });
@@ -45,10 +48,12 @@ describe('prices', () => {
   it('rejects non-prices', () => {
     expect(parseTrPrice('Ücretsiz')).toBeNull();
     expect(parseTrPrice(0)).toBeNull();
+    expect(parseTrPrice('0,00 TL')).toBeNull();
   });
 
   it('finds all amounts in a text', () => {
     expect(findTrPrices('Eski 120.000 TL yeni 98.499,00 TL')).toEqual([120000, 98499]);
+    expect(findTrPrices('Kargo 0 TL, ürün ₺99,90')).toEqual([99.9]);
   });
 });
 
@@ -63,5 +68,6 @@ describe('identifiers and descriptors', () => {
   it('takes a one-letter typo for the same word', () => {
     expect(withinOneEdit('soundcore', 'soundcor')).toBe(true);
     expect(withinOneEdit('morum', 'lohals')).toBe(false);
+    expect(withinOneEdit('morum', 'morum')).toBe(true);
   });
 });
