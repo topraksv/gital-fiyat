@@ -1,7 +1,7 @@
 {
   "src": 359952,
   "srcLines": 8837,
-  "tests": 157040,
+  "tests": 157042,
   "testsLines": 2920,
   "raised": [
     {
@@ -51,6 +51,14 @@
       "tests": 157040,
       "testsLines": 2920,
       "reason": "Coverage reaches the services layer (D4, D13): the extension's ports and the diagnostics capture are tested, and the ports are exported for it"
+    },
+    {
+      "on": "2026-12-17",
+      "src": 359952,
+      "srcLines": 8837,
+      "tests": 157042,
+      "testsLines": 2920,
+      "reason": "Coverage reaches the services layer (D4, D13): the diagnostics test's placeholder token is low-entropy, so gitleaks does not read it as a key"
     }
   ]
 }
