@@ -1,8 +1,8 @@
 {
-  "src": 357995,
-  "srcLines": 8793,
-  "tests": 149269,
-  "testsLines": 2781,
+  "src": 359946,
+  "srcLines": 8837,
+  "tests": 150718,
+  "testsLines": 2798,
   "raised": [
     {
       "on": "2026-12-11",
@@ -19,6 +19,22 @@
       "tests": 149269,
       "testsLines": 2781,
       "reason": "F2 per-file 100% coverage of hand-written src (owner decision 13)"
+    },
+    {
+      "on": "2026-12-17",
+      "src": 359870,
+      "srcLines": 8831,
+      "tests": 150472,
+      "testsLines": 2795,
+      "reason": "SPEC 8.5: one notification when the basket's total moves over 1%, never on an item that lost its price; basketLines moved from the panel, basketNote, mergeBasket"
+    },
+    {
+      "on": "2026-12-17",
+      "src": 359946,
+      "srcLines": 8837,
+      "tests": 150718,
+      "testsLines": 2798,
+      "reason": "SPEC 8.5 basket check: review fixes (panel reload, a lasting out-of-stock item no longer mutes the rest)"
     }
   ]
 }

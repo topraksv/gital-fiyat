@@ -1,5 +1,5 @@
-import { quotable, type ScoredOffer } from '../domain/index.ts';
-import type { PricePoint, SavedOffer, TrackedItem } from './store.ts';
+import { planBasket, quotable, type BasketLine, type ScoredOffer } from '../domain/index.ts';
+import type { BasketItem, PricePoint, SavedOffer, TrackedItem } from './store.ts';
 
 /**
  * Tracking: what to keep of a search, and what a later check means for the owner. Pure functions, used
@@ -87,5 +87,40 @@ export function mergeChecked(stored: readonly TrackedItem[], loaded: readonly Tr
     const c = byId.get(i.id);
     if (!c || read.get(i.id) !== i.lastLight) return i;
     return { ...c, target: i.target, notifyDrop: i.notifyDrop, notifyStock: i.notifyStock, notifyStore: i.notifyStore };
+  });
+}
+
+/** A basket as the planner reads it: each item's offers that are priced and not out of stock. */
+export const basketLines = (items: readonly BasketItem[]): BasketLine[] =>
+  items.map((item) => ({
+    itemId: item.id,
+    title: item.title,
+    quantity: item.quantity,
+    choices: item.offers.flatMap((o) =>
+      o.cost !== null && o.inStock !== false
+        ? [{ offerId: o.id, store: o.store, title: o.title, url: o.url, price: o.cost - (o.shipping ?? 0), shipping: o.shipping }]
+        : [],
+    ),
+  }));
+
+/**
+ * The one line a basket check tells the owner (SPEC 8.5): its cheapest split moved more than 1%. Only when the same
+ * items are priced before and after: one gone out of stock drops out of the total, which is not a cheaper basket,
+ * and one out of stock for days must not mute the rest.
+ */
+export function basketNote(before: readonly BasketItem[], after: readonly BasketItem[]): string | null {
+  const was = planBasket(basketLines(before));
+  const now = planBasket(basketLines(after));
+  if (String(was.missing) !== String(now.missing) || Math.abs(now.total - was.total) <= was.total * 0.01) return null;
+  return `Sepet toplamı: ${formatTl(was.total)} → ${formatTl(now.total)}`;
+}
+
+/** A check's prices written into the basket as it is stored now: an item changed, added or removed meanwhile stays as the panel left it. */
+export function mergeBasket(stored: readonly BasketItem[], loaded: readonly BasketItem[], checked: readonly BasketItem[]): BasketItem[] {
+  const read = new Map(loaded.map((i) => [i.id, JSON.stringify(i.offers)]));
+  const byId = new Map(checked.map((i) => [i.id, i]));
+  return stored.map((i) => {
+    const c = byId.get(i.id);
+    return c && read.get(i.id) === JSON.stringify(i.offers) ? { ...i, offers: c.offers } : i;
   });
 }

@@ -1,4 +1,5 @@
-import { MATERIAL_LABEL, planBasket, type BasketLine, type ScoredOffer } from '../domain/index.ts';
+import { MATERIAL_LABEL, planBasket, type ScoredOffer } from '../domain/index.ts';
+import { basketLines } from '../data/watch.ts';
 import type { BasketItem, TrackedItem } from '../data/store.ts';
 import { formatPrice, h, safeUrl, timeAgo } from './dom.ts';
 import { icon } from './icons.ts';
@@ -91,15 +92,7 @@ interface BasketActions {
 }
 
 export function renderBasket(el: HTMLElement, items: readonly BasketItem[], a: BasketActions): void {
-  const lines: BasketLine[] = items.map((item) => ({
-    itemId: item.id,
-    title: item.title,
-    quantity: item.quantity,
-    choices: item.offers
-      .filter((o) => o.cost !== null && o.inStock !== false)
-      .map((o) => ({ offerId: o.id, store: o.store, title: o.title, url: o.url, price: (o.cost ?? 0) - (o.shipping ?? 0), shipping: o.shipping })),
-  }));
-  const plan = planBasket(lines);
+  const plan = planBasket(basketLines(items));
   const itemRows = items.map((item) => {
     const minus = h('button', { type: 'button', class: 'icon-button small', 'aria-label': 'Azalt' }, icon('minus', 13));
     const plus = h('button', { type: 'button', class: 'icon-button small', 'aria-label': 'Artır' }, icon('plus', 13));
@@ -140,7 +133,7 @@ export function renderBasket(el: HTMLElement, items: readonly BasketItem[], a: B
             plan.missing.length ? h('p', { class: 'note' }, `Teklifi olmayan: ${plan.missing.join(', ')}`) : null,
           ),
           ...storeCards,
-          h('p', { class: 'note' }, 'Fiyatlar son aramadan; kargo eşikleri mağazadan mağazaya değişir. Satın almadan önce mağaza sayfasında kontrol et.'),
+          h('p', { class: 'note' }, 'Fiyatlar son aramadan ya da son kontrolden; kargo eşikleri mağazadan mağazaya değişir. Satın almadan önce mağaza sayfasında kontrol et.'),
         ]
       : [h('p', { class: 'empty' }, 'Sepet boş. Bir aramada "Sepete ekle"ye bas; birden çok üründe en ucuz mağaza dağılımını burada görürsün.')]),
   );

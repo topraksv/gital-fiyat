@@ -1,7 +1,7 @@
 import { loadSettings, membershipPrograms } from '../data/settings.ts';
-import { loadFeedback, loadTracked, updateTracked, type SavedOffer, type TrackedItem } from '../data/store.ts';
+import { loadBasket, loadFeedback, loadTracked, updateBasket, updateTracked, type BasketItem, type SavedOffer, type TrackedItem } from '../data/store.ts';
 import { TIMEOUT_MS } from '../services/fetcher.ts';
-import { applyOffers, mergeChecked, readAgain } from '../data/watch.ts';
+import { applyOffers, basketNote, mergeBasket, mergeChecked, readAgain } from '../data/watch.ts';
 import {
   CHALLENGE_TITLE,
   PENDING_SEARCH_KEY,
@@ -74,11 +74,15 @@ async function lightCheck(offer: SavedOffer): Promise<SavedOffer> {
 
 let checking: Promise<CheckResult> | null = null;
 
-/** Re-checks every tracked item and notifies the owner of drops, target prices, stock and store changes. */
+/**
+ * Re-checks every tracked item and notifies the owner of drops, target prices, stock and store changes; then the
+ * basket, whose changed total is one notification (SPEC 8.5).
+ */
 function checkTracked(): Promise<CheckResult> {
   checking ??= (async () => {
     const items = await loadTracked();
-    if (!items.length) return { checked: 0, notes: [] };
+    const basket = await loadBasket();
+    if (!items.length && !basket.length) return { checked: 0, notes: [] };
     await ensureOffscreen();
     const settings = await loadSettings();
     const feedback = await loadFeedback();
@@ -106,10 +110,20 @@ function checkTracked(): Promise<CheckResult> {
       for (const note of result.notes) {
         notes.push(`${item.title}: ${note}`);
         const top = [...result.item.offers].sort((a, b) => (a.cost ?? Infinity) - (b.cost ?? Infinity))[0];
-        notify(item, note, top?.url ?? null);
+        notify(`track:${item.id}`, item.title, note, top?.url ?? null);
       }
     }
     await updateTracked((stored) => mergeChecked(stored, items, next));
+    // An offer a tracked item just read is not fetched a second time.
+    const fresh = new Map(next.flatMap((i) => i.offers.map((o) => [o.id, o] as const)));
+    const checkedBasket: BasketItem[] = [];
+    for (const item of basket) checkedBasket.push({ ...item, offers: await Promise.all(item.offers.map((o) => fresh.get(o.id) ?? lightCheck(o))) });
+    const note = basketNote(basket, checkedBasket);
+    if (note) {
+      notes.push(note);
+      notify('basket', 'Sepet', note, null);
+    }
+    await updateBasket((stored) => mergeBasket(stored, basket, checkedBasket));
     await chrome.offscreen.closeDocument().catch(() => undefined);
     return { checked: items.length, notes };
   })().finally(() => {
@@ -118,13 +132,13 @@ function checkTracked(): Promise<CheckResult> {
   return checking;
 }
 
-function notify(item: TrackedItem, note: string, url: string | null): void {
-  const id = `track:${item.id}:${Date.now()}`;
+function notify(key: string, title: string, note: string, url: string | null): void {
+  const id = `${key}:${Date.now()}`;
   if (url) void chrome.storage.session.set({ [id]: url });
   void chrome.notifications.create(id, {
     type: 'basic',
     iconUrl: 'icons/icon-128.png',
-    title: item.title.slice(0, 80),
+    title: title.slice(0, 80),
     message: note,
     priority: 1,
   });

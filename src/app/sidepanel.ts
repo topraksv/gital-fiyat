@@ -735,7 +735,12 @@ els.openTracked.addEventListener('click', () => {
     showView(view === 'tracked' ? 'search' : 'tracked');
   });
 });
-els.openBasket.addEventListener('click', () => showView(view === 'basket' ? 'search' : 'basket'));
+els.openBasket.addEventListener('click', () => {
+  void loadBasket().then((b) => {
+    basket = b;
+    showView(view === 'basket' ? 'search' : 'basket');
+  });
+});
 els.toggleSettings.addEventListener('click', () => {
   els.settings.hidden = !els.settings.hidden;
   els.toggleSettings.setAttribute('aria-pressed', String(!els.settings.hidden));

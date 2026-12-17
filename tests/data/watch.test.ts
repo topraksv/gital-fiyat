@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { SavedOffer, TrackedItem } from '../../src/data/store.ts';
-import { applyOffers, bestOf, mergeChecked, offersToKeep, readAgain, storeOf } from '../../src/data/watch.ts';
+import type { BasketItem, SavedOffer, TrackedItem } from '../../src/data/store.ts';
+import { applyOffers, basketNote, bestOf, mergeBasket, mergeChecked, offersToKeep, readAgain, storeOf } from '../../src/data/watch.ts';
 import {
   brokenSources, loadBasket, loadFeedback, loadHealth, loadHistory, loadTracked, recordHealth, recordHistory, removeFeedback, saveFeedback,
   updateBasket, updateTracked, type FeedbackRecord,
@@ -72,6 +72,25 @@ describe('tracking', () => {
     expect(mergeChecked([added], [loaded], [checked]), 'an item removed meanwhile stays removed').toEqual([added]);
     const searched = applyOffers(loaded, [offer('a', 800)], 3, 'full').item;
     expect(mergeChecked([searched], [loaded], [checked]), 'a search the panel finished meanwhile stands').toEqual([searched]);
+  });
+
+  it("tells a basket's changed total once, only over the same priced items, and writes it into the basket as it is now", () => {
+    const line = (id: string, offers: SavedOffer[], quantity = 1): BasketItem => ({ id, title: id, quantity, request: { listing: { title: id } }, offers });
+    const before = [line('a', [offer('a1', 1000)], 2), line('b', [{ ...offer('b1', 500), shipping: null }])];
+    expect(basketNote(before, [line('a', [offer('a1', 900)], 2), line('b', [offer('b1', 500)])])).toBe('Sepet toplamı: 2.500 TL → 2.300 TL');
+    expect(basketNote(before, [line('a', [offer('a1', 1100)], 2), line('b', [offer('b1', 500)])])).toBe('Sepet toplamı: 2.500 TL → 2.700 TL');
+    expect(basketNote(before, [line('a', [offer('a1', 1010)], 2), line('b', [offer('b1', 500)])])).toBeNull();
+    // Out of stock is not a cheaper basket.
+    expect(basketNote(before, [line('a', [offer('a1', 1000)], 2), line('b', [offer('b1', 500, false)])])).toBeNull();
+    expect(basketNote([], [])).toBeNull();
+    // One out of stock for days does not mute the rest.
+    const gone = [line('a', [offer('a1', 1000, false)], 2), line('b', [offer('b1', 500)])];
+    expect(basketNote(gone, [line('a', [offer('a1', 1000, false)], 2), line('b', [offer('b1', 400)])])).toBe('Sepet toplamı: 500 TL → 400 TL');
+
+    const checked = [line('a', [offer('a1', 900)], 2), line('b', [offer('b1', 400)])];
+    const stored = [line('a', [offer('a1', 1000)], 3), line('b', [offer('b2', 450)]), line('c', [offer('c1', 10)])];
+    const merged = mergeBasket(stored, before, checked);
+    expect(merged.map((i) => [i.id, i.quantity, i.offers[0]?.cost])).toEqual([['a', 3, 900], ['b', 1, 450], ['c', 1, 10]]);
   });
 
   it('ignores out-of-stock offers for the best price and keeps quiet without a change', () => {
