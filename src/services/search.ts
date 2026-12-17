@@ -23,7 +23,7 @@ export function redirectTarget(html: string, base: string): string | null {
 }
 
 /** The engine's ports in the extension: pages fetched (or read from a background tab) and parsed here. */
-function extensionPorts(signal: AbortSignal): SearchPorts {
+export function extensionPorts(signal: AbortSignal): SearchPorts {
   const load = (url: string, sourceId: string, purpose: FetchPurpose, renderInTab?: boolean): Promise<FetchResult> =>
     fetchHtml(url, { sourceId, purpose, renderInTab, signal });
   const read = async <T>(res: FetchResult, url: string, parse: (doc: Document, finalUrl: string) => T, count: (value: T) => number, method: (value: T) => string) => {

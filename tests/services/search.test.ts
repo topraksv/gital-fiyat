@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DOMParser as LinkedomParser } from 'linkedom';
 import { DEFAULT_SETTINGS } from '../../src/data/settings.ts';
-import type { SearchSnapshot } from '../../src/domain/index.ts';
-import { redirectTarget, runSearch } from '../../src/services/search.ts';
+import type { SearchSnapshot, SourceInfo } from '../../src/domain/index.ts';
+import { extensionPorts, redirectTarget, runSearch } from '../../src/services/search.ts';
 import { page } from '../fixtures/page.ts';
 
 const akakceSearch = page('akakce-search');
@@ -79,5 +79,24 @@ describe("Akakçe's seller link", () => {
     expect(redirectTarget(page, 'https://www.akakce.com/r/?pr=1')).toBe('https://www.amazon.com.tr/dp/B0HJB13SSR?tag=akakcetr-21');
     expect(redirectTarget('<html><head><meta http-equiv="refresh" content="0; url=/arama"></head></html>', 'https://www.akakce.com/r/?pr=1')).toBeNull();
     expect(redirectTarget('<html><body>bir ürün</body></html>', 'https://www.akakce.com/r/?pr=1')).toBeNull();
+    expect(redirectTarget('<meta http-equiv="refresh" content="0; url=https://[bozuk">', 'https://www.akakce.com/r/?pr=1')).toBeNull();
+  });
+
+  it('is fetched again at its target, and a target with no product reads as none', async () => {
+    vi.stubGlobal('DOMParser', LinkedomParser);
+    const redirect = '<html><head><meta http-equiv="refresh" content="0; url=https://www.amazon.com.tr/dp/X1"></head><body>' + 'yönlendirme '.repeat(500) + '</body></html>';
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', async (url: string) => {
+      asked.push(url);
+      const html = url.includes('akakce') ? redirect : '<html><body>' + 'sayfa '.repeat(1000) + '</body></html>';
+      return { ok: true, status: 200, url, text: async () => html };
+    });
+    vi.stubGlobal('chrome', { runtime: { sendMessage: async () => ({ ok: false, error: 'test: no tabs' }) } });
+    const ports = extensionPorts(new AbortController().signal);
+    const read = await ports.readProductPage('akakce', 'https://www.akakce.com/r/?pr=2');
+    expect(asked).toEqual(['https://www.akakce.com/r/?pr=2', 'https://www.amazon.com.tr/dp/X1']);
+    expect(read).toMatchObject({ ok: true, value: null });
+    expect(await ports.readSellers({ id: 'amazon' } as SourceInfo, 'https://www.amazon.com.tr/dp/X1')).toEqual({ ok: false, blocked: false, error: 'no seller reader' });
+    await expect(ports.readSearch({ id: 'yok' } as SourceInfo, 'https://yok.example/')).rejects.toThrow('unknown source yok');
   });
 });

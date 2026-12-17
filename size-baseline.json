@@ -1,8 +1,8 @@
 {
-  "src": 359946,
+  "src": 359952,
   "srcLines": 8837,
-  "tests": 153535,
-  "testsLines": 2859,
+  "tests": 157040,
+  "testsLines": 2920,
   "raised": [
     {
       "on": "2026-12-11",
@@ -43,6 +43,14 @@
       "tests": 153535,
       "testsLines": 2859,
       "reason": "T7 convergence: helix's lint-ratchet test (report parsing, rule counting, baseline shape) becomes the kit's"
+    },
+    {
+      "on": "2026-12-17",
+      "src": 359952,
+      "srcLines": 8837,
+      "tests": 157040,
+      "testsLines": 2920,
+      "reason": "Coverage reaches the services layer (D4, D13): the extension's ports and the diagnostics capture are tested, and the ports are exported for it"
     }
   ]
 }
