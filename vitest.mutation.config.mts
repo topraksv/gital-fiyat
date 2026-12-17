@@ -1,4 +1,5 @@
 import { defineConfig } from "vitest/config";
+import { BaseSequencer } from "vitest/node";
 
 export default defineConfig({
   test: {
@@ -18,6 +19,16 @@ export default defineConfig({
       "tests/repo/mutation-ratchet.test.ts",
     ],
     environment: "node",
+    // Stryker stops a mutant at its first failing test, and Vitest's order puts
+    // the slowest file first, so a mutant a unit test kills at once still
+    // waited for the benchmark. Fastest first lets the cheap kill come first.
+    sequence: {
+      sequencer: class FastestFirst extends BaseSequencer {
+        override async sort(files: Parameters<BaseSequencer["sort"]>[0]) {
+          return (await super.sort(files)).reverse();
+        }
+      },
+    },
     // Instrumentation, not the tests, makes Vitest's 5-second default too
     // short; the normal gate keeps the default.
     testTimeout: 60_000,
