@@ -4,12 +4,16 @@
     "src/domain/index.ts",
     "src/app/*.ts",
     "src/sources/page.ts",
-    "scripts/**/*.{ts,mjs}"
+    "scripts/**/*.{ts,mjs}",
+    "vitest.mutation.config.mts"
   ],
   "project": [
     "src/**/*.ts",
     "scripts/**/*.{ts,mjs}",
     "tests/**/*.ts"
   ],
-  "ignoreExportsUsedInFile": true
+  "ignoreExportsUsedInFile": true,
+  "ignoreDependencies": [
+    "@stryker-mutator/vitest-files-runner"
+  ]
 }

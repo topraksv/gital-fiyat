@@ -12,15 +12,9 @@ import {
 import type { Memberships } from '../data/settings.ts';
 import type { PricePoint } from '../data/store.ts';
 import { formatPrice, h, safeUrl, timeAgo } from './dom.ts';
+import { listed, type Filters } from './filters.ts';
 import { icon, type IconName } from './icons.ts';
 
-export interface Filters {
-  readonly warranty: 'all' | 'official' | 'no-importer';
-  readonly hideSponsored: boolean;
-  readonly onlyNew: boolean;
-}
-
-export const DEFAULT_FILTERS: Filters = { warranty: 'all', hideSponsored: false, onlyNew: false };
 
 export type Verdict = 'same' | 'different';
 
@@ -58,16 +52,6 @@ const GROUPS: readonly { readonly title: string; readonly hint: string; readonly
   { title: 'Başka modeller', hint: 'Aynı markanın aynı cins başka modelleri.', bands: ['similar', 'weak'] },
 ];
 
-const listed = (s: ScoredOffer): boolean => GROUPS.some((g) => g.bands.includes(s.match.band));
-
-/** Why the list is empty: "not sold" is said only when no store hid, filtered or failed to give a listing. */
-export function emptyText(all: readonly ScoredOffer[], sources: readonly Pick<SourceStatus, 'state'>[]): string {
-  if (all.some(listed)) return 'Seçili filtreye uyan ilan yok; filtreyi kaldırınca görünürler.';
-  if (all.length) return `${all.length} ilan bulundu ama hiçbiri bu ürünle ilgili görünmüyor.`;
-  const tried = sources.filter((s) => s.state !== 'disabled');
-  if (tried.length && tried.every((s) => s.state === 'error' || s.state === 'blocked')) return 'Mağazalara ulaşılamadı. Bağlantını kontrol edip yeniden ara.';
-  return 'Bu ürün mağazalarda bulunamadı.';
-}
 
 const PHASE_LABEL: Readonly<Record<SearchPhase, string>> = {
   search: 'Mağazalar taranıyor',
@@ -112,15 +96,6 @@ const STATE_LABEL: Readonly<Record<SourceStatus['state'], string>> = {
   disabled: 'kapalı',
 };
 
-export function filterResults(results: readonly ScoredOffer[], f: Filters): ScoredOffer[] {
-  return results.filter((s) => {
-    if (f.hideSponsored && s.identity.sponsored) return false;
-    if (f.onlyNew && s.identity.condition !== 'new') return false;
-    if (f.warranty === 'official' && s.identity.warranty !== 'official') return false;
-    if (f.warranty === 'no-importer' && s.identity.warranty === 'importer') return false;
-    return true;
-  });
-}
 
 function thumb(url: string | null | undefined): HTMLElement {
   const src = url ? safeUrl(url) : null;

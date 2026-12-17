@@ -1,8 +1,8 @@
 {
-  "src": 363521,
-  "srcLines": 8896,
-  "tests": 159116,
-  "testsLines": 2945,
+  "src": 365318,
+  "srcLines": 8915,
+  "tests": 184548,
+  "testsLines": 3431,
   "raised": [
     {
       "on": "2026-12-11",
@@ -67,6 +67,14 @@
       "tests": 159116,
       "testsLines": 2945,
       "reason": "D13 devil round fixes: basket quantity, g/kg/ml/lt axis, a light check refuses another product's page (with the page's brand), an unread store keeps its saved offer only when its page reads, the empty list says its cause, a typed target reads Turkish thousands, the image fetch times out"
+    },
+    {
+      "on": "2026-12-17",
+      "src": 365318,
+      "srcLines": 8915,
+      "tests": 184548,
+      "testsLines": 3431,
+      "reason": "D4 coverage of the services layer at 100% (tabs, track, search tests) and D18 the mutation gate (ratchet test), with devil round 2's fixes each holding its own red-then-green case"
     }
   ]
 }

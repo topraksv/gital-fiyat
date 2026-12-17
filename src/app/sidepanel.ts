@@ -12,11 +12,13 @@ import { readProductFromDocument } from '../sources/product-reader.ts';
 import { CARD_PROGRAMS, DEFAULT_SETTINGS, loadSettings, membershipPrograms, saveSettings, type Memberships, type Settings } from '../data/settings.ts';
 import {
   brokenSources,
+  healthOf,
   loadBasket,
   loadFeedback,
   loadHealth,
   loadHistory,
   loadTracked,
+  putBack,
   recordHealth,
   recordHistory,
   removeFeedback,
@@ -25,7 +27,6 @@ import {
   updateTracked,
   type BasketItem,
   type FeedbackRecord,
-  type HealthEntry,
   type PricePoint,
   type TrackedItem,
 } from '../data/store.ts';
@@ -37,10 +38,8 @@ import { h } from '../ui/dom.ts';
 import { fetchHtml } from '../services/fetcher.ts';
 import { icon } from '../ui/icons.ts';
 import { runSearch } from '../services/search.ts';
+import { DEFAULT_FILTERS, emptyText, filterResults, type Filters } from '../ui/filters.ts';
 import {
-  DEFAULT_FILTERS,
-  emptyText,
-  filterResults,
   renderFilters,
   renderHero,
   renderProgress,
@@ -51,7 +50,6 @@ import {
   renderWelcome,
   resetCards,
   type CardActions,
-  type Filters,
   type Verdict,
 } from '../ui/view.ts';
 
@@ -127,10 +125,6 @@ function offerUndo(text: string, undo: () => Promise<void>): void {
   els.message.append(button);
   messageTimer = setTimeout(() => showMessage(''), UNDO_MS);
 }
-
-/** Back where it was, unless another window has put it back already. */
-const putBack = <T extends { readonly id: string }>(list: readonly T[], item: T, at: number): T[] =>
-  list.some((x) => x.id === item.id) ? [...list] : [...list.slice(0, at), item, ...list.slice(at)];
 
 /** Takes an item off a stored list, and offers it back as it was stored, where it was. */
 async function takeOut<T extends { readonly id: string }>(
@@ -325,15 +319,6 @@ async function toggleBasket(): Promise<void> {
 }
 
 /** Once per finished search: price history, source health, and fresh prices for tracked and basket items. */
-function healthOf(s: SearchSnapshot): Record<string, HealthEntry> {
-  const entries: Record<string, HealthEntry> = {};
-  for (const src of s.sources) {
-    if (src.state === 'disabled' || src.state === 'waiting' || src.state === 'running') continue;
-    entries[src.id] = { at: s.startedAt, state: src.state, count: src.count, method: src.method || 'none' };
-  }
-  return entries;
-}
-
 async function recordFinished(s: SearchSnapshot): Promise<void> {
   if (recorded.has(s.startedAt)) return;
   recorded.add(s.startedAt);

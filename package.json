@@ -29,11 +29,14 @@
     "bench:review": "node scripts/bench/review.ts",
     "lexicon": "node scripts/lexicon/build-lexicon.mjs",
     "release:gital": "node scripts/release-gital.mjs",
-    "audit:unused": "npx --yes knip@6.32.0",
-    "audit:duplication": "npx --yes jscpd@5.0.16 src"
+    "test:mutation": "stryker run && node scripts/check-mutation-ratchet.mjs",
+    "test:mutation:ci": "stryker run stryker.ci.config.mjs && node scripts/check-mutation-ratchet.mjs",
+    "mutation:record": "node scripts/check-mutation-ratchet.mjs --record"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
     "@types/chrome": "0.3.10",
     "@types/node": "22.20.2",
     "@vitest/coverage-v8": "5.1.2",

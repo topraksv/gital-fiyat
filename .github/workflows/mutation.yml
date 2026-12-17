@@ -1,0 +1,61 @@
+name: mutation
+
+# The mutation gate (.claude/rules/mutation-gate.md) over src/domain, the word tables aside. Every relevant push
+# mutates the whole scope: nothing deploys from here, so nothing waits on it, and a diff-scoped base would need
+# the last green run's SHA (docs/ARCHITECTURE.md, decision 27).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "scripts/**"
+      - "*.mjs"
+      - "*.mts"
+      - "package*.json"
+      - ".npmrc"
+      - ".nvmrc"
+      - "tsconfig*.json"
+      - "mutation-baseline.json"
+      - ".github/workflows/mutation.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mutation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    env:
+      # The empty tree: every file in scope counts as changed.
+      MUTATION_BASE_SHA: 4b825dc642cb6eb9a060e54bf8d69288fbee4904
+      MUTATION_HEAD_SHA: ${{ github.sha }}
+      MUTATION_EVENT_NAME: push
+      MUTATION_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run test:mutation:ci
+      # The ratchet names the files that fell; the surviving mutants that explain why are in this report.
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-report-${{ github.run_id }}-shard${{ matrix.shard }}
+          path: reports/mutation
+          retention-days: 7
+          if-no-files-found: ignore

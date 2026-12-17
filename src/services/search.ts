@@ -1,10 +1,12 @@
-import { runSearch as runEngineSearch, type SearchPorts, type SearchRequest, type SearchSnapshot, type ScoreOptions } from '../domain/index.ts';
+import { rankOffers, runSearch as runEngineSearch, type SearchPorts, type SearchRequest, type SearchSnapshot, type ScoreOptions } from '../domain/index.ts';
 import type { Settings } from '../data/settings.ts';
 import { readProductFromDocument } from '../sources/product-reader.ts';
 import { SOURCES, sourceById } from '../sources/registry.ts';
 import type { SourceAdapter } from '../sources/types.ts';
-import { fetchHtml, noteParse, type FetchPurpose, type FetchResult } from './fetcher.ts';
+import { allowTabs, fetchHtml, noteParse, type FetchPurpose, type FetchResult } from './fetcher.ts';
+import { offersToKeep } from '../data/watch.ts';
 import { imageFingerprint } from './images.ts';
+import type { FullSearchResult, Message, ParsedProduct } from './messages.ts';
 
 const parseDoc = (html: string): Document => new DOMParser().parseFromString(html, 'text/html');
 
@@ -74,4 +76,35 @@ export function runSearch(
   scoreOptions?: () => ScoreOptions,
 ): Promise<void> {
   return runEngineSearch(request, settings, extensionPorts(signal), onUpdate, signal, scoreOptions);
+}
+
+/** A tracked offer's store page, read for the service worker, which has no DOM. */
+export function parseProduct(html: string, url: string): ParsedProduct {
+  const page = readProductFromDocument(parseDoc(html), url);
+  return { ok: Boolean(page), price: page?.price ?? null, inStock: page?.inStock ?? null, title: page?.listing.title ?? null, brand: page?.listing.brand ?? null };
+}
+
+/** A tracked item's 6-hourly full search, run in the offscreen document without opening tabs. */
+export async function backgroundSearch(message: Extract<Message, { type: 'full-search' }>): Promise<FullSearchResult> {
+  allowTabs(false);
+  let last = null as SearchSnapshot | null;
+  const settings = {
+    ...message.settings,
+    // Sources drawn in a tab cannot run in the background.
+    disabledSources: [...message.settings.disabledSources, ...SOURCES.filter((s) => s.renderInTab).map((s) => s.id)],
+    verifyTop: Math.min(message.settings.verifyTop, 4),
+  };
+  try {
+    await runSearch(message.request, settings, (s) => (last = s), new AbortController().signal, () => message.options);
+    // The engine's last update is its 'done', which only a cancelled run skips, and this run is never cancelled.
+    const snap = last as unknown as SearchSnapshot;
+    const unread = [
+      ...SOURCES.filter((s) => s.renderInTab).map((s) => s.id),
+      ...snap.sources.filter((s) => s.state === 'blocked' || s.state === 'error').map((s) => s.id),
+    ];
+    // A run that reached no store is no search: the saved offers are read again on their own pages.
+    return { ok: snap.sources.some((s) => s.state === 'ok' || s.state === 'empty'), offers: offersToKeep(rankOffers(snap.results)), unread };
+  } catch (e) {
+    return { ok: false, offers: [], unread: [], error: String(e) };
+  }
 }

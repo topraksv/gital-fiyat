@@ -7,6 +7,12 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 
 ## 0.5.0
 
+- Takipteki bir ürünün fiyatı ve stoğu aynı anda değişince tek bildirim geliyor, ikincisi birincisini silmiyor.
+- Bildirime tıklayınca stokta olan en ucuz ilan açılıyor; tükenmiş bir ilan açılmıyor.
+- Tükenen bir ilanın sayfası fiyat göstermese de stok durumu okunuyor ve "Stoğa girdi" bildirimi doğru geliyor.
+- "7,25 ml", "1.25 kg", "8.25W" gibi ondalık ölçüler artık 25 olarak okunmuyor; 1,25 kg ile 1250 g aynı sayılıyor.
+- "1.000 ml" ile "1000 ml", "2.200 W" ile "2200 W" aynı ölçü sayılıyor.
+- Arka plan kontrolü, siteye engel koyan mağazaları gizli sekmede açmaya çalışmıyor.
 - Sepette birden fazla adet alınan üründe en ucuz mağaza, kargo bir kez sayılarak seçiliyor.
 - Gram, kilogram, litre ve mililitre farkı olan ürünler (200 gr ile 100 gr, 1 lt ile 500 ml) artık "aynı ürün" sayılmıyor; 1 kg ile 1000 g aynı sayılıyor.
 - Takipteki bir ilan başka bir ürünün sayfasına dönmüşse o sayfanın fiyatı ilana yazılmıyor.

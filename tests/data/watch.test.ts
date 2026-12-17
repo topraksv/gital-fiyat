@@ -2,12 +2,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BasketItem, SavedOffer, TrackedItem } from '../../src/data/store.ts';
 import { applyOffers, basketNote, bestOf, keptThroughSearch, mergeBasket, mergeChecked, offersToKeep, readAgain, storeOf } from '../../src/data/watch.ts';
 import {
-  brokenSources, loadBasket, loadFeedback, loadHealth, loadHistory, loadTracked, recordHealth, recordHistory, removeFeedback, saveFeedback,
+  brokenSources, healthOf, loadBasket, loadFeedback, loadHealth, loadHistory, loadTracked, putBack, recordHealth, recordHistory, removeFeedback, saveFeedback,
   updateBasket, updateTracked, type FeedbackRecord,
 } from '../../src/data/store.ts';
 import { installmentText, maxInstallments } from '../../src/domain/installments.ts';
-import { extractIdentity, scoreOffers } from '../../src/domain/index.ts';
+import { extractIdentity, scoreOffers, type SearchSnapshot } from '../../src/domain/index.ts';
 import { makeOffer } from '../../src/sources/parse-utils.ts';
+import { stubBrowser, unreadable } from '../fixtures/browser.ts';
 
 const offer = (id: string, cost: number | null, inStock: boolean | null = true, store = id): SavedOffer => ({
   id, title: id, url: `https://example.test/${id}`, sourceId: 'x', store, price: cost, cost, shipping: 0, inStock,
@@ -143,7 +144,6 @@ describe('what is kept of a search', () => {
   const source = { id: 't', name: 'Test', kind: 'store' } as const;
   const listing = (title: string, price: number | null, seller: string | null = null) =>
     makeOffer(source, { title, url: `https://shop.example/${encodeURIComponent(title)}`, price, seller });
-  const reference = extractIdentity({ title: 'Arzum AR3149 Teacharm Çay Makinesi', color: 'Sorgül Buğdayı' });
 
   it('names the store as the seller row does', () => {
     expect(storeOf({ seller: null, sourceName: 'Akakçe', sourceKind: 'aggregator' })).toBe('Akakçe');
@@ -153,6 +153,7 @@ describe('what is kept of a search', () => {
   });
 
   it('keeps the offers a price is quoted from: the sure ones, else the same ones, else the near ones', () => {
+    const reference = extractIdentity({ title: 'Arzum AR3149 Teacharm Çay Makinesi', color: 'Sorgül Buğdayı' });
     const sure = scoreOffers(reference, [listing('Arzum AR3149 Teacharm Çay Makinesi, Sorgül Buğdayı', 2000, 'Mağaza'), listing('ARZUM AR3149 Teacharm Çay Makinesi', 1500), listing('Arzum AR3149 Teacharm Çay Makinesi, Sorgül Buğdayı', null)]);
     expect(offersToKeep(sure)).toMatchObject([{ store: 'Test · Mağaza', cost: 2000, price: 2000, sourceId: 't' }]);
     const same = scoreOffers(reference, [listing('ARZUM AR3149 Teacharm Çay Makinesi', 1500), listing('Arzum AR3149 Teacharm Çay Makinesi Kırmızı', 1700)]);
@@ -165,31 +166,6 @@ describe('what is kept of a search', () => {
 
 describe('the stored lists', () => {
   afterEach(() => vi.unstubAllGlobals());
-  const tick = () => new Promise((done) => setTimeout(done, 0));
-  const unreadable = new Error('storage unavailable');
-
-  /** The browser's storage, slow enough for changes to interleave, and its lock manager as the worker and the panel share it. */
-  function stubBrowser(stored: Record<string, unknown>, readable = true) {
-    vi.stubGlobal('chrome', {
-      storage: {
-        local: {
-          get: async (key: string) => (await tick(), readable ? { [key]: stored[key] } : Promise.reject(unreadable)),
-          set: async (v: Record<string, unknown>) => void (await tick(), Object.assign(stored, v)),
-        },
-      },
-    });
-    const held = new Map<string, Promise<unknown>>();
-    vi.stubGlobal('navigator', {
-      locks: {
-        request: (name: string, run: () => Promise<unknown>) => {
-          const next = (held.get(name) ?? Promise.resolve()).then(run);
-          held.set(name, next.catch(() => undefined));
-          return next;
-        },
-      },
-    });
-    return stored;
-  }
   const point = (at: number) => ({ at, best: 1, store: 's' });
   const basket = { id: 'b', title: 'Ürün', quantity: 2, request: { listing: { title: 'Ürün' } }, offers: [] };
 
@@ -229,6 +205,15 @@ describe('the stored lists', () => {
     expect(await removeFeedback('r', 'd')).toEqual([verdict('c', 3)]);
     expect(await updateBasket((list) => [...list, basket])).toHaveLength(1);
     expect(await loadBasket()).toHaveLength(1);
+  });
+
+  it('records the health of the sources that ran to an answer, and puts an undone removal back once', () => {
+    const source = (id: string, state: string, method = '') => ({ id, state, count: 2, method });
+    const snap = { startedAt: 7, sources: ['disabled', 'waiting', 'running'].map((s) => source(s, s)).concat(source('ok', 'ok', 'cards'), source('blocked', 'blocked')) };
+    expect(healthOf(snap as unknown as SearchSnapshot)).toEqual({ ok: { at: 7, state: 'ok', count: 2, method: 'cards' }, blocked: { at: 7, state: 'blocked', count: 2, method: 'none' } });
+    const [a, b, c] = ['a', 'b', 'c'].map((id) => ({ id }));
+    expect(putBack([a!, c!], b!, 1)).toEqual([a, b, c]);
+    expect(putBack([a!, b!], b!, 0), 'another window put it back').toEqual([a, b]);
   });
 
   it('keeps a product\'s price history 180 days, an hour apart, 300 points long, and 500 products', async () => {

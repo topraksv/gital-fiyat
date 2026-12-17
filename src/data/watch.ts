@@ -30,10 +30,13 @@ export function offersToKeep(results: readonly ScoredOffer[], limit = 8): SavedO
   }));
 }
 
+/** The offer to open: one not out of stock first, then the cheapest. */
+export const topOffer = (offers: readonly SavedOffer[]): SavedOffer | undefined =>
+  [...offers].sort((a, b) => Number(a.inStock === false) - Number(b.inStock === false) || (a.cost ?? Infinity) - (b.cost ?? Infinity))[0];
+
 export function bestOf(offers: readonly SavedOffer[]): { best: number | null; store: string | null } {
-  const available = offers.flatMap((o) => (o.cost !== null && o.inStock !== false ? [{ cost: o.cost, store: o.store }] : []));
-  const top = available.sort((a, b) => a.cost - b.cost)[0];
-  return { best: top?.cost ?? null, store: top?.store ?? null };
+  const top = topOffer(offers);
+  return top && top.cost !== null && top.inStock !== false ? { best: top.cost, store: top.store } : { best: null, store: null };
 }
 
 /** Applies fresh offers to a tracked item: new best price, history point, and what to tell the owner. */
@@ -76,14 +79,16 @@ export const keptThroughSearch = (saved: readonly SavedOffer[], found: readonly 
     (o) => (unread.includes(o.sourceId) || unread.includes(o.id.split(':')[0]!)) && !found.some((f) => f.id === o.id || f.url === o.url),
   );
 
-/** A store page read again: its price, and whether it is in stock. */
+/** A store page read again: its price or its stock, or both. */
 export function readAgain(
   offer: SavedOffer,
-  page: { readonly price: number; readonly inStock: boolean | null; readonly title?: string | null; readonly brand?: string | null },
+  page: { readonly price: number | null; readonly inStock: boolean | null; readonly title?: string | null; readonly brand?: string | null },
 ): SavedOffer {
   // A page that now shows another product or option (a redirect, a default variant) is not this offer's price,
   // as the search refuses it; the 6-hour search reads it again (ARCHITECTURE 16).
   if (page.title && decide(extractIdentity({ title: offer.title }), extractIdentity({ title: page.title, brand: page.brand })).group !== 'same') return offer;
+  // A sold-out page often shows no price: what it says of stock is still read.
+  if (page.price === null) return page.inStock === null ? offer : { ...offer, inStock: page.inStock };
   const everyone = page.price + (offer.shipping ?? 0);
   // A member price (Trendyol Plus, Akakçe's "Premium" row) is not on the page and is a price of its own, not a
   // discount off it: it stands until everyone's price falls under it, and the next search reads it again. A

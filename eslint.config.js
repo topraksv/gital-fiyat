@@ -3,7 +3,7 @@ import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist/", "coverage/", "reports/", "reference/", "bench/", "node_modules/", "src/domain/dictionaries/*-data.ts"] },
+  { ignores: ["dist/", "coverage/", "reports/", "reference/", "bench/", "node_modules/", ".stryker-tmp/", "src/domain/dictionaries/*-data.ts"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

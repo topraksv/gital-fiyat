@@ -78,20 +78,27 @@ describe('readers on pages captured in the owner’s browser', () => {
 
 describe('the Geseus search, all captured sources together', () => {
   // The owner's report: a metal detergent bucket was shown as "Birebir aynı" at 100%.
-  const ref = extractIdentity({ title: 'Geseus Sensörlü Çöp Kovası Plastik 12 Litre + Deterjan Hazneli Silikon Klozet Fırçası - Fiyatı', brand: 'Geseus' });
-  const offers = SOURCES.filter((s) => ['trendyol', 'hepsiburada', 'n11', 'pttavm', 'teknosa', 'ikea'].includes(s.id)).flatMap(
-    (s) => s.parseSearch(page(`${s.id}-search`), s.searchUrl('x')).offers,
-  );
-  const ranked = rankOffers(scoreOffers(ref, offers));
+  const ref = () => extractIdentity({ title: 'Geseus Sensörlü Çöp Kovası Plastik 12 Litre + Deterjan Hazneli Silikon Klozet Fırçası - Fiyatı', brand: 'Geseus' });
+  // Built at first use: work done at collection makes every mutant it reaches static for Stryker. Kept once, since a covering file runs whole.
+  let memo: ReturnType<typeof rankOffers> | undefined;
+  const ranked = () =>
+    (memo ??= rankOffers(
+      scoreOffers(
+        ref(),
+        SOURCES.filter((s) => ['trendyol', 'hepsiburada', 'n11', 'pttavm', 'teknosa', 'ikea'].includes(s.id)).flatMap(
+          (s) => s.parseSearch(page(`${s.id}-search`), s.searchUrl('x')).offers,
+        ),
+      ),
+    ));
 
   it('lists only the 12-litre set as the same product', () => {
-    const same = ranked.filter((s) => s.match.band === 'same');
+    const same = ranked().filter((s) => s.match.band === 'same');
     expect(same.length).toBeGreaterThanOrEqual(3);
     for (const s of same) expect(s.offer.title).toMatch(/12 Litre/);
   });
 
   it('keeps the 18-litre set as "Neredeyse aynı" with the capacity named', () => {
-    const big = ranked.filter((s) => /18 Litre/.test(s.offer.title));
+    const big = ranked().filter((s) => /18 Litre/.test(s.offer.title));
     expect(big.length).toBeGreaterThan(0);
     for (const s of big) {
       expect(s.match.band).toBe('near');
@@ -101,8 +108,8 @@ describe('the Geseus search, all captured sources together', () => {
 
   it('never calls a detergent bucket, the slim 9-litre bin or another product the same', () => {
     const detergent = extractIdentity({ title: 'Yıldıray Metal Metal Bölmeli Çamaşır Bulaşık Deterjan Kovası Krem Tek Ebat', price: 899 });
-    expect(decide(ref, detergent).sameProduct).toBe(false);
-    for (const s of ranked.filter((x) => /Slim|9 Lt/.test(x.offer.title))) expect(s.match.sameProduct).toBe(false);
+    expect(decide(ref(), detergent).sameProduct).toBe(false);
+    for (const s of ranked().filter((x) => /Slim|9 Lt/.test(x.offer.title))) expect(s.match.sameProduct).toBe(false);
   });
 });
 

@@ -6,15 +6,14 @@ import { writes } from '../../src/domain/matching/decide.ts';
 import type { Offer } from '../../src/domain/index.ts';
 import { GOLDEN } from '../fixtures/golden.ts';
 
-const ref = extractIdentity({ title: 'Apple iPhone 17 Pro 256 GB Kozmik Turuncu' });
+const ref = () => extractIdentity({ title: 'Apple iPhone 17 Pro 256 GB Kozmik Turuncu' });
 
 describe('golden set', () => {
   for (const group of GOLDEN) {
     describe(group.reference.title, () => {
-      const ref = extractIdentity(group.reference);
       for (const c of group.cases) {
         it(`${c.name} → ${c.band}`, () => {
-          const r = decide(ref, extractIdentity(c.candidate));
+          const r = decide(extractIdentity(group.reference), extractIdentity(c.candidate));
           const detail = `%${r.score} ${r.band} | ${r.reasons.map((x) => x.text).join('; ')}`;
           expect(r.band, detail).toBe(c.band);
         });
@@ -51,8 +50,8 @@ describe("owner's ordering", () => {
 
 describe('signals beyond the title', () => {
   it('reads the color from the photo when the title has none', () => {
-    const blue = decide(ref, extractIdentity({ title: 'Apple iPhone 17 Pro 256 GB', imageColor: 'blue' }));
-    const orange = decide(ref, extractIdentity({ title: 'Apple iPhone 17 Pro 256 GB', imageColor: 'orange' }));
+    const blue = decide(ref(), extractIdentity({ title: 'Apple iPhone 17 Pro 256 GB', imageColor: 'blue' }));
+    const orange = decide(ref(), extractIdentity({ title: 'Apple iPhone 17 Pro 256 GB', imageColor: 'orange' }));
     expect(blue.band).toBe('near');
     expect(orange.band).toBe('same');
   });
@@ -92,7 +91,7 @@ describe('ranking', () => {
 
   it('puts the cheapest same product first and similar products after', () => {
     const ranked = rankOffers(
-      scoreOffers(ref, [
+      scoreOffers(ref(), [
         offer('a', 'iPhone 17 Pro Max 256 GB Kozmik Turuncu', 105999),
         offer('b', 'Apple iPhone 17 Pro 256GB Kozmik Turuncu', 99999, 50),
         offer('c', 'iPhone 17 Pro 256 GB Kozmik Turuncu', 98499),
@@ -104,7 +103,7 @@ describe('ranking', () => {
   });
 
   it('hides a same-product offer far below the others', () => {
-    const scored = scoreOffers(ref, [
+    const scored = scoreOffers(ref(), [
       offer('a', 'iPhone 17 Pro 256 GB Kozmik Turuncu', 98499),
       offer('b', 'iPhone 17 Pro 256 GB Kozmik Turuncu', 99999),
       offer('c', 'iPhone 17 Pro 256 GB Kozmik Turuncu', 101000),
@@ -140,8 +139,8 @@ describe("the owner's verdicts and accepted differences", () => {
 
   it('does not penalize a difference the owner accepts', () => {
     const cand = extractIdentity({ title: 'Apple iPhone 17 Pro 256 GB Gümüş' });
-    expect(decide(ref, cand).band).toBe('near');
-    expect(decide(ref, cand, { ignoreColor: true }).band).toBe('same');
+    expect(decide(ref(), cand).band).toBe('near');
+    expect(decide(ref(), cand, { ignoreColor: true }).band).toBe('same');
   });
 
   it('uses the price of a membership the owner has', () => {
@@ -167,6 +166,14 @@ describe('what decides a pair, axis by axis', () => {
     expect(pair('Nescafe Gold 200 gr', 'Nescafe Gold 100 gr')).toEqual(['family', 'weight']);
     expect(pair('Toz Şeker 1 kg', 'Toz Şeker 1000 g')).toEqual(['family']);
     expect(pair('Pınar Süt 1 lt', 'Pınar Süt 500 ml')).toEqual(['family', 'volume']);
+    // A decimal is read whole, its fraction never as the value.
+    expect(pair('The Ordinary Serum 7,25 ml', 'The Ordinary Serum 25 ml')).toEqual(['family', 'volume']);
+    expect(pair('Royal Canin Mini Adult 1.25 kg', 'Royal Canin Mini Adult 25 kg')).toEqual(['family', 'weight']);
+    expect(pair('Royal Canin Mini Adult 1.25 kg', 'Royal Canin Mini Adult 1250 g')).toEqual(['family']);
+    expect(pair('Philips LED Ampul 8.25W E27', 'Philips LED Ampul 25W E27')).toEqual(['family', 'power']);
+    // Three digits after a dot in millilitres or watts are thousands, as Turkish writes them.
+    expect(pair('Fairy Bulaşık Deterjanı 1.000 ml', 'Fairy Bulaşık Deterjanı 1000 ml')).toEqual(['family']);
+    expect(pair('Philips Su Isıtıcı 2.200 W', 'Philips Su Isıtıcı 2000 W')).toEqual(['family', 'power']);
     // A title may write both units; a rate or a memory pair is no weight.
     expect(pair('Tefal Blender 600 ml', 'Tefal Blender 1.5 lt 600 ml')).toEqual(['family']);
     expect(pair('Philips Ütü DST5010 40g/dk Sürekli Buhar', 'Philips Ütü DST5010 160 g Şok Buhar')).toEqual(['family']);

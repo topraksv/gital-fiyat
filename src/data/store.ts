@@ -1,4 +1,4 @@
-import type { Feedback, ListingInput } from '../domain/index.ts';
+import type { Feedback, ListingInput, SearchSnapshot } from '../domain/index.ts';
 
 /**
  * Everything the extension keeps in the browser (chrome.storage.local). Nothing leaves the computer.
@@ -155,3 +155,17 @@ export function brokenSources(health: Readonly<Record<string, HealthEntry[]>>): 
     .filter(([, list]) => list.length >= 3 && list.slice(-3).every((e) => e.method === 'none' && e.state !== 'blocked' && e.state !== 'disabled'))
     .map(([id]) => id);
 }
+
+/** A finished search's sources as health entries: those that ran to an answer, for `recordHealth`. */
+export function healthOf(s: SearchSnapshot): Record<string, HealthEntry> {
+  const entries: Record<string, HealthEntry> = {};
+  for (const src of s.sources) {
+    if (src.state === 'disabled' || src.state === 'waiting' || src.state === 'running') continue;
+    entries[src.id] = { at: s.startedAt, state: src.state, count: src.count, method: src.method || 'none' };
+  }
+  return entries;
+}
+
+/** An item taken off a stored list, back where it was, unless another window has put it back already. */
+export const putBack = <T extends { readonly id: string }>(list: readonly T[], item: T, at: number): T[] =>
+  list.some((x) => x.id === item.id) ? [...list] : [...list.slice(0, at), item, ...list.slice(at)];

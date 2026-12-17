@@ -129,7 +129,7 @@ describe('pool-level relevance', () => {
       verified: false,
     };
   };
-  const ref = extractIdentity({ title: 'Karcher SC 2 EasyFix Buharlı Temizleyici', price: 6599 });
+  const ref = () => extractIdentity({ title: 'Karcher SC 2 EasyFix Buharlı Temizleyici', price: 6599 });
   const bandOf = (list: ReturnType<typeof scoreOffers>, title: string) => list.find((s) => s.offer.title === title)?.match.band;
 
   it('an everyday English word of the model name counts when a fair share of the listings write it', () => {
@@ -151,7 +151,7 @@ describe('pool-level relevance', () => {
       otherKind: 'Philips Airfryer 3000 Serisi NA350/03 9 lt Yağsız Fritöz',
       otherAccessory: 'Samsung Galaxy Watch 7 44Mm Ultra Dönüştürücü Kasa Koruyucu',
     };
-    const scored = scoreOffers(ref, [
+    const scored = scoreOffers(ref(), [
       offer(titles.same, 6999),
       offer(titles.otherModel, 7100),
       offer(titles.accessory, 431),
@@ -164,9 +164,9 @@ describe('pool-level relevance', () => {
 
   it('hides a lone listing of the product far under the rest, not a campaign several sellers share', () => {
     const lone = 'Karcher SC2 Easyfix Buharlı Temizleyici';
-    const scored = scoreOffers(ref, [offer('Karcher SC 2 EasyFix Buharlı Temizleyici', 6999), offer('Karcher SC 2 EasyFix Buharlı Temizlik Makinesi', 7200), offer(lone, 2100)]);
+    const scored = scoreOffers(ref(), [offer('Karcher SC 2 EasyFix Buharlı Temizleyici', 6999), offer('Karcher SC 2 EasyFix Buharlı Temizlik Makinesi', 7200), offer(lone, 2100)]);
     expect(bandOf(scored, lone)).toBe('unrelated');
-    const campaign = scoreOffers(ref, [
+    const campaign = scoreOffers(ref(), [
       offer('Karcher SC 2 EasyFix Buharlı Temizleyici', 3000),
       offer('Karcher SC2 Easyfix Buharlı Temizleyici', 3100),
       offer('Karcher SC 2 EasyFix Buharlı Temizlik Makinesi', 7200),
@@ -174,7 +174,7 @@ describe('pool-level relevance', () => {
     expect(campaign.every((s) => s.match.band === 'same')).toBe(true);
     // Two fakes do not cover each other, and another option is judged among its own listings.
     const run = ['Karcher SC 2 EasyFix Buharlı Temizleyici', 'Karcher SC2 Easyfix Buharlı Temizleyici', 'Karcher SC 2 EasyFix Buharlı Temizlik Makinesi'];
-    const fakes = scoreOffers(ref, [offer(run[0] as string, 2000), offer(run[1] as string, 3700), ...[6999, 7100, 7200, 7300].map((p) => offer(run[2] as string, p))]);
+    const fakes = scoreOffers(ref(), [offer(run[0] as string, 2000), offer(run[1] as string, 3700), ...[6999, 7100, 7200, 7300].map((p) => offer(run[2] as string, p))]);
     expect(fakes.find((s) => s.netPrice === 2000)?.match.band).toBe('unrelated');
     const yellow = extractIdentity({ title: 'Karcher SC 2 EasyFix Buharlı Temizleyici Sarı', price: 6599 });
     const white = scoreOffers(yellow, [1500, 6999, 7100, 7200].map((p) => offer('Karcher SC 2 EasyFix Buharlı Temizleyici Beyaz', p)));
@@ -185,16 +185,16 @@ describe('pool-level relevance', () => {
     // The two closest by their words come last, so only a sort by content keeps them.
     const closest = ['Karcher SC 2 Deluxe EasyFix Buharlı Temizleyici', 'Karcher SC 2 Plus EasyFix Buharlı Temizleyici'];
     const others = [...Array.from({ length: 20 }, (_, i) => offer(`Karcher SC ${i + 3} Premium Buharlı Temizleyici`, 9000 + i)), ...closest.map((t) => offer(t, 9100))];
-    const scarce = scoreOffers(ref, [offer('Karcher SC 2 EasyFix Buharlı Temizleyici', 6999), ...others]);
+    const scarce = scoreOffers(ref(), [offer('Karcher SC 2 EasyFix Buharlı Temizleyici', 6999), ...others]);
     expect(scarce.filter((s) => s.match.band === 'weak')).toHaveLength(OTHER_MODEL_LIMIT);
     for (const title of closest) expect(bandOf(scarce, title), title).toBe('weak');
     // A match that measured none of its words is taken to share none: it goes before those that share some.
-    const unmeasured = judgeOffers(ref, [offer('Karcher SC 2 EasyFix Buharlı Temizleyici', 6999), ...others]).map((s) => (closest.includes(s.offer.title) ? { ...s, match: { ...s.match, contentF1: undefined } } : s));
-    const hidden = applyRelevance(ref, unmeasured);
+    const unmeasured = judgeOffers(ref(), [offer('Karcher SC 2 EasyFix Buharlı Temizleyici', 6999), ...others]).map((s) => (closest.includes(s.offer.title) ? { ...s, match: { ...s.match, contentF1: undefined } } : s));
+    const hidden = applyRelevance(ref(), unmeasured);
     for (const title of closest) expect(bandOf(hidden, title), title).toBe('unrelated');
     expect(hidden.filter((s) => s.match.band === 'weak')).toHaveLength(OTHER_MODEL_LIMIT);
     const found = ['Karcher SC 2 EasyFix Buharlı Temizleyici', 'Karcher SC 2 EasyFix Buharlı Temizlik Makinesi', 'Karcher SC2 Easyfix Buharlı Temizleyici'].map((t) => offer(t, 6999));
-    expect(scoreOffers(ref, [...found, ...others]).filter((s) => s.match.band === 'weak')).toHaveLength(0);
+    expect(scoreOffers(ref(), [...found, ...others]).filter((s) => s.match.band === 'weak')).toHaveLength(0);
   });
 
   it('typed text lists one row per model, the most sold first, without parts and with an honest cheapest price', () => {

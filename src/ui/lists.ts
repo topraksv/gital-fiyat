@@ -1,5 +1,5 @@
 import { MATERIAL_LABEL, parseTrPrice, planBasket, type ScoredOffer } from '../domain/index.ts';
-import { basketLines } from '../data/watch.ts';
+import { basketLines, topOffer } from '../data/watch.ts';
 import type { BasketItem, TrackedItem } from '../data/store.ts';
 import { formatPrice, h, safeUrl, timeAgo } from './dom.ts';
 import { icon } from './icons.ts';
@@ -50,7 +50,7 @@ export function renderTracked(el: HTMLElement, items: readonly TrackedItem[], a:
     search.addEventListener('click', () => a.onSearch(item));
     const remove = h('button', { type: 'button', class: 'button ghost danger' }, icon('trash', 13), 'Bırak');
     remove.addEventListener('click', () => a.onRemove(item));
-    const best = [...item.offers].sort((x, y) => (x.cost ?? Infinity) - (y.cost ?? Infinity))[0];
+    const best = topOffer(item.offers);
     return h(
       'article',
       { class: 'list-card' },

@@ -17,6 +17,7 @@ node_modules/
 # Test and analysis output
 /coverage/
 /reports/
+/.stryker-tmp/
 .eslintcache
 
 

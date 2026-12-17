@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DOMParser as LinkedomParser } from 'linkedom';
 import { DEFAULT_SETTINGS } from '../../src/data/settings.ts';
 import type { SearchSnapshot, SourceInfo } from '../../src/domain/index.ts';
-import { extensionPorts, redirectTarget, runSearch } from '../../src/services/search.ts';
+import { backgroundSearch, extensionPorts, parseProduct, redirectTarget, runSearch } from '../../src/services/search.ts';
+import { SOURCES } from '../../src/sources/registry.ts';
 import { page } from '../fixtures/page.ts';
 
 const akakceSearch = page('akakce-search');
@@ -68,6 +69,47 @@ describe('runSearch with captured pages', () => {
     // The Vatan product page in the fixtures shows another product: it must not overwrite the offer.
     const vatanOffer = snap.results.find((s) => s.offer.sourceId === 'vatan' && s.offer.title.includes('17 Pro Max 256 GB'));
     expect(vatanOffer?.offer.verified).toBe(false);
+  });
+});
+
+describe('the offscreen document', () => {
+  const sent: unknown[] = [];
+  const served = (answer: (url: string) => { status: number; html: string }) => {
+    vi.stubGlobal('DOMParser', LinkedomParser);
+    vi.stubGlobal('fetch', async (url: string) => {
+      const r = answer(url);
+      return { ok: r.status === 200, status: r.status, url, text: async () => r.html };
+    });
+    vi.stubGlobal('chrome', { runtime: { sendMessage: async (m: unknown) => (sent.push(m), { ok: false, error: 'test: no tabs' }) } });
+  };
+  const search = (patch: object = {}) => ({
+    type: 'full-search' as const,
+    request: { listing: { title: 'Apple iPhone 17 Pro Max 256 GB Kozmik Turuncu (Apple Türkiye Garantili)' } },
+    settings: { ...DEFAULT_SETTINGS, queriesPerSource: 1 },
+    options: {},
+    ...patch,
+  });
+  const drawnInTabs = SOURCES.filter((s) => s.renderInTab).map((s) => s.id);
+
+  it('reads a store page for the worker, and a page with no product as none', () => {
+    vi.stubGlobal('DOMParser', LinkedomParser);
+    expect(parseProduct(vatanProduct, 'https://www.vatanbilgisayar.com/p.html')).toMatchObject({ ok: true, price: expect.any(Number), title: expect.any(String) });
+    expect(parseProduct('<html><body>yok</body></html>', 'https://x.example/')).toEqual({ ok: false, price: null, inStock: null, title: null, brand: null });
+  });
+
+  it("runs a tracked item's full search without tabs, and calls a run that reached no store or failed no search", async () => {
+    served(fakeFetch);
+    const found = await backgroundSearch(search());
+    expect(found.ok).toBe(true);
+    expect(found.offers.length).toBeGreaterThan(0);
+    expect(found.unread).toEqual([...drawnInTabs, 'trendyol', 'hepsiburada', 'n11', 'pttavm', 'teknosa', 'gurgencler']);
+    expect(sent, 'a blocked store is never opened in a tab').toEqual([]);
+
+    served(() => ({ status: 403, html: BLOCKED }));
+    expect(await backgroundSearch(search({ request: { listing: { title: 'Samsung Galaxy S25 Ultra 512 GB' } } }))).toMatchObject({ ok: false, offers: [] });
+
+    const failing = Object.defineProperty(search(), 'options', { get: () => { throw new Error('verdicts unreadable'); } });
+    expect(await backgroundSearch(failing)).toEqual({ ok: false, offers: [], unread: [], error: 'Error: verdicts unreadable' });
   });
 });
 
