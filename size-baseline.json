@@ -1,8 +1,8 @@
 {
-  "src": 359952,
-  "srcLines": 8837,
-  "tests": 157042,
-  "testsLines": 2920,
+  "src": 363521,
+  "srcLines": 8896,
+  "tests": 159116,
+  "testsLines": 2945,
   "raised": [
     {
       "on": "2026-12-11",
@@ -59,6 +59,14 @@
       "tests": 157042,
       "testsLines": 2920,
       "reason": "Coverage reaches the services layer (D4, D13): the diagnostics test's placeholder token is low-entropy, so gitleaks does not read it as a key"
+    },
+    {
+      "on": "2026-12-17",
+      "src": 363521,
+      "srcLines": 8896,
+      "tests": 159116,
+      "testsLines": 2945,
+      "reason": "D13 devil round fixes: basket quantity, g/kg/ml/lt axis, a light check refuses another product's page (with the page's brand), an unread store keeps its saved offer only when its page reads, the empty list says its cause, a typed target reads Turkish thousands, the image fetch times out"
     }
   ]
 }

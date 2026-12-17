@@ -1,4 +1,4 @@
-import { planBasket, quotable, type BasketLine, type ScoredOffer } from '../domain/index.ts';
+import { decide, extractIdentity, planBasket, quotable, type BasketLine, type ScoredOffer } from '../domain/index.ts';
 import type { BasketItem, PricePoint, SavedOffer, TrackedItem } from './store.ts';
 
 /**
@@ -66,8 +66,24 @@ export function applyOffers(item: TrackedItem, offers: readonly SavedOffer[], at
   };
 }
 
+/**
+ * The saved offers a background search leaves standing: one of a source it could not read is read again on its
+ * own page, so a store the search never reached neither drops out nor returns as a false drop.
+ */
+export const keptThroughSearch = (saved: readonly SavedOffer[], found: readonly SavedOffer[], unread: readonly string[]): SavedOffer[] =>
+  saved.filter(
+    // An offer followed from Akakçe is saved under its store but keeps its finder in the id ("akakce:pg-…").
+    (o) => (unread.includes(o.sourceId) || unread.includes(o.id.split(':')[0]!)) && !found.some((f) => f.id === o.id || f.url === o.url),
+  );
+
 /** A store page read again: its price, and whether it is in stock. */
-export function readAgain(offer: SavedOffer, page: { readonly price: number; readonly inStock: boolean | null }): SavedOffer {
+export function readAgain(
+  offer: SavedOffer,
+  page: { readonly price: number; readonly inStock: boolean | null; readonly title?: string | null; readonly brand?: string | null },
+): SavedOffer {
+  // A page that now shows another product or option (a redirect, a default variant) is not this offer's price,
+  // as the search refuses it; the 6-hour search reads it again (ARCHITECTURE 16).
+  if (page.title && decide(extractIdentity({ title: offer.title }), extractIdentity({ title: page.title, brand: page.brand })).group !== 'same') return offer;
   const everyone = page.price + (offer.shipping ?? 0);
   // A member price (Trendyol Plus, Akakçe's "Premium" row) is not on the page and is a price of its own, not a
   // discount off it: it stands until everyone's price falls under it, and the next search reads it again. A

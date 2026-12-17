@@ -98,6 +98,9 @@ export function extractAttributes(norm: string, category: CategoryId | null): At
 
   const kg = /(?<![a-z0-9])(\d{1,3}(?:\.\d)?)kg(?![a-z0-9])/.exec(norm);
   if (kg) a.capacityKg = Number(kg[1]);
+  // Two digits at least, so "5G" stays a network; not a rate ("40g/dk", "80 g/m²") nor one of "8G+256G".
+  const g = /(?<![a-z0-9.+])(\d{2,4})\s?(?:gr|g)(?![a-z0-9/+])/.exec(norm);
+  if (g) a.weightG = Number(g[1]);
   const lt = /(?<![a-z0-9])(\d{1,4}(?:\.\d+)?)lt(?![a-z0-9])/.exec(norm);
   if (lt) a.capacityLt = Number(lt[1]);
   const watt = /(?<![a-z0-9])(\d{1,5})w(?![a-z0-9])/.exec(norm);

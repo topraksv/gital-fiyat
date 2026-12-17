@@ -15,6 +15,8 @@ import {
   type MatchOptions,
   type MatchResult,
   type Reason,
+  bad,
+  good,
 } from './compare.ts';
 
 /**
@@ -37,8 +39,6 @@ export interface Decision extends MatchResult {
   readonly unstated: readonly Axis[];
 }
 
-const good = (code: string, text: string): Reason => ({ code, text, tone: 'good' });
-const bad = (code: string, text: string): Reason => ({ code, text, tone: 'bad' });
 const note = (code: string, text: string): Reason => ({ code, text, tone: 'info' });
 
 /** Flavours: one product's options ("Xpress Vanilla" / "Xpress Choco"), not its name. */
@@ -322,7 +322,6 @@ const NUMERIC: readonly [keyof Identity['attributes'], Axis, number][] = [
   ['screenInch', 'screen', 0.6],
   ['capacityKg', 'weight', 0],
   ['capacityLt', 'volume', 0],
-  ['volumeMl', 'volume', 0],
   ['powerW', 'power', 0],
   ['caseMm', 'case', 0],
   ['lengthCm', 'length', 0],
@@ -358,6 +357,12 @@ function colourState(ref: Identity, cand: Identity): 'equal' | 'differs' | 'unkn
   return a.raw.includes(head(b.raw)) || b.raw.includes(head(a.raw)) ? 'equal' : 'differs';
 }
 
+/** What a title states on one axis: "500 g" is "0.5 kg", "500 ml" is "0.5 lt", and a title may write both units. */
+function stated(a: Identity['attributes'], field: keyof Identity['attributes']): unknown[] {
+  const small = field === 'capacityKg' ? a.weightG : field === 'capacityLt' ? a.volumeMl : undefined;
+  return [a[field], small === undefined ? undefined : small / 1000].filter((v) => v !== undefined);
+}
+
 function compareAxes(ref: Identity, cand: Identity, options: MatchOptions, codeVariant: boolean): { differs: Axis[]; unstated: Axis[] } {
   const differs = new Set<Axis>();
   const unstated = new Set<Axis>();
@@ -365,14 +370,14 @@ function compareAxes(ref: Identity, cand: Identity, options: MatchOptions, codeV
   if (color === 'differs' && !options.ignoreColor) differs.add('colour');
   else if (color === 'unknown' && !options.ignoreColor) unstated.add('colour');
   for (const [field, axis, tolerance] of NUMERIC) {
-    const a = ref.attributes[field];
-    const b = cand.attributes[field];
-    if (a === undefined) continue;
-    if (b === undefined) {
+    const a = stated(ref.attributes, field);
+    const b = stated(cand.attributes, field);
+    if (!a.length) continue;
+    if (!b.length) {
       unstated.add(axis);
       continue;
     }
-    const equal = typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) <= tolerance : a === b;
+    const equal = a.some((x) => b.some((y) => (typeof x === 'number' && typeof y === 'number' ? Math.abs(x - y) <= tolerance : x === y)));
     if (!equal && !(axis === 'size' && options.ignoreSize)) differs.add(axis);
   }
   for (const [noun, value] of Object.entries(ref.attributes.specs ?? {})) {

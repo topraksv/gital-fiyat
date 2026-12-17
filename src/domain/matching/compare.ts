@@ -58,8 +58,8 @@ interface BrandComparison {
   readonly soft: boolean;
 }
 
-const good = (code: string, text: string): Reason => ({ code, text, tone: 'good' });
-const bad = (code: string, text: string): Reason => ({ code, text, tone: 'bad' });
+export const good = (code: string, text: string): Reason => ({ code, text, tone: 'good' });
+export const bad = (code: string, text: string): Reason => ({ code, text, tone: 'bad' });
 /**
  * Kind relation for relevance: dictionary types when both have one; otherwise the head nouns
  * ("temizleyici" ↔ "supurge" are different kinds even when neither is in the dictionary).

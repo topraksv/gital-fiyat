@@ -81,6 +81,7 @@ export interface Attributes {
   /** Numbers sorted ascending, "28x80x202", so 80x250 and 250x80 compare equal. */
   readonly dimensions?: string;
   readonly capacityKg?: number;
+  readonly weightG?: number;
   readonly capacityLt?: number;
   readonly volumeMl?: number;
   readonly powerW?: number;

@@ -1,4 +1,4 @@
-import { MATERIAL_LABEL, planBasket, type ScoredOffer } from '../domain/index.ts';
+import { MATERIAL_LABEL, parseTrPrice, planBasket, type ScoredOffer } from '../domain/index.ts';
 import { basketLines } from '../data/watch.ts';
 import type { BasketItem, TrackedItem } from '../data/store.ts';
 import { formatPrice, h, safeUrl, timeAgo } from './dom.ts';
@@ -37,9 +37,9 @@ export function renderTracked(el: HTMLElement, items: readonly TrackedItem[], a:
   const check = h('button', { type: 'button', class: 'button' }, icon('refresh', 14), 'Şimdi kontrol et');
   check.addEventListener('click', a.onCheckNow);
   const rows = items.map((item) => {
-    const target = h('input', { type: 'number', min: '0', step: '1', placeholder: 'Hedef TL', 'aria-label': 'Hedef fiyat' });
+    const target = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'Hedef TL', 'aria-label': 'Hedef fiyat' });
     if (item.target !== null) target.value = String(item.target);
-    target.addEventListener('change', () => a.onChange(item.id, { target: target.value ? Number(target.value) : null }));
+    target.addEventListener('change', () => a.onChange(item.id, { target: parseTrPrice(target.value) }));
     const toggle = (label: string, key: 'notifyDrop' | 'notifyStock' | 'notifyStore') => {
       const box = h('input', { type: 'checkbox' });
       box.checked = item[key];

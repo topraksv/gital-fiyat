@@ -43,11 +43,14 @@ export interface ParsedProduct {
   readonly price: number | null;
   readonly inStock: boolean | null;
   readonly title: string | null;
+  readonly brand: string | null;
 }
 
 export interface FullSearchResult {
   readonly ok: boolean;
   readonly offers: readonly SavedOffer[];
+  /** Sources the search could not read: switched off in the background, blocked or failed. */
+  readonly unread: readonly string[];
   readonly error?: string;
 }
 

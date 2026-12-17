@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BasketItem, SavedOffer, TrackedItem } from '../../src/data/store.ts';
-import { applyOffers, basketNote, bestOf, mergeBasket, mergeChecked, offersToKeep, readAgain, storeOf } from '../../src/data/watch.ts';
+import { applyOffers, basketNote, bestOf, keptThroughSearch, mergeBasket, mergeChecked, offersToKeep, readAgain, storeOf } from '../../src/data/watch.ts';
 import {
   brokenSources, loadBasket, loadFeedback, loadHealth, loadHistory, loadTracked, recordHealth, recordHistory, removeFeedback, saveFeedback,
   updateBasket, updateTracked, type FeedbackRecord,
@@ -47,6 +47,16 @@ describe('tracking', () => {
 
     const none = applyOffers(stores({}), [offer('a', 900, false, 'A'), offer('c', null)], 2, 'full');
     expect(none.item).toMatchObject({ best: 1000, bestStore: 'A', history: [], lastLight: 2, lastFull: 2, lastNote: null });
+
+    // A store the background search could not read keeps its saved offer: no silent rise, no false drop after.
+    const saved = [{ ...offer('ikea', 900), sourceId: 'ikea' }, { ...offer('ty', 1000), sourceId: 'ty' }];
+    const found = [{ ...offer('ty', 1000), sourceId: 'ty' }];
+    expect(keptThroughSearch(saved, found, ['ikea'])).toEqual([saved[0]]);
+    expect(keptThroughSearch(saved, found, [])).toEqual([]);
+    const followed = { ...offer('akakce:pg-1', 800), sourceId: 'hepsiburada' };
+    expect(keptThroughSearch([followed], [], ['akakce']), 'a row followed from Akakçe keeps its finder').toEqual([followed]);
+    const sameUrl = { ...offer('hb', 800), sourceId: 'hepsiburada', url: followed.url };
+    expect(keptThroughSearch([sameUrl], [followed], ['hepsiburada']), 'the page found again by another source is not kept twice').toEqual([]);
   });
 
   it('reads a page again without guessing a member price the page does not show', () => {
@@ -59,6 +69,11 @@ describe('tracking', () => {
     expect(readAgain({ ...offer('c', 520), price: 500, shipping: 20 }, { price: 450, inStock: null }).cost, 'shipping stays as found').toBe(470);
     expect(readAgain({ ...offer('d', 400), price: 500, shipping: null }, { price: 450, inStock: true }).cost, 'none is added when none is known').toBe(400);
     expect(readAgain({ ...offer('e', 500), price: 500, shipping: null }, { price: 450, inStock: true }).cost).toBe(450);
+    const pro = { ...offer('f', 90000), title: 'Apple iPhone 17 Pro Max 256 GB' };
+    expect(readAgain(pro, { price: 60000, inStock: true, title: 'Apple iPhone 17 256 GB' }).cost, 'another model on the page is not its price').toBe(90000);
+    expect(readAgain(pro, { price: 85000, inStock: true, title: 'Apple iPhone 17 Pro Max 256 GB' }).cost).toBe(85000);
+    const glass = { ...offer('g', 300), title: "Paşabahçe Timeless 6'lı Su Bardağı" };
+    expect(readAgain(glass, { price: 250, inStock: true, title: "Timeless 6'lı Su Bardağı", brand: 'Paşabahçe' }).cost, 'the page names its brand apart').toBe(250);
   });
 
   it("writes a check into the list as it is now: what the panel did meanwhile and the owner's settings stay", () => {

@@ -39,6 +39,7 @@ import { icon } from '../ui/icons.ts';
 import { runSearch } from '../services/search.ts';
 import {
   DEFAULT_FILTERS,
+  emptyText,
   filterResults,
   renderFilters,
   renderHero,
@@ -390,7 +391,7 @@ function render(): void {
     onTrack: () => void toggleTrack(),
     onBasket: () => void toggleBasket(),
   });
-  renderResults(els.results, visible, snapshot.phase === 'done', settings.memberships, render, cardActions);
+  renderResults(els.results, visible, snapshot.phase === 'done', emptyText(snapshot.results, snapshot.sources), settings.memberships, render, cardActions);
   renderCompareBar();
   if (snapshot.phase === 'done') void recordFinished(snapshot);
 }

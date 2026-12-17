@@ -58,6 +58,17 @@ const GROUPS: readonly { readonly title: string; readonly hint: string; readonly
   { title: 'Başka modeller', hint: 'Aynı markanın aynı cins başka modelleri.', bands: ['similar', 'weak'] },
 ];
 
+const listed = (s: ScoredOffer): boolean => GROUPS.some((g) => g.bands.includes(s.match.band));
+
+/** Why the list is empty: "not sold" is said only when no store hid, filtered or failed to give a listing. */
+export function emptyText(all: readonly ScoredOffer[], sources: readonly Pick<SourceStatus, 'state'>[]): string {
+  if (all.some(listed)) return 'Seçili filtreye uyan ilan yok; filtreyi kaldırınca görünürler.';
+  if (all.length) return `${all.length} ilan bulundu ama hiçbiri bu ürünle ilgili görünmüyor.`;
+  const tried = sources.filter((s) => s.state !== 'disabled');
+  if (tried.length && tried.every((s) => s.state === 'error' || s.state === 'blocked')) return 'Mağazalara ulaşılamadı. Bağlantını kontrol edip yeniden ara.';
+  return 'Bu ürün mağazalarda bulunamadı.';
+}
+
 const PHASE_LABEL: Readonly<Record<SearchPhase, string>> = {
   search: 'Mağazalar taranıyor',
   expand: 'Satıcılar okunuyor',
@@ -311,7 +322,8 @@ export function renderHero(el: HTMLElement, results: readonly ScoredOffer[], don
   const same = pool.filter((s) => s.match.band === 'same');
   const best = pool[0];
   if (!best || best.netPrice === null) {
-    el.hidden = !done;
+    // With nothing listed, "look at similar listings" points at an empty list.
+    el.hidden = !done || !results.some(listed);
     if (el.dataset['signature'] !== 'empty') {
       el.dataset['signature'] = 'empty';
       el.replaceChildren(h('div', { class: 'eyebrow' }, 'En uygun'), h('p', { class: 'hero-empty' }, 'Aynı ürün bulunamadı. Benzer ilanlara göz at.'));
@@ -479,6 +491,7 @@ export function renderResults(
   el: HTMLElement,
   results: readonly ScoredOffer[],
   done: boolean,
+  empty: string,
   memberships: Memberships,
   onMore?: () => void,
   actions?: CardActions,
@@ -488,7 +501,7 @@ export function renderResults(
   const all = groups.flatMap((g) => g.offers);
   if (all.length === 0) {
     if (!done && results.length === 0) renderSkeleton(el);
-    else el.replaceChildren(h('p', { class: 'empty' }, done ? 'Bu ürün mağazalarda bulunamadı.' : 'Sonuçlar geliyor…'));
+    else el.replaceChildren(h('p', { class: 'empty' }, done ? empty : 'Sonuçlar geliyor…'));
     return;
   }
   const list = new Set(all.slice(0, shown));

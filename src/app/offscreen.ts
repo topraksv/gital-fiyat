@@ -15,7 +15,7 @@ chrome.runtime.onMessage.addListener((message: Message, sender, sendResponse) =>
   switch (message.type) {
     case 'parse-product': {
       const page = readProductFromDocument(new DOMParser().parseFromString(message.html, 'text/html'), message.url);
-      sendResponse({ ok: Boolean(page), price: page?.price ?? null, inStock: page?.inStock ?? null, title: page?.listing.title ?? null } satisfies ParsedProduct);
+      sendResponse({ ok: Boolean(page), price: page?.price ?? null, inStock: page?.inStock ?? null, title: page?.listing.title ?? null, brand: page?.listing.brand ?? null } satisfies ParsedProduct);
       return false;
     }
     case 'full-search': {
@@ -29,9 +29,14 @@ chrome.runtime.onMessage.addListener((message: Message, sender, sendResponse) =>
       runSearch(message.request, settings, (s) => (last = s), new AbortController().signal, () => message.options)
         .then(() => {
           const snap = last as SearchSnapshot | null;
-          sendResponse({ ok: Boolean(snap), offers: snap ? offersToKeep(rankOffers(snap.results)) : [] } satisfies FullSearchResult);
+          const unread = [
+            ...SOURCES.filter((s) => s.renderInTab).map((s) => s.id),
+            ...(snap?.sources ?? []).filter((s) => s.state === 'blocked' || s.state === 'error').map((s) => s.id),
+          ];
+          // A run that reached no store is no search: the saved offers are read again on their own pages.
+          sendResponse({ ok: Boolean(snap?.sources.some((s) => s.state === 'ok' || s.state === 'empty')), offers: snap ? offersToKeep(rankOffers(snap.results)) : [], unread } satisfies FullSearchResult);
         })
-        .catch((e: unknown) => sendResponse({ ok: false, offers: [], error: String(e) } satisfies FullSearchResult));
+        .catch((e: unknown) => sendResponse({ ok: false, offers: [], unread: [], error: String(e) } satisfies FullSearchResult));
       return true;
     }
     default:

@@ -65,7 +65,7 @@ export function planBasket(input: readonly BasketLine[], maxChoices = 5): Basket
   const missing = input.filter((l) => l.choices.length === 0).map((l) => l.title);
   const lines = input
     .filter((l) => l.choices.length > 0)
-    .map((l) => ({ ...l, choices: [...l.choices].sort((a, b) => a.price + (a.shipping ?? 0) - (b.price + (b.shipping ?? 0))).slice(0, maxChoices) }));
+    .map((l) => ({ ...l, choices: [...l.choices].sort((a, b) => a.price * l.quantity + (a.shipping ?? 0) - (b.price * l.quantity + (b.shipping ?? 0))).slice(0, maxChoices) }));
 
   let best: number[] = lines.map(() => 0);
   let bestCost = cost(lines, best);

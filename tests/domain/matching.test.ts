@@ -163,6 +163,14 @@ describe('what decides a pair, axis by axis', () => {
     expect(pair(`${pet} Somonlu Kedi Maması 10 kg`, `${pet} Kedi Maması 10 kg`)).toEqual(['family', 'flavour-unstated']);
     expect(pair(`${phone} (Apple Türkiye Garantili)`, `${phone} (İthalatçı Garantili)`)).toEqual(['family', 'warranty']);
     expect(pair(phone, `${phone} Yenilenmiş`)).toEqual(['family', 'condition']);
+    // Grams and millilitres are weights and volumes, compared across units.
+    expect(pair('Nescafe Gold 200 gr', 'Nescafe Gold 100 gr')).toEqual(['family', 'weight']);
+    expect(pair('Toz Şeker 1 kg', 'Toz Şeker 1000 g')).toEqual(['family']);
+    expect(pair('Pınar Süt 1 lt', 'Pınar Süt 500 ml')).toEqual(['family', 'volume']);
+    // A title may write both units; a rate or a memory pair is no weight.
+    expect(pair('Tefal Blender 600 ml', 'Tefal Blender 1.5 lt 600 ml')).toEqual(['family']);
+    expect(pair('Philips Ütü DST5010 40g/dk Sürekli Buhar', 'Philips Ütü DST5010 160 g Şok Buhar')).toEqual(['family']);
+    expect(pair('Redmi Note 14 8G+256G', 'Redmi Note 14 8G+128G')).not.toContain('weight');
     // A colour the dictionary has no name for ("Kahve") is the same as its family's name.
     expect(pair({ title: fryer, color: 'Kahve' }, `${fryer} Kahverengi`)).toEqual(['family']);
   });

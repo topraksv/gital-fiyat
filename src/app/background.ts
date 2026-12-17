@@ -1,7 +1,7 @@
 import { loadSettings, membershipPrograms } from '../data/settings.ts';
 import { loadBasket, loadFeedback, loadTracked, updateBasket, updateTracked, type BasketItem, type SavedOffer, type TrackedItem } from '../data/store.ts';
 import { TIMEOUT_MS } from '../services/fetcher.ts';
-import { applyOffers, basketNote, mergeBasket, mergeChecked, readAgain } from '../data/watch.ts';
+import { applyOffers, basketNote, keptThroughSearch, mergeBasket, mergeChecked, readAgain } from '../data/watch.ts';
 import {
   CHALLENGE_TITLE,
   PENDING_SEARCH_KEY,
@@ -58,19 +58,33 @@ async function ensureOffscreen(): Promise<void> {
 
 const sendToOffscreen = <T>(message: Message): Promise<T> => chrome.runtime.sendMessage(message) as Promise<T>;
 
-/** Reads one store page in the offscreen document. A Cimri offer, saved when Cimri was a source, is a search page. */
-async function lightCheck(offer: SavedOffer): Promise<SavedOffer> {
-  if (/\/arama\?/.test(offer.url)) return offer;
+/**
+ * Reads one store page in the offscreen document, or null when it gave nothing: unreachable, unparsed, or showing
+ * another product. A Cimri offer, saved when Cimri was a source, is a search page.
+ */
+async function readPage(offer: SavedOffer): Promise<SavedOffer | null> {
+  if (/\/arama\?/.test(offer.url)) return null;
   try {
     const res = await fetch(offer.url, { credentials: 'include', signal: AbortSignal.timeout(TIMEOUT_MS) });
-    if (!res.ok) return res.status === 404 ? { ...offer, inStock: false } : offer;
+    if (!res.ok) return res.status === 404 ? { ...offer, inStock: false } : null;
     const parsed = await sendToOffscreen<ParsedProduct>({ type: 'parse-product', html: await res.text(), url: res.url });
-    if (!parsed?.ok || parsed.price === null) return { ...offer, inStock: parsed?.inStock ?? offer.inStock };
-    return readAgain(offer, { price: parsed.price, inStock: parsed.inStock });
+    if (!parsed?.ok || parsed.price === null) return parsed?.inStock == null ? null : { ...offer, inStock: parsed.inStock };
+    const again = readAgain(offer, { price: parsed.price, inStock: parsed.inStock, title: parsed.title, brand: parsed.brand });
+    // readAgain hands the offer itself back when the page shows another product.
+    return again === offer ? null : again;
   } catch {
-    return offer;
+    return null;
   }
 }
+
+const lightCheck = async (offer: SavedOffer): Promise<SavedOffer> => (await readPage(offer)) ?? offer;
+
+/**
+ * A saved offer of a store the search could not read stays only when its own page is read now: one that neither
+ * the search nor its page reads would otherwise hold its old price, and maybe `best`, through every search.
+ */
+const keptRead = async (offers: readonly SavedOffer[]): Promise<SavedOffer[]> =>
+  (await Promise.all(offers.map(readPage))).filter((o): o is SavedOffer => o !== null);
 
 let checking: Promise<CheckResult> | null = null;
 
@@ -99,9 +113,12 @@ function checkTracked(): Promise<CheckResult> {
           settings,
           options: { memberships: membershipPrograms(settings.memberships), match: settings.accept, feedback },
         });
-        if (full?.ok && full.offers.length) {
-          offers = full.offers;
+        // A search that found nothing still ran: the saved offers are read again, and it waits 6 hours.
+        if (full?.ok) {
           kind = 'full';
+          offers = full.offers.length
+            ? [...full.offers, ...(await keptRead(keptThroughSearch(item.offers, full.offers, full.unread)))]
+            : await Promise.all(item.offers.map(lightCheck));
         }
       }
       if (kind === 'light') offers = await Promise.all(item.offers.map(lightCheck));

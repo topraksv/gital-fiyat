@@ -29,6 +29,9 @@ describe('basket plan', () => {
     ]);
     expect(plan).toMatchObject({ total: 30, oneByOne: 30, shipping: 0, missing: ['B'] });
     expect(plan.stores.map((s) => s.store)).toEqual(['X']);
+    // Three at 95 with 6 shipping beat three at 100: one by one is the cheaper choice too, not a saving.
+    const three = planBasket([{ itemId: 'a', title: 'A', quantity: 3, choices: [c('A', 100, 0), c('B', 95, 6)] }]);
+    expect(three).toMatchObject({ total: 291, oneByOne: 291 });
   });
 
   it('improves large baskets item by item', () => {

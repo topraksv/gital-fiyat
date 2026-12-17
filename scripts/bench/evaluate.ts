@@ -144,4 +144,8 @@ if (compare) {
   }
   console.log(`\nÖnceki sürüme göre: ${better.length} düzeldi, ${worse.length} bozuldu`);
   for (const r of worse.slice(0, errors)) console.log(`  BOZULDU ${r.positive ? '+' : '-'} %${r.score} ${r.band}\n     A: ${r.ref.slice(0, 100)}\n     B: ${r.cand.slice(0, 100)}\n     ${r.why.slice(0, 200)}`);
+  // "Aynı" and "Benzer" are both a same product, so a changed axis moves a band without changing `same`.
+  const moved = results.filter((r) => prev.has(r.key) && prev.get(r.key)!.same === r.same && prev.get(r.key)!.band !== r.band);
+  console.log(`Kararı aynı kalıp grubu değişen: ${moved.length}`);
+  for (const r of moved.slice(0, errors)) console.log(`  ${prev.get(r.key)!.band} → ${r.band} ${r.positive ? '+' : '-'}\n     A: ${r.ref.slice(0, 100)}\n     B: ${r.cand.slice(0, 100)}`);
 }
