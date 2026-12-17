@@ -1,8 +1,8 @@
 {
   "src": 359946,
   "srcLines": 8837,
-  "tests": 150718,
-  "testsLines": 2798,
+  "tests": 153535,
+  "testsLines": 2859,
   "raised": [
     {
       "on": "2026-12-11",
@@ -35,6 +35,14 @@
       "tests": 150718,
       "testsLines": 2798,
       "reason": "SPEC 8.5 basket check: review fixes (panel reload, a lasting out-of-stock item no longer mutes the rest)"
+    },
+    {
+      "on": "2026-12-17",
+      "src": 359946,
+      "srcLines": 8837,
+      "tests": 153535,
+      "testsLines": 2859,
+      "reason": "T7 convergence: helix's lint-ratchet test (report parsing, rule counting, baseline shape) becomes the kit's"
     }
   ]
 }
