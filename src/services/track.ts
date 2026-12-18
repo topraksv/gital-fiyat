@@ -34,7 +34,6 @@ async function readPage(offer: SavedOffer): Promise<SavedOffer | null> {
     if (!res.ok) return res.status === 404 ? { ...offer, inStock: false } : null;
     const parsed = await sendToOffscreen<ParsedProduct>({ type: 'parse-product', html: await res.text(), url: res.url });
     if (!parsed) return null;
-    // readAgain hands the offer itself back when it read nothing new.
     const again = readAgain(offer, parsed);
     return again === offer ? null : again;
   } catch {

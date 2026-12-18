@@ -137,6 +137,9 @@ describe('query generation', () => {
     ['Zorba Xyz 123', ['Xyz 123']],
     ['Dell 27 inç Monitör', ['Dell Monitör 27 inç', 'Monitör 27 inç']],
     ['Maybelline Maskara 7,5 ml', ['Maybelline Maskara 7,5 ml', 'Maskara 7,5 ml']],
+    // Whole terabytes are written as stores write them; anything else stays in GB.
+    ['Apple iPhone 18 Pro 1 TB Mavi', ['Apple iPhone 18 Pro 1 TB', 'iPhone 18 Pro 1 TB', 'Apple iPhone 18 Pro']],
+    ['Samsung 990 Pro 1536 GB SSD', ['Samsung 990 Pro 1536 GB', '990 Pro 1536 GB', 'Samsung 990 Pro']],
     // A baby's size has no gender word; a brand's own name inside the model word is written once.
     ['Defacto Bebek Pantolon', ['DeFacto Pantolon', 'Pantolon']],
     ['Philips PhilipsOne HD9 Airfryer', ['PhilipsOne HD9']],

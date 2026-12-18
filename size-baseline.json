@@ -1,8 +1,8 @@
 {
-  "src": 365622,
-  "srcLines": 8919,
-  "tests": 185000,
-  "testsLines": 3436,
+  "src": 365587,
+  "srcLines": 8918,
+  "tests": 185236,
+  "testsLines": 3439,
   "raised": [
     {
       "on": "2026-12-11",
@@ -83,6 +83,14 @@
       "tests": 185095,
       "testsLines": 3437,
       "reason": "devil round 3 fixes with their proving tests: stale price on a priceless back-in-stock read, 1.000 gr/lt thousands, decimal measures with a comma, card store label"
+    },
+    {
+      "on": "2026-12-18",
+      "src": 365587,
+      "srcLines": 8918,
+      "tests": 185236,
+      "testsLines": 3439,
+      "reason": "generate.ts gets back its 69.26 mutation floor: two terabyte query rows kill three survivors"
     }
   ]
 }

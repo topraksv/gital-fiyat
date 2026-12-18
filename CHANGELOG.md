@@ -8,7 +8,7 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 ## 0.5.0
 
 - Takipteki bir ürünün fiyatı ve stoğu aynı anda değişince tek bildirim geliyor, ikincisi birincisini silmiyor.
-- Bildirime tıklayınca stokta olan en ucuz ilan açılıyor; tükenmiş bir ilan açılmıyor.
+- Bildirime tıklayınca tükendiği bilinmeyen en ucuz ilan açılıyor. Tükenmiş bir ilan açılmıyor.
 - Tükenen bir ilanın sayfası fiyat göstermese de tükendiği okunuyor.
 - Tükenmiş bir ilan fiyatsız bir sayfayla stoğa dönünce eski fiyatı güncel fiyat sayılmıyor; fiyatı okunana kadar tükenmiş kalıyor.
 - Takip kartında yazan mağaza, bağlantının açtığı mağaza oluyor.
