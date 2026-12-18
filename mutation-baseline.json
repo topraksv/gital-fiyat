@@ -155,25 +155,25 @@
       "measuredDate": "2026-12-18"
     },
     "src/domain/price/parse.ts": {
-      "score": 90.65,
-      "killed": 97,
+      "score": 90.91,
+      "killed": 100,
       "timeout": 0,
       "survived": 10,
       "noCoverage": 0,
-      "cost": 1015,
-      "ms": 136658,
-      "measuredOn": "3448cbfb83a7930cb213bca705f68c7dfa4a933d",
+      "cost": 729,
+      "ms": 44189,
+      "measuredOn": "09204d0e75aba50f9c2256817a7de45af375a6bf",
       "measuredDate": "2026-12-18"
     },
     "src/domain/query/generate.ts": {
-      "score": 69.26,
-      "killed": 187,
+      "score": 68.91,
+      "killed": 184,
       "timeout": 0,
       "survived": 83,
       "noCoverage": 0,
-      "cost": 3159,
-      "ms": 117585,
-      "measuredOn": "3448cbfb83a7930cb213bca705f68c7dfa4a933d",
+      "cost": 2853,
+      "ms": 115237,
+      "measuredOn": "09204d0e75aba50f9c2256817a7de45af375a6bf",
       "measuredDate": "2026-12-18"
     },
     "src/domain/search.ts": {
