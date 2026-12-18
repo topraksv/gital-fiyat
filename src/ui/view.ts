@@ -1,4 +1,5 @@
 import {
+  decimal,
   quotable,
   type ModelRow,
   type Band,
@@ -139,7 +140,7 @@ export function renderReference(el: HTMLElement, s: SearchSnapshot, onBack: (() 
     ...([
       r.brand?.display,
       storage ? (storage >= 1024 ? `${storage / 1024} TB` : `${storage} GB`) : null,
-      r.attributes.dimensions ? `${r.attributes.dimensions} cm` : null,
+      r.attributes.dimensions ? `${decimal(r.attributes.dimensions)} cm` : null,
       r.color?.raw,
       WARRANTY_BADGE[r.warranty]?.[0],
       CONDITION_BADGE[r.condition]?.[0],

@@ -24,8 +24,8 @@ async function ensureOffscreen(): Promise<void> {
 const sendToOffscreen = <T>(message: Message): Promise<T> => chrome.runtime.sendMessage(message) as Promise<T>;
 
 /**
- * Reads one store page in the offscreen document, or null when it gave nothing: unreachable, unparsed, or showing
- * another product. A Cimri offer, saved when Cimri was a source, is a search page.
+ * Reads one store page in the offscreen document, or null when it gave nothing: unreachable, unparsed, showing
+ * another product, or no price without saying sold out. A Cimri offer, saved when Cimri was a source, is a search page.
  */
 async function readPage(offer: SavedOffer): Promise<SavedOffer | null> {
   if (/\/arama\?/.test(offer.url)) return null;
@@ -124,7 +124,7 @@ function notify(key: string, title: string, note: string, url: string | null): v
   });
 }
 
-/** A clicked notification opens the offer it named, if it named one, and goes away. */
+/** A clicked notification opens the offer stored with it, if any, and goes away. */
 export async function openNotified(id: string): Promise<void> {
   const url = (await chrome.storage.session.get(id))[id] as string | undefined;
   if (url) void chrome.tabs.create({ url });

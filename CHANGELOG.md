@@ -10,6 +10,7 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 - Takipteki bir ürünün fiyatı ve stoğu aynı anda değişince tek bildirim geliyor, ikincisi birincisini silmiyor.
 - Bildirime tıklayınca tükendiği bilinmeyen en ucuz ilan açılıyor. Tükenmiş bir ilan açılmıyor.
 - Tükenen bir ilanın sayfası fiyat göstermese de tükendiği okunuyor.
+- Milimetreyle yazılan ölçüler ("600x300 mm") santimetreye çevriliyor; karşılaştırma tablosu artık on kat büyük göstermiyor ve aynı ürünün cm ile yazılmış ilanıyla eşleşiyor.
 - Tükenmiş bir ilan fiyatsız bir sayfayla stoğa dönünce eski fiyatı güncel fiyat sayılmıyor; fiyatı okunana kadar tükenmiş kalıyor.
 - Takip kartında yazan mağaza, bağlantının açtığı mağaza oluyor.
 - "7,25 ml", "1.25 kg", "8.25W" gibi ondalık ölçüler artık 25 olarak okunmuyor; 1,25 kg ile 1250 g aynı sayılıyor.

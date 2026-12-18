@@ -184,6 +184,7 @@ describe('types, gifts and brands (v2)', () => {
     expect(r.productType?.id).toBe('rug');
     expect(r.keyTokens).toEqual(['morum']);
     expect(r.attributes.dimensions).toBe('80x250');
+    expect(id('MORUM yolluk 800x2500 mm').attributes.dimensions).toBe('80x250');
     expect(generateQueries(r)[0]?.text).toBe('IKEA MORUM yolluk 80x250');
     // The breadcrumb names the kind the title leaves out; the query keeps the title's own word for it.
     const food = id('Royal Canin Poodle Adult - Poodle Maması 3 kg', { brand: 'Royal Canin', category: 'Pet Shop > Köpek Maması' });

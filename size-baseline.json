@@ -1,8 +1,8 @@
 {
-  "src": 365586,
-  "srcLines": 8918,
-  "tests": 185333,
-  "testsLines": 3442,
+  "src": 365665,
+  "srcLines": 8919,
+  "tests": 185649,
+  "testsLines": 3445,
   "raised": [
     {
       "on": "2026-12-11",
@@ -99,6 +99,14 @@
       "tests": 185333,
       "testsLines": 3442,
       "reason": "pass 6: decimal() writes every decimal of a text with a comma, the comparison table's one path"
+    },
+    {
+      "on": "2026-12-18",
+      "src": 365665,
+      "srcLines": 8919,
+      "tests": 185649,
+      "testsLines": 3445,
+      "reason": "pass 6: millimetre sizes become centimetres (10x figures and missed matches); the kit's recorder refuses code HEAD does not hold"
     }
   ]
 }

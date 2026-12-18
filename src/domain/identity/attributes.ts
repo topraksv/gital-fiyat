@@ -84,11 +84,11 @@ export function extractAttributes(norm: string, category: CategoryId | null): At
     if (v >= 3 && v <= 120) a.screenInch = v;
   }
 
-  const dims = /(?<![a-z0-9])(\d+(?:\.\d+)?x\d+(?:\.\d+)?(?:x\d+(?:\.\d+)?)?)(?:cm|mm)?(?![a-z0-9])/.exec(norm);
+  const dims = /(?<![a-z0-9])(\d+(?:\.\d+)?x\d+(?:\.\d+)?(?:x\d+(?:\.\d+)?)?)(cm|mm)?(?![a-z0-9])/.exec(norm);
   if (dims?.[1]) {
     a.dimensions = dims[1]
       .split('x')
-      .map(Number)
+      .map((v) => (dims[2] === 'mm' ? Number(v) / 10 : Number(v)))
       .sort((x, y) => x - y)
       .join('x');
   }
