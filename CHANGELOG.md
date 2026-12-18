@@ -7,35 +7,35 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 
 ## 0.5.0
 
-- Takipteki bir ürünün fiyatı ve stoğu aynı anda değişince tek bildirim geliyor, ikincisi birincisini silmiyor.
+- Takipteki bir ürünün fiyatı ve stoğu aynı anda değişince tek bildirim geliyor. İkincisi birincisini silmiyor.
 - Bildirime tıklayınca tükendiği bilinmeyen en ucuz ilan açılıyor. Tükenmiş bir ilan açılmıyor.
 - Tükenen bir ilanın sayfası fiyat göstermese de tükendiği okunuyor.
-- Milimetreyle yazılan ölçüler ("600x300 mm") santimetreye çevriliyor; karşılaştırma tablosu artık on kat büyük göstermiyor ve aynı ürünün cm ile yazılmış ilanıyla eşleşiyor.
-- Tükenmiş bir ilan fiyatsız bir sayfayla stoğa dönünce eski fiyatı güncel fiyat sayılmıyor; fiyatı okunana kadar tükenmiş kalıyor.
+- Tükenmiş bir ilan fiyatsız bir sayfayla stoğa dönünce eski fiyatı güncel sayılmıyor. Fiyatı okunana kadar tükenmiş kalıyor.
 - Takip kartında yazan mağaza, bağlantının açtığı mağaza oluyor.
-- "7,25 ml", "1.25 kg", "8.25W" gibi ondalık ölçüler artık 25 olarak okunmuyor; 1,25 kg ile 1250 g aynı sayılıyor.
-- "1.000 ml" ile "1000 ml", "1.000 gr" ile "1000 gr", "1.000 lt" ile "1000 lt", "2.200 W" ile "2200 W" aynı ölçü sayılıyor.
-- Karşılaştırma tablosundaki ondalık ölçüler ve aramadaki mililitre "7,5 ml" diye virgülle yazılıyor, "7.5 ml" diye değil.
-- Sepette birden fazla adet alınan üründe en ucuz mağaza, kargo bir kez sayılarak seçiliyor.
-- Gram, kilogram, litre ve mililitre farkı olan ürünler (200 gr ile 100 gr, 1 lt ile 500 ml) artık "aynı ürün" sayılmıyor; 1 kg ile 1000 g aynı sayılıyor.
 - Takipteki bir ilan başka bir ürünün sayfasına dönmüşse o sayfanın fiyatı ilana yazılmıyor.
-- Takip kontrolünde okunamayan bir mağazanın ilanı listeden düşmüyor, bu yüzden yanlış "fiyat düştü" bildirimi gelmiyor.
-- Liste boşken nedeni yazılıyor: filtre gizlediyse, bulunanlar ilgisizse ya da mağazalara ulaşılamadıysa "bulunamadı" denmiyor.
-- Hedef fiyat "4.500" diye yazılınca 4,5 TL değil 4.500 TL olarak kaydediliyor.
+- Takip kontrolünde okunamayan bir mağazanın ilanı listeden düşmüyor. Bu yüzden yanlış "fiyat düştü" bildirimi gelmiyor.
+- Üye fiyatıyla takip edilen üründe sayfa fiyatı değişince yanlış "hedef fiyata indi" bildirimi gelmiyor.
+- Yanıt vermeyen bir mağaza sayfasının kontrolü 10 saniyede bırakılıyor.
+- Arka plan kontrolü ile panel aynı anda yazınca takip ya da sepet kaydı kaybolmuyor.
+- Sepetin toplam fiyatı yüzde birden fazla değişince tek bildirim geliyor. Stoktan düşen bir ürün yüzünden yanlış "ucuzladı" bildirimi gelmiyor.
+- Sepette birden fazla adet alınan üründe en ucuz mağaza, kargo bir kez sayılarak seçiliyor.
+- Takipten ya da sepetten çıkarılan ürün, 10 saniye içinde "Geri al" ile hedef fiyatı ve geçmişiyle geri geliyor.
+- Hedef fiyat "4.500" diye yazılınca 4.500 TL olarak kaydediliyor. Önce 4,5 TL sayılıyordu.
+- "7,25 ml", "1.25 kg", "8.25W" gibi ondalık ölçüler artık 25 olarak okunmuyor.
+- Aynı ölçünün farklı yazılışları aynı sayılıyor: "1.000 ml" ile "1000 ml", "2.200 W" ile "2200 W", 1 kg ile 1000 g.
+- Gram, kilogram, litre ya da mililitresi farklı ürünler (200 gr ile 100 gr, 1 lt ile 500 ml) artık aynı ürün sayılmıyor.
+- Milimetreyle yazılan ölçüler ("600x300 mm") santimetreye çevriliyor. Karşılaştırma tablosu bunları artık on kat büyük göstermiyor, aynı ürünün cm ile yazılmış ilanıyla da eşleşiyor.
+- Karşılaştırma tablosundaki ondalık ölçüler ve aramada mağazalara giden mililitre "7,5 ml" diye virgülle yazılıyor.
+- Liste boşken nedeni yazılıyor. Filtre gizlediyse, bulunanlar ilgisizse ya da mağazalara ulaşılamadıysa "bulunamadı" denmiyor.
 - Yanıt vermeyen bir ürün görseli aramanın bitmesini 10 saniyeden fazla bekletmiyor.
-
-- Sepetin toplam fiyatı yüzde birden fazla değişince tek bir bildirim geliyor; stoktan düşen bir ürün yüzünden yanlış "ucuzladı" bildirimi gelmiyor.
-- Ayarlar'daki "Arka plan ayrıştırma testi" düğmesi kalktı: arka plan kontrolü artık her zaman bu belgeyi kullanıyor ve düğme çalışan bir kontrolü yarıda kesebiliyordu.
-- Sık aranan bir ürünün fiyat geçmişi, 500'den fazla ürün arandığında artık silinmiyor; en uzun süredir aranmayan siliniyor.
+- Yazılan aramada modeller mağazalar cevap verdikçe listeleniyor. Bir modelin fiyatlarından "Modellere dön" ile listeye dönülüyor.
+- Yarıda kalan arama, panel yeniden açılınca çalışıyormuş gibi görünmüyor. O ana kadar bulunanları gösteriyor.
+- Panelde sorgu, süre ve benzerlik yüzdesi satırları gösterilmiyor. Hata mesajları teknik ayrıntı yerine ne yapılacağını yazıyor.
+- Ayarlar değiştiği anda kaydediliyor, "Kaydet" düğmesi kalktı.
+- Ayarlar'daki "Arka plan ayrıştırma testi" düğmesi kalktı. Çalışan bir kontrolü yarıda kesebiliyordu.
+- Sık aranan bir ürünün fiyat geçmişi, 500'den fazla ürün arandığında artık silinmiyor. En uzun süredir aranmayan siliniyor.
 - Tanılama kaydı, Trendyol'un sayfaya yazdığı IP adresini ve şehri de siliyor.
 - Aynı anda verilen iki eşleşme kararı ya da aynı anda biten iki arama artık birbirinin kaydını silmiyor.
-- Yazılan aramada modeller mağazalar cevap verdikçe listeleniyor; bir modelin fiyatlarından "Modellere dön" ile listeye dönülüyor.
-- Takipten ya da sepetten çıkarılan ürün, 10 saniye içinde "Geri al" ile hedef fiyatı ve geçmişiyle geri geliyor.
-- Ayarlar değiştiği anda kaydediliyor; "Kaydet" düğmesi kalktı.
-- Panelde sorgu, süre ve benzerlik yüzdesi satırları gösterilmiyor; hata mesajları teknik ayrıntı yerine ne yapılacağını yazıyor.
-- Yarıda kalan arama, panel yeniden açılınca çalışıyormuş gibi görünmüyor; o ana kadar bulunanları gösteriyor.
-- Üye fiyatıyla takip edilen üründe sayfa fiyatı değişince yanlış "hedef fiyata indi" bildirimi gelmiyor; yanıt vermeyen sayfanın kontrolü 10 saniyede bırakılıyor.
-- Arka plan kontrolü ile panel aynı anda yazınca takip ya da sepet kaydı kaybolmuyor.
 
 ## 0.4.0
 
