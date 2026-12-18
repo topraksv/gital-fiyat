@@ -23,14 +23,14 @@
       "measuredDate": "2026-12-18"
     },
     "src/domain/identity/attributes.ts": {
-      "score": 39.87,
-      "killed": 250,
+      "score": 40.44,
+      "killed": 256,
       "timeout": 0,
       "survived": 377,
       "noCoverage": 0,
-      "cost": 85362,
-      "ms": 3072689,
-      "measuredOn": "200672c846d47cdd2bddf482f25a8dd9b5bcb8f8",
+      "cost": 85764,
+      "ms": 4833384,
+      "measuredOn": "f42ba2f0f26b4d15679c579f5d2ec2274226444e",
       "measuredDate": "2026-12-18"
     },
     "src/domain/identity/codes.ts": {
@@ -160,9 +160,9 @@
       "timeout": 0,
       "survived": 10,
       "noCoverage": 0,
-      "cost": 729,
-      "ms": 44189,
-      "measuredOn": "09204d0e75aba50f9c2256817a7de45af375a6bf",
+      "cost": 664,
+      "ms": 40884,
+      "measuredOn": "f42ba2f0f26b4d15679c579f5d2ec2274226444e",
       "measuredDate": "2026-12-18"
     },
     "src/domain/query/generate.ts": {
