@@ -166,14 +166,14 @@
       "measuredDate": "2026-12-18"
     },
     "src/domain/query/generate.ts": {
-      "score": 68.91,
-      "killed": 184,
+      "score": 70.04,
+      "killed": 187,
       "timeout": 0,
-      "survived": 83,
+      "survived": 80,
       "noCoverage": 0,
-      "cost": 2853,
-      "ms": 115237,
-      "measuredOn": "09204d0e75aba50f9c2256817a7de45af375a6bf",
+      "cost": 2959,
+      "ms": 111706,
+      "measuredOn": "bddf6c2fdd0bfb092f22cfb9d33ba4a40d04a64b",
       "measuredDate": "2026-12-18"
     },
     "src/domain/search.ts": {
