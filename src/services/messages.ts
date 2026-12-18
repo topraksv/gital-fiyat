@@ -39,7 +39,6 @@ export type Message =
 export const admitted = (type: unknown, from = '', extension: string) => type === 'start-search' || from.startsWith(extension);
 
 export interface ParsedProduct {
-  readonly ok: boolean;
   readonly price: number | null;
   readonly inStock: boolean | null;
   readonly title: string | null;

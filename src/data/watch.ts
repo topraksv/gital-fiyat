@@ -87,8 +87,9 @@ export function readAgain(
   // A page that now shows another product or option (a redirect, a default variant) is not this offer's price,
   // as the search refuses it; the 6-hour search reads it again (ARCHITECTURE 16).
   if (page.title && decide(extractIdentity({ title: offer.title }), extractIdentity({ title: page.title, brand: page.brand })).group !== 'same') return offer;
-  // A sold-out page often shows no price: what it says of stock is still read.
-  if (page.price === null) return page.inStock === null ? offer : { ...offer, inStock: page.inStock };
+  // A sold-out page often shows no price: its sold-out is read. Back in stock with no price would make the old price
+  // a live one (a drop no page showed), so that waits for a read with a price (ARCHITECTURE 16).
+  if (page.price === null) return page.inStock === false ? { ...offer, inStock: false } : offer;
   const everyone = page.price + (offer.shipping ?? 0);
   // A member price (Trendyol Plus, Akakçe's "Premium" row) is not on the page and is a price of its own, not a
   // discount off it: it stands until everyone's price falls under it, and the next search reads it again. A

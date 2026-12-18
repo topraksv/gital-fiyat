@@ -70,6 +70,9 @@ describe('tracking', () => {
     expect(readAgain({ ...offer('c', 520), price: 500, shipping: 20 }, { price: 450, inStock: null }).cost, 'shipping stays as found').toBe(470);
     expect(readAgain({ ...offer('d', 400), price: 500, shipping: null }, { price: 450, inStock: true }).cost, 'none is added when none is known').toBe(400);
     expect(readAgain({ ...offer('e', 500), price: 500, shipping: null }, { price: 450, inStock: true }).cost).toBe(450);
+    const sold = { ...offer('f', 800), inStock: false };
+    expect(readAgain(sold, { price: null, inStock: true }), 'in stock with no price is no live 800: the search reads it').toEqual(sold);
+    expect(readAgain(offer('g', 800), { price: null, inStock: false }), 'a sold-out page with no price is read').toMatchObject({ cost: 800, inStock: false });
     const pro = { ...offer('f', 90000), title: 'Apple iPhone 17 Pro Max 256 GB' };
     expect(readAgain(pro, { price: 60000, inStock: true, title: 'Apple iPhone 17 256 GB' }).cost, 'another model on the page is not its price').toBe(90000);
     expect(readAgain(pro, { price: 85000, inStock: true, title: 'Apple iPhone 17 Pro Max 256 GB' }).cost).toBe(85000);

@@ -1,8 +1,8 @@
 {
-  "src": 365318,
-  "srcLines": 8915,
-  "tests": 184548,
-  "testsLines": 3431,
+  "src": 365679,
+  "srcLines": 8919,
+  "tests": 185095,
+  "testsLines": 3437,
   "raised": [
     {
       "on": "2026-12-11",
@@ -75,6 +75,14 @@
       "tests": 184548,
       "testsLines": 3431,
       "reason": "D4 coverage of the services layer at 100% (tabs, track, search tests) and D18 the mutation gate (ratchet test), with devil round 2's fixes each holding its own red-then-green case"
+    },
+    {
+      "on": "2026-12-18",
+      "src": 365679,
+      "srcLines": 8919,
+      "tests": 185095,
+      "testsLines": 3437,
+      "reason": "devil round 3 fixes with their proving tests: stale price on a priceless back-in-stock read, 1.000 gr/lt thousands, decimal measures with a comma, card store label"
     }
   ]
 }

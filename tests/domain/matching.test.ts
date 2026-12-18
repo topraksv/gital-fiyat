@@ -171,9 +171,12 @@ describe('what decides a pair, axis by axis', () => {
     expect(pair('Royal Canin Mini Adult 1.25 kg', 'Royal Canin Mini Adult 25 kg')).toEqual(['family', 'weight']);
     expect(pair('Royal Canin Mini Adult 1.25 kg', 'Royal Canin Mini Adult 1250 g')).toEqual(['family']);
     expect(pair('Philips LED Ampul 8.25W E27', 'Philips LED Ampul 25W E27')).toEqual(['family', 'power']);
-    // Three digits after a dot in millilitres or watts are thousands, as Turkish writes them.
+    // Three digits after a dot in millilitres, grams, litres or watts are thousands, as Turkish writes them.
     expect(pair('Fairy Bulaşık Deterjanı 1.000 ml', 'Fairy Bulaşık Deterjanı 1000 ml')).toEqual(['family']);
     expect(pair('Philips Su Isıtıcı 2.200 W', 'Philips Su Isıtıcı 2000 W')).toEqual(['family', 'power']);
+    expect(pair('Nescafe Gold 1.000 gr', 'Nescafe Gold 500 gr')).toEqual(['family', 'weight']);
+    expect(pair('Nescafe Gold 1.000 gr', 'Nescafe Gold 1000 gr')).toEqual(['family']);
+    expect(pair('Hünkar Su Deposu 1.000 Lt', 'Hünkar Su Deposu 1000 Lt')).toEqual(['family']);
     // A title may write both units; a rate or a memory pair is no weight.
     expect(pair('Tefal Blender 600 ml', 'Tefal Blender 1.5 lt 600 ml')).toEqual(['family']);
     expect(pair('Philips Ütü DST5010 40g/dk Sürekli Buhar', 'Philips Ütü DST5010 160 g Şok Buhar')).toEqual(['family']);

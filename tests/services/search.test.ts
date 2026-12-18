@@ -93,8 +93,8 @@ describe('the offscreen document', () => {
 
   it('reads a store page for the worker, and a page with no product as none', () => {
     vi.stubGlobal('DOMParser', LinkedomParser);
-    expect(parseProduct(vatanProduct, 'https://www.vatanbilgisayar.com/p.html')).toMatchObject({ ok: true, price: expect.any(Number), title: expect.any(String) });
-    expect(parseProduct('<html><body>yok</body></html>', 'https://x.example/')).toEqual({ ok: false, price: null, inStock: null, title: null, brand: null });
+    expect(parseProduct(vatanProduct, 'https://www.vatanbilgisayar.com/p.html')).toMatchObject({ price: expect.any(Number), title: expect.any(String) });
+    expect(parseProduct('<html><body>yok</body></html>', 'https://x.example/')).toEqual({ price: null, inStock: null, title: null, brand: null });
   });
 
   it("runs a tracked item's full search without tabs, and calls a run that reached no store or failed no search", async () => {

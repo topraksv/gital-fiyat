@@ -81,7 +81,7 @@ export function runSearch(
 /** A tracked offer's store page, read for the service worker, which has no DOM. */
 export function parseProduct(html: string, url: string): ParsedProduct {
   const page = readProductFromDocument(parseDoc(html), url);
-  return { ok: Boolean(page), price: page?.price ?? null, inStock: page?.inStock ?? null, title: page?.listing.title ?? null, brand: page?.listing.brand ?? null };
+  return { price: page?.price ?? null, inStock: page?.inStock ?? null, title: page?.listing.title ?? null, brand: page?.listing.brand ?? null };
 }
 
 /** A tracked item's 6-hourly full search, run in the offscreen document without opening tabs. */

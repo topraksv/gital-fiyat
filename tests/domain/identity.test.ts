@@ -136,6 +136,7 @@ describe('query generation', () => {
     ['Plastik Kapaklı Yumuşak Kaymaz', ['Plastik Kapaklı Kaymaz']],
     ['Zorba Xyz 123', ['Xyz 123']],
     ['Dell 27 inç Monitör', ['Dell Monitör 27 inç', 'Monitör 27 inç']],
+    ['Maybelline Maskara 7,5 ml', ['Maybelline Maskara 7,5 ml', 'Maskara 7,5 ml']],
     // A baby's size has no gender word; a brand's own name inside the model word is written once.
     ['Defacto Bebek Pantolon', ['DeFacto Pantolon', 'Pantolon']],
     ['Philips PhilipsOne HD9 Airfryer', ['PhilipsOne HD9']],

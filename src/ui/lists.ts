@@ -1,7 +1,7 @@
 import { MATERIAL_LABEL, parseTrPrice, planBasket, type ScoredOffer } from '../domain/index.ts';
 import { basketLines, topOffer } from '../data/watch.ts';
 import type { BasketItem, TrackedItem } from '../data/store.ts';
-import { formatPrice, h, safeUrl, timeAgo } from './dom.ts';
+import { decimal, formatPrice, h, safeUrl, timeAgo } from './dom.ts';
 import { icon } from './icons.ts';
 
 /** Tracked products, the basket and the comparison table: the panel's other screens. */
@@ -60,7 +60,7 @@ export function renderTracked(el: HTMLElement, items: readonly TrackedItem[], a:
         { class: 'list-price' },
         h('b', {}, item.best === null ? '–' : formatPrice(item.best)),
         change(item),
-        best ? link(best.url, item.bestStore ?? best.store, 'muted') : null,
+        best ? link(best.url, best.store, 'muted') : null,
       ),
       h(
         'div',
@@ -144,14 +144,15 @@ export function renderCompare(el: HTMLElement, picked: readonly ScoredOffer[], o
   const close = h('button', { type: 'button', class: 'button ghost' }, icon('x', 14), 'Kapat');
   close.addEventListener('click', onClose);
   const a = (s: ScoredOffer) => s.identity.attributes;
+  const measure = (v: number | undefined, unit: string) => !!v && `${decimal(v)}${unit}`;
   const rows: [string, (s: ScoredOffer) => string][] = [
     ['Sana maliyeti', (s) => (s.netPrice === null ? '–' : formatPrice(s.netPrice))],
     ['Mağaza', (s) => s.offer.seller ?? s.offer.sourceName],
     ['Marka', (s) => s.identity.brand?.display ?? '–'],
     ['Tür', (s) => s.identity.productType?.label ?? '–'],
     ['Renk', (s) => s.identity.color?.raw ?? '–'],
-    ['Hacim / kapasite', (s) => [a(s).capacityLt && `${a(s).capacityLt} L`, a(s).volumeMl && `${a(s).volumeMl} ml`, a(s).capacityKg && `${a(s).capacityKg} kg`, a(s).storageGb && `${a(s).storageGb} GB`].filter(Boolean).join(', ') || '–'],
-    ['Ölçü', (s) => [a(s).dimensions && `${a(s).dimensions} cm`, a(s).lengthCm && `${a(s).lengthCm} cm`, a(s).screenInch && `${a(s).screenInch}"`, a(s).size].filter(Boolean).join(', ') || '–'],
+    ['Hacim / kapasite', (s) => [measure(a(s).capacityLt, ' L'), measure(a(s).volumeMl, ' ml'), measure(a(s).capacityKg, ' kg'), measure(a(s).storageGb, ' GB')].filter(Boolean).join(', ') || '–'],
+    ['Ölçü', (s) => [a(s).dimensions && `${a(s).dimensions} cm`, measure(a(s).lengthCm, ' cm'), measure(a(s).screenInch, '"'), a(s).size].filter(Boolean).join(', ') || '–'],
     ['Malzeme', (s) => a(s).materials?.map((m) => MATERIAL_LABEL[m] ?? m).join(', ') || '–'],
     ['Özellik', (s) => Object.entries(a(s).specs ?? {}).map(([k, v]) => `${v} ${k}`).join(', ') || '–'],
     ['Garanti', (s) => ({ official: 'resmi', importer: 'ithalatçı', foreign: 'yurt dışı', none: 'yok', unknown: '–' })[s.identity.warranty]],

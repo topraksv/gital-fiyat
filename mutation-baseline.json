@@ -1,0 +1,224 @@
+{
+  "files": {
+    "src/domain/dictionaries/brand-index.ts": {
+      "score": 23.85,
+      "killed": 26,
+      "timeout": 5,
+      "survived": 99,
+      "noCoverage": 0,
+      "cost": 2270,
+      "ms": 946313,
+      "measuredOn": "3448cbfb83a7930cb213bca705f68c7dfa4a933d",
+      "measuredDate": "2026-12-18"
+    },
+    "src/domain/dictionaries/descriptors.ts": {
+      "score": 15.2,
+      "killed": 71,
+      "timeout": 0,
+      "survived": 396,
+      "noCoverage": 0,
+      "cost": 104116,
+      "ms": 6866595,
+      "measuredOn": "3448cbfb83a7930cb213bca705f68c7dfa4a933d",
+      "measuredDate": "2026-12-18"
+    },
+    "src/domain/identity/attributes.ts": {
+      "score": 39.71,
+      "killed": 249,
+      "timeout": 0,
+      "survived": 378,
+      "noCoverage": 0,
+      "cost": 85165,
+      "ms": 3070369,
+      "measuredOn": "3448cbfb83a7930cb213bca705f68c7dfa4a933d",
+      "measuredDate": "2026-12-18"
+    },
+    "src/domain/identity/codes.ts": {
+      "score": 63.91,
+      "killed": 85,
+      "timeout": 0,
+      "survived": 48,
+      "noCoverage": 0,
+      "cost": 9533,
+      "ms": 1227207,
+      "measuredOn": "3448cbfb83a7930cb213bca705f68c7dfa4a933d",
+      "measuredDate": "2026-12-18"
+    },
+    "src/domain/identity/extract.ts": {
+      "score": 46.71,
+      "killed": 863,
+      "timeout": 2,
+      "survived": 987,
+      "noCoverage": 0,
+      "cost": 172598,
+      "ms": 18693975,
+      "measuredOn": "3448cbfb83a7930cb213bca705f68c7dfa4a933d",
+      "measuredDate": "2026-12-18"
+    },
+    "src/domain/image/fingerprint.ts": {
+      "score": 53.87,
+      "killed": 154,
+      "timeout": 13,
+      "survived": 143,
+      "noCoverage": 0,
+      "cost": 17205,
+      "ms": 1318306,
+      "measuredOn": "3448cbfb83a7930cb213bca705f68c7dfa4a933d",
+      "measuredDate": "2026-12-18"
+    },
+    "src/domain/installments.ts": {
+      "score": 93.48,
+      "killed": 43,
+      "timeout": 0,
+      "survived": 3,
+      "noCoverage": 0,
+      "cost": 46,
+      "ms": 244,
+      "measuredOn": "3448cbfb83a7930cb213bca705f68c7dfa4a933d",
+      "measuredDate": "2026-12-18"
+    },
+    "src/domain/matching/bands.ts": {
+      "score": 16.67,
+      "killed": 2,
+      "timeout": 0,
+      "survived": 10,
+      "noCoverage": 0,
+      "cost": 2738,
+      "ms": 180726,
+      "measuredOn": "3448cbfb83a7930cb213bca705f68c7dfa4a933d",
+      "measuredDate": "2026-12-18"
+    },
+    "src/domain/matching/compare.ts": {
+      "score": 41.14,
+      "killed": 222,
+      "timeout": 1,
+      "survived": 319,
+      "noCoverage": 0,
+      "cost": 10346,
+      "ms": 3987865,
+      "measuredOn": "3448cbfb83a7930cb213bca705f68c7dfa4a933d",
+      "measuredDate": "2026-12-18"
+    },
+    "src/domain/matching/decide.ts": {
+      "score": 51.41,
+      "killed": 750,
+      "timeout": 0,
+      "survived": 709,
+      "noCoverage": 0,
+      "cost": 68529,
+      "ms": 13191314,
+      "measuredOn": "3448cbfb83a7930cb213bca705f68c7dfa4a933d",
+      "measuredDate": "2026-12-18"
+    },
+    "src/domain/offers/basket.ts": {
+      "score": 83.46,
+      "killed": 98,
+      "timeout": 8,
+      "survived": 21,
+      "noCoverage": 0,
+      "cost": 218,
+      "ms": 30121,
+      "measuredOn": "3448cbfb83a7930cb213bca705f68c7dfa4a933d",
+      "measuredDate": "2026-12-18"
+    },
+    "src/domain/offers/models.ts": {
+      "score": 80.54,
+      "killed": 120,
+      "timeout": 0,
+      "survived": 29,
+      "noCoverage": 0,
+      "cost": 228,
+      "ms": 61604,
+      "measuredOn": "3448cbfb83a7930cb213bca705f68c7dfa4a933d",
+      "measuredDate": "2026-12-18"
+    },
+    "src/domain/offers/relevance.ts": {
+      "score": 73.57,
+      "killed": 101,
+      "timeout": 2,
+      "survived": 37,
+      "noCoverage": 0,
+      "cost": 1935,
+      "ms": 429459,
+      "measuredOn": "3448cbfb83a7930cb213bca705f68c7dfa4a933d",
+      "measuredDate": "2026-12-18"
+    },
+    "src/domain/offers/score.ts": {
+      "score": 64.77,
+      "killed": 125,
+      "timeout": 0,
+      "survived": 68,
+      "noCoverage": 0,
+      "cost": 1798,
+      "ms": 452613,
+      "measuredOn": "3448cbfb83a7930cb213bca705f68c7dfa4a933d",
+      "measuredDate": "2026-12-18"
+    },
+    "src/domain/price/parse.ts": {
+      "score": 90.65,
+      "killed": 97,
+      "timeout": 0,
+      "survived": 10,
+      "noCoverage": 0,
+      "cost": 1015,
+      "ms": 136658,
+      "measuredOn": "3448cbfb83a7930cb213bca705f68c7dfa4a933d",
+      "measuredDate": "2026-12-18"
+    },
+    "src/domain/query/generate.ts": {
+      "score": 69.26,
+      "killed": 187,
+      "timeout": 0,
+      "survived": 83,
+      "noCoverage": 0,
+      "cost": 3159,
+      "ms": 117585,
+      "measuredOn": "3448cbfb83a7930cb213bca705f68c7dfa4a933d",
+      "measuredDate": "2026-12-18"
+    },
+    "src/domain/search.ts": {
+      "score": 56.56,
+      "killed": 275,
+      "timeout": 1,
+      "survived": 212,
+      "noCoverage": 0,
+      "cost": 4011,
+      "ms": 898008,
+      "measuredOn": "3448cbfb83a7930cb213bca705f68c7dfa4a933d",
+      "measuredDate": "2026-12-18"
+    },
+    "src/domain/sources.ts": {
+      "score": 48.83,
+      "killed": 125,
+      "timeout": 0,
+      "survived": 131,
+      "noCoverage": 0,
+      "cost": 49159,
+      "ms": 2710920,
+      "measuredOn": "3448cbfb83a7930cb213bca705f68c7dfa4a933d",
+      "measuredDate": "2026-12-18"
+    },
+    "src/domain/text/normalize.ts": {
+      "score": 50,
+      "killed": 204,
+      "timeout": 4,
+      "survived": 208,
+      "noCoverage": 0,
+      "cost": 34612,
+      "ms": 4266726,
+      "measuredOn": "3448cbfb83a7930cb213bca705f68c7dfa4a933d",
+      "measuredDate": "2026-12-18"
+    },
+    "src/domain/text/similarity.ts": {
+      "score": 41.46,
+      "killed": 150,
+      "timeout": 3,
+      "survived": 216,
+      "noCoverage": 0,
+      "cost": 11882,
+      "ms": 3373006,
+      "measuredOn": "3448cbfb83a7930cb213bca705f68c7dfa4a933d",
+      "measuredDate": "2026-12-18"
+    }
+  }
+}

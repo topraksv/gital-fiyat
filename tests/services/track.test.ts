@@ -14,7 +14,7 @@ const item = (offers: SavedOffer[], patch: Partial<TrackedItem> = {}): TrackedIt
   id: 'k', title: 'Ürün', request: { listing: { title: 'Ürün' } }, offers, ...bestOf(offers), bestStore: bestOf(offers).store,
   target: null, notifyDrop: true, notifyStock: true, notifyStore: false, history: [], createdAt: 0, lastLight: 0, lastFull: Date.now(), lastNote: null, ...patch,
 });
-const read = (price: number | null, inStock: boolean | null, patch: Partial<ParsedProduct> = {}): ParsedProduct => ({ ok: true, price, inStock, title: null, brand: null, ...patch });
+const read = (price: number | null, inStock: boolean | null, patch: Partial<ParsedProduct> = {}): ParsedProduct => ({ price, inStock, title: null, brand: null, ...patch });
 
 /** A store page: its status and what the offscreen document reads on it, or the error its fetch throws. */
 type Page = { readonly status: number; readonly parsed?: ParsedProduct } | Error;
@@ -77,7 +77,7 @@ describe('the tracking check', () => {
       [url('a')]: { status: 200, parsed: read(900, true) },
       [url('gone')]: { status: 404 },
       [url('down')]: { status: 500 },
-      [url('back')]: { status: 200, parsed: read(null, true, { ok: false }) },
+      [url('back')]: { status: 200, parsed: read(1500, true) },
       [url('blank')]: { status: 200, parsed: read(null, null) },
       [url('silent')]: { status: 200 },
       [url('broken')]: new Error('offline'),

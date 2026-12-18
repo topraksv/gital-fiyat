@@ -93,7 +93,8 @@ export function extractAttributes(norm: string, category: CategoryId | null): At
       .join('x');
   }
 
-  // "1.000 ml" and "2.200 W" are thousands: nobody writes three decimals of either.
+  // "1.000 ml", "1.000 gr", "1.000 lt" and "2.200 W" are thousands: nobody writes three decimals of them. A kilogram
+  // keeps its decimals ("1.500 kg" is read 1.5), as both readings are written.
   const thousands = (n: string) => Number(/^[1-9]\d{0,2}\.\d{3}$/.test(n) ? n.replace('.', '') : n);
   const ml = /(?<![a-z0-9])(\d{1,4}(?:\.\d+)?)ml(?![a-z0-9])/.exec(norm);
   if (ml) a.volumeMl = thousands(ml[1]!);
@@ -101,10 +102,10 @@ export function extractAttributes(norm: string, category: CategoryId | null): At
   const kg = /(?<![a-z0-9])(\d{1,3}(?:\.\d+)?)kg(?![a-z0-9])/.exec(norm);
   if (kg) a.capacityKg = Number(kg[1]);
   // Two digits at least, so "5G" stays a network; not a rate ("40g/dk", "80 g/m²") nor one of "8G+256G".
-  const g = /(?<![a-z0-9.+])(\d{2,4})\s?(?:gr|g)(?![a-z0-9/+])/.exec(norm);
-  if (g) a.weightG = Number(g[1]);
+  const g = /(?<![a-z0-9.+])(\d{1,3}\.\d{3}|\d{2,4})\s?(?:gr|g)(?![a-z0-9/+])/.exec(norm);
+  if (g) a.weightG = thousands(g[1]!);
   const lt = /(?<![a-z0-9])(\d{1,4}(?:\.\d+)?)lt(?![a-z0-9])/.exec(norm);
-  if (lt) a.capacityLt = Number(lt[1]);
+  if (lt) a.capacityLt = thousands(lt[1]!);
   const watt = /(?<![a-z0-9])(\d{1,5}(?:\.\d+)?)w(?![a-z0-9])/.exec(norm);
   if (watt && thousands(watt[1]!) >= 5) a.powerW = thousands(watt[1]!);
   if (category === 'wearable') {

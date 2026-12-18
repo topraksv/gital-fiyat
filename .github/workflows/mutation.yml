@@ -30,7 +30,9 @@ concurrency:
 jobs:
   mutation:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # Shards are dealt whole files, and extract.ts alone is 78 minutes of four workers here (mutation-baseline.json
+    # `ms`, 2026-12-18): more shards cannot shorten its shard, so the ceiling leaves room for a slower runner.
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:

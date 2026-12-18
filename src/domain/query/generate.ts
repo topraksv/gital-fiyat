@@ -38,7 +38,7 @@ function specText(id: Identity): string {
     const written = /(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)(?:\s*[x×*]\s*(\d+(?:[.,]\d+)?))?/.exec(id.title);
     return written ? written.slice(1).filter(Boolean).join('x') : a.dimensions;
   }
-  if (a.volumeMl !== undefined) return `${a.volumeMl} ml`;
+  if (a.volumeMl !== undefined) return `${number(a.volumeMl)} ml`;
   if (a.capacityLt !== undefined) return `${number(a.capacityLt)} Litre`;
   if (a.capacityKg !== undefined && id.category !== 'phone') return `${number(a.capacityKg)} kg`;
   if (a.screenInch !== undefined && (id.category === 'tv' || id.category === 'monitor')) return `${a.screenInch} inç`;
