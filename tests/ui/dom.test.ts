@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseHTML } from 'linkedom';
-import { decimal, formatPrice, h, safeUrl, timeAgo } from '../../src/ui/dom.ts';
+import { formatPrice, h, safeUrl, timeAgo } from '../../src/ui/dom.ts';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -28,7 +28,6 @@ describe('the text helpers', () => {
   it('writes a missing price as a dash and a time as minutes, hours or days ago', () => {
     expect(formatPrice(null)).toBe('—');
     expect(formatPrice(1250)).toMatch(/^1\.250 TL$/);
-    expect([decimal(7.5), decimal(30)], 'a measure is written with a comma').toEqual(['7,5', '30']);
     vi.useFakeTimers({ now: Date.parse('2026-12-17T12:00:00Z') });
     const ago = (minutes: number) => timeAgo(new Date(Date.now() - minutes * 60_000).toISOString());
     expect([timeAgo(null), timeAgo('garbage'), ago(0.2), ago(5), ago(59.4), ago(60 * 47), ago(60 * 48)]).toEqual([

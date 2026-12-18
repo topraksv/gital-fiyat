@@ -1,7 +1,7 @@
-import { MATERIAL_LABEL, parseTrPrice, planBasket, type ScoredOffer } from '../domain/index.ts';
+import { decimal, MATERIAL_LABEL, parseTrPrice, planBasket, type ScoredOffer } from '../domain/index.ts';
 import { basketLines, topOffer } from '../data/watch.ts';
 import type { BasketItem, TrackedItem } from '../data/store.ts';
-import { decimal, formatPrice, h, safeUrl, timeAgo } from './dom.ts';
+import { formatPrice, h, safeUrl, timeAgo } from './dom.ts';
 import { icon } from './icons.ts';
 
 /** Tracked products, the basket and the comparison table: the panel's other screens. */

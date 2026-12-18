@@ -22,9 +22,6 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs = 
 
 export const formatPrice = (value: number | null): string => (value === null ? '—' : formatTl(value));
 
-/** A measure as Turkish writes it: "7,5 ml", never "7.5 ml", which reads as seven thousand five hundred. */
-export const decimal = (value: number): string => String(value).replace('.', ',');
-
 /** Only http(s) links are rendered as links. */
 export function safeUrl(url: string): string | null {
   try {

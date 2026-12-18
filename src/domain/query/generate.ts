@@ -1,6 +1,7 @@
 import { isFluff } from '../dictionaries/descriptors.ts';
 import { DISCRIMINATORS } from '../dictionaries/phrases.ts';
 import type { Identity } from '../identity/types.ts';
+import { decimal } from '../price/parse.ts';
 import { fold, normalizeText, tokenize } from '../text/normalize.ts';
 
 export interface SearchQuery {
@@ -28,8 +29,6 @@ const GENDER_WORD: Readonly<Record<string, string>> = {
 /** Words of a query for a product without a model name. Longer queries find fewer, closer results. */
 const DESCRIPTIVE_WORDS = 7;
 
-const number = (v: number): string => String(v).replace('.', ',');
-
 function specText(id: Identity): string {
   const a = id.attributes;
   if (a.storageGb !== undefined) return a.storageGb >= 1024 && a.storageGb % 1024 === 0 ? `${a.storageGb / 1024} TB` : `${a.storageGb} GB`;
@@ -38,11 +37,11 @@ function specText(id: Identity): string {
     const written = /(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)(?:\s*[x×*]\s*(\d+(?:[.,]\d+)?))?/.exec(id.title);
     return written ? written.slice(1).filter(Boolean).join('x') : a.dimensions;
   }
-  if (a.volumeMl !== undefined) return `${number(a.volumeMl)} ml`;
-  if (a.capacityLt !== undefined) return `${number(a.capacityLt)} Litre`;
-  if (a.capacityKg !== undefined && id.category !== 'phone') return `${number(a.capacityKg)} kg`;
+  if (a.volumeMl !== undefined) return `${decimal(a.volumeMl)} ml`;
+  if (a.capacityLt !== undefined) return `${decimal(a.capacityLt)} Litre`;
+  if (a.capacityKg !== undefined && id.category !== 'phone') return `${decimal(a.capacityKg)} kg`;
   if (a.screenInch !== undefined && (id.category === 'tv' || id.category === 'monitor')) return `${a.screenInch} inç`;
-  if (a.lengthCm !== undefined) return `${number(a.lengthCm)} cm`;
+  if (a.lengthCm !== undefined) return `${decimal(a.lengthCm)} cm`;
   return '';
 }
 

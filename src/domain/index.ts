@@ -20,7 +20,7 @@ export { dedupeOffers, feedbackKey, quotable, rankOffers, scoreOffers } from './
 export type { Feedback, ScoreOptions } from './offers/score.ts';
 export type { Offer, ScoredOffer } from './offers/types.ts';
 
-export { findTrPrices, parseTrPrice } from './price/parse.ts';
+export { decimal, findTrPrices, parseTrPrice } from './price/parse.ts';
 export { fold } from './text/normalize.ts';
 
 export { planBasket } from './offers/basket.ts';
