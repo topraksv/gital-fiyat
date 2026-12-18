@@ -23,14 +23,14 @@
       "measuredDate": "2026-12-18"
     },
     "src/domain/identity/attributes.ts": {
-      "score": 39.71,
-      "killed": 249,
+      "score": 39.87,
+      "killed": 250,
       "timeout": 0,
-      "survived": 378,
+      "survived": 377,
       "noCoverage": 0,
-      "cost": 85165,
-      "ms": 3070369,
-      "measuredOn": "3448cbfb83a7930cb213bca705f68c7dfa4a933d",
+      "cost": 85362,
+      "ms": 3072689,
+      "measuredOn": "200672c846d47cdd2bddf482f25a8dd9b5bcb8f8",
       "measuredDate": "2026-12-18"
     },
     "src/domain/identity/codes.ts": {
