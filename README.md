@@ -50,8 +50,9 @@ Node 22 (`.nvmrc`). Kararlar ve belgeler özel aynada (`docs/`).
 
 | Komut | İş |
 |---|---|
-| `npm run verify` | Tip denetimi, kapsamalı testler ve lint sınırı |
+| `npm run verify` | Tip denetimi, kapsamalı testler, lint ve boyut sınırı, gital'daki motor kopyasının güncel olduğu |
 | `npm run build` | Eklentiyi `dist` içine paketler |
+| `npm run release:gital` | Arama motorunu gital'a (`src/engine`) yazar ve gital'ın kapısını çalıştırır |
 | `npm run eval -- "<ürün ya da link>"` | Aramayı açık kaynaklarla canlı dener |
 | `npm run bench -- bench/akakce-2026-11-23.json.gz` | Eşleştirmeyi Akakçe ölçüm setinde ölçer |
 | `npm run bench:review -- bench/live-2026-11-23` | Canlı aday havuzlarında hangi grupta kaç sonuç olduğunu gösterir |
