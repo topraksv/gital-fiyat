@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fold, normalizeText, tokenize, trLower } from '../../src/domain/text/normalize.ts';
-import { findTrPrices, parseTrPrice } from '../../src/domain/price/parse.ts';
+import { decimal, findTrPrices, parseTrPrice } from '../../src/domain/price/parse.ts';
 import { withinOneEdit } from '../../src/domain/text/similarity.ts';
 import { isDescriptor } from '../../src/domain/dictionaries/descriptors.ts';
 
@@ -49,6 +49,10 @@ describe('prices', () => {
     expect(parseTrPrice('Ücretsiz')).toBeNull();
     expect(parseTrPrice(0)).toBeNull();
     expect(parseTrPrice('0,00 TL')).toBeNull();
+  });
+
+  it('writes every decimal with a comma', () => {
+    expect(decimal('60.5x85.5')).toBe('60,5x85,5');
   });
 
   it('finds all amounts in a text', () => {

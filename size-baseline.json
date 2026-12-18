@@ -1,8 +1,8 @@
 {
-  "src": 365587,
+  "src": 365586,
   "srcLines": 8918,
-  "tests": 185236,
-  "testsLines": 3439,
+  "tests": 185333,
+  "testsLines": 3442,
   "raised": [
     {
       "on": "2026-12-11",
@@ -91,6 +91,14 @@
       "tests": 185236,
       "testsLines": 3439,
       "reason": "generate.ts gets back its 69.26 mutation floor: two terabyte query rows kill three survivors"
+    },
+    {
+      "on": "2026-12-18",
+      "src": 365586,
+      "srcLines": 8918,
+      "tests": 185333,
+      "testsLines": 3442,
+      "reason": "pass 6: decimal() writes every decimal of a text with a comma, the comparison table's one path"
     }
   ]
 }

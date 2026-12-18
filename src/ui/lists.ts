@@ -152,7 +152,7 @@ export function renderCompare(el: HTMLElement, picked: readonly ScoredOffer[], o
     ['Tür', (s) => s.identity.productType?.label ?? '–'],
     ['Renk', (s) => s.identity.color?.raw ?? '–'],
     ['Hacim / kapasite', (s) => [measure(a(s).capacityLt, ' L'), measure(a(s).volumeMl, ' ml'), measure(a(s).capacityKg, ' kg'), measure(a(s).storageGb, ' GB')].filter(Boolean).join(', ') || '–'],
-    ['Ölçü', (s) => [a(s).dimensions && `${a(s).dimensions} cm`, measure(a(s).lengthCm, ' cm'), measure(a(s).screenInch, '"'), a(s).size].filter(Boolean).join(', ').replaceAll('.', ',') || '–'],
+    ['Ölçü', (s) => decimal([a(s).dimensions && `${a(s).dimensions} cm`, measure(a(s).lengthCm, ' cm'), measure(a(s).screenInch, '"'), a(s).size].filter(Boolean).join(', ')) || '–'],
     ['Malzeme', (s) => a(s).materials?.map((m) => MATERIAL_LABEL[m] ?? m).join(', ') || '–'],
     ['Özellik', (s) => Object.entries(a(s).specs ?? {}).map(([k, v]) => `${v} ${k}`).join(', ') || '–'],
     ['Garanti', (s) => ({ official: 'resmi', importer: 'ithalatçı', foreign: 'yurt dışı', none: 'yok', unknown: '–' })[s.identity.warranty]],
