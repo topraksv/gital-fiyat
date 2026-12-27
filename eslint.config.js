@@ -16,6 +16,15 @@ export default tseslint.config(
       },
     },
   },
+  // The kit's page drawings, plain JavaScript: nothing else names the browser to the linter.
+  {
+    files: ["src/kit/**/*.js"],
+    languageOptions: {
+      globals: Object.fromEntries(
+        ["IntersectionObserver", "ResizeObserver", "URLSearchParams", "cancelAnimationFrame", "getComputedStyle", "location", "matchMedia", "requestAnimationFrame"].map((name) => [name, "readonly"]),
+      ),
+    },
+  },
   // A signal, as in the apps: the lint ratchet stops the count growing.
   { files: ["src/**/*.ts"], rules: { complexity: ["warn", 15] } },
 );

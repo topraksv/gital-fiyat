@@ -166,6 +166,8 @@ export function healthOf(s: SearchSnapshot): Record<string, HealthEntry> {
   return entries;
 }
 
-/** An item taken off a stored list, back where it was, unless another window has put it back already. */
-export const putBack = <T extends { readonly id: string }>(list: readonly T[], item: T, at: number): T[] =>
-  list.some((x) => x.id === item.id) ? [...list] : [...list.slice(0, at), item, ...list.slice(at)];
+/** An item taken off a stored list, back where it was with its own choices, in place of one added afresh meanwhile. */
+export function putBack<T extends { readonly id: string }>(list: readonly T[], item: T, at: number): T[] {
+  const others = list.filter((x) => x.id !== item.id);
+  return [...others.slice(0, at), item, ...others.slice(at)];
+}

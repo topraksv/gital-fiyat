@@ -214,9 +214,9 @@ describe('the stored lists', () => {
     const source = (id: string, state: string, method = '') => ({ id, state, count: 2, method });
     const snap = { startedAt: 7, sources: ['disabled', 'waiting', 'running'].map((s) => source(s, s)).concat(source('ok', 'ok', 'cards'), source('blocked', 'blocked')) };
     expect(healthOf(snap as unknown as SearchSnapshot)).toEqual({ ok: { at: 7, state: 'ok', count: 2, method: 'cards' }, blocked: { at: 7, state: 'blocked', count: 2, method: 'none' } });
-    const [a, b, c] = ['a', 'b', 'c'].map((id) => ({ id }));
+    const [a, b, c] = ['a', 'b', 'c'].map((id) => ({ id, quantity: 3 }));
     expect(putBack([a!, c!], b!, 1)).toEqual([a, b, c]);
-    expect(putBack([a!, b!], b!, 0), 'another window put it back').toEqual([a, b]);
+    expect(putBack([a!, c!, { ...b!, quantity: 1 }], b!, 1), 'added afresh meanwhile: its own choices return').toEqual([a, b, c]);
   });
 
   it('keeps a product\'s price history 180 days, an hour apart, 300 points long, and 500 products', async () => {

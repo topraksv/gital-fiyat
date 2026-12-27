@@ -9,7 +9,8 @@ import { feedbackKey, modelRows, namesAProduct, quotable, rankOffers, scoreOffer
 import { installmentText } from '../domain/installments.ts';
 import type { CheckResult } from '../services/messages.ts';
 import { readProductFromDocument } from '../sources/product-reader.ts';
-import { CARD_PROGRAMS, DEFAULT_SETTINGS, loadSettings, membershipPrograms, saveSettings, type Memberships, type Settings } from '../data/settings.ts';
+import { cleanAppearance, DEFAULT_APPEARANCE, loadAppearance, saveAppearance, type Appearance } from '../data/appearance.ts';
+import { DEFAULT_SETTINGS, loadSettings, membershipPrograms, saveSettings, type Settings } from '../data/settings.ts';
 import {
   brokenSources,
   healthOf,
@@ -36,9 +37,13 @@ import { SOURCES } from '../sources/registry.ts';
 import { CAPTURE_DIR, saveCaptures } from '../services/diagnostics.ts';
 import { h } from '../ui/dom.ts';
 import { fetchHtml } from '../services/fetcher.ts';
-import { icon } from '../ui/icons.ts';
+import { groundOnPage } from '../kit/ui/ground-dom.js';
+import { recall, remember, wear } from '../ui/appearance.ts';
+import { icon, type IconName } from '../ui/icons.ts';
 import { runSearch } from '../services/search.ts';
-import { DEFAULT_FILTERS, emptyText, filterResults, type Filters } from '../ui/filters.ts';
+import { DEFAULT_FILTERS, emptyText, filterResults, listed, type Filters } from '../ui/filters.ts';
+import { button, notice, say } from '../ui/parts.ts';
+import { renderSettings } from '../ui/settings.ts';
 import {
   renderFilters,
   renderHero,
@@ -63,7 +68,6 @@ const els = {
   form: byId<HTMLFormElement>('search-form'),
   input: byId<HTMLInputElement>('q'),
   fromPage: byId<HTMLButtonElement>('from-page'),
-  toggleSettings: byId<HTMLButtonElement>('toggle-settings'),
   message: byId('message'),
   welcome: byId('welcome'),
   reference: byId('reference'),
@@ -71,11 +75,12 @@ const els = {
   hero: byId('hero'),
   filters: byId('filters'),
   results: byId('results'),
-  settings: byId('settings'),
   content: byId('content'),
   views: byId('views'),
   openTracked: byId<HTMLButtonElement>('open-tracked'),
   openBasket: byId<HTMLButtonElement>('open-basket'),
+  openSettings: byId<HTMLButtonElement>('open-settings'),
+  undos: byId('undos'),
   compareBar: byId('compare-bar'),
 };
 
@@ -88,42 +93,36 @@ let tracked: TrackedItem[] = [];
 let basket: BasketItem[] = [];
 let history: PricePoint[] = [];
 let broken: string[] = [];
-let trackedStatus = '';
+let trackedStatus: HTMLElement | null = null;
 const compared = new Map<string, ScoredOffer>();
-let view: 'search' | 'tracked' | 'basket' | 'compare' = 'search';
+type View = 'search' | 'tracked' | 'basket' | 'compare' | 'settings';
+let view: View = 'search';
+/** Where Ayarlar was opened from: its button, pressed again, goes back there. */
+let beforeSettings: View = 'search';
+/** When Takip was last looked at, before this visit to it. */
+let trackedSeen: number | null = null;
+const TRACKED_SEEN_KEY = 'tracked-seen';
+let look: Appearance = DEFAULT_APPEARANCE;
 /** Searches already written to the price history and the source health log. */
 const recorded = new Set<number>();
-/** The models list a tapped row came from, so "Modellere dön" shows it again without searching. */
+/** The models list a tapped row came from, so "Modellere Dön" shows it again without searching. */
 let keptModels: SearchSnapshot | null = null;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 
-els.form.querySelector('.search-icon')?.append(icon('search', 16));
-els.toggleSettings.append(icon('sliders', 17));
-els.fromPage.append(icon('target', 15), 'Bu sayfadaki ürünü ara');
-els.openTracked.append(icon('bell', 17), document.createElement('b'));
-els.openBasket.append(icon('cart', 17), document.createElement('b'));
+els.input.before(icon('search'));
+els.fromPage.append(icon('target'), h('span', {}, 'Bu Sayfadaki Ürünü Ara'));
 
-let messageTimer: ReturnType<typeof setTimeout> | undefined;
+const ground = groundOnPage(byId<HTMLCanvasElement>('ground'), look.ground);
 
-function showMessage(text: string, tone: 'info' | 'error' = 'info'): void {
-  clearTimeout(messageTimer);
-  els.message.textContent = text;
-  els.message.className = `message ${tone}`;
-  els.message.hidden = text === '';
+function dress(next: Appearance): void {
+  look = next;
+  wear(look);
+  ground.update(look.ground);
 }
 
-const UNDO_MS = 10_000;
-
-/** One tap removes, so the message line takes it back for a while: a tracked item carries a target and its history. */
-function offerUndo(text: string, undo: () => Promise<void>): void {
-  showMessage(text);
-  const button = h('button', { type: 'button', class: 'button ghost' }, 'Geri al');
-  button.addEventListener('click', () => {
-    showMessage('');
-    void undo();
-  });
-  els.message.append(button);
-  messageTimer = setTimeout(() => showMessage(''), UNDO_MS);
+/** What the panel answers to a request it could not simply carry out. What was done is said over the foot (`say`). */
+function showMessage(text: string, tone: 'error' | null = null): void {
+  els.message.replaceChildren(...(text ? [notice(text, tone)] : []));
 }
 
 /** Takes an item off a stored list, and offers it back as it was stored, where it was. */
@@ -142,8 +141,10 @@ async function takeOut<T extends { readonly id: string }>(
       return list.filter((x) => x.id !== id);
     }),
   );
+  // The next item's controls slid into the removed one's place, and a second key press would take that one too.
+  (document.activeElement as HTMLElement | null)?.blur();
   const item = removed;
-  if (item) offerUndo(text, async () => shown(await update((list) => putBack(list, item, at))));
+  if (item) say(els.undos, text, async () => shown(await update((list) => putBack(list, item, at))));
 }
 
 function showTracked(list: TrackedItem[]): void {
@@ -184,7 +185,7 @@ const cardActions: CardActions = {
   isCompared: (id) => compared.has(id),
   onCompare: (s, on) => {
     if (on && compared.size >= 4) {
-      showMessage('En çok 4 ürün karşılaştırılabilir.');
+      say(els.undos, 'En çok 4 ürün karşılaştırılabilir.');
       render();
       return;
     }
@@ -212,35 +213,68 @@ async function setVerdict(s: ScoredOffer, verdict: Verdict | null): Promise<void
       })
     : await removeFeedback(ref, cand);
   rescore();
-  showMessage(verdict ? `Kaydedildi: "${verdict === 'same' ? 'aynı ürün' : 'farklı ürün'}". Bu çift bundan sonra hep böyle sayılır.` : 'Düzeltme kaldırıldı.');
+  say(els.undos, verdict ? `Kaydedildi: "${verdict === 'same' ? 'aynı ürün' : 'farklı ürün'}". Bu çift bundan sonra hep böyle sayılır.` : 'Düzeltme kaldırıldı.');
   render();
 }
 
 function updateHeaderCounts(): void {
-  els.openTracked.querySelector('b')!.textContent = tracked.length ? String(tracked.length) : '';
-  els.openBasket.querySelector('b')!.textContent = basket.length ? String(basket.reduce((n, b) => n + b.quantity, 0)) : '';
+  const show = (el: HTMLElement, ic: IconName, name: string, count: number) => {
+    el.replaceChildren(icon(ic), ...(count ? [h('span', { class: 'k-badge' }, count)] : []));
+    el.title = name;
+    el.setAttribute('aria-label', count ? `${name}: ${count} ürün` : name);
+  };
+  show(els.openTracked, 'bell', 'Takip ettiklerim', tracked.length);
+  show(els.openBasket, 'cart', 'Sepetim', basket.reduce((n, b) => n + b.quantity, 0));
+  show(els.openSettings, 'sliders', 'Ayarlar', 0);
 }
 
-function showView(next: typeof view): void {
+function showView(next: View): void {
+  const moved = next !== view;
+  if (moved && next === 'settings') beforeSettings = view;
+  if (moved && next === 'tracked') trackedSeen = Number(recall(TRACKED_SEEN_KEY)) || null;
   view = next;
   const other = next !== 'search';
   els.content.hidden = other;
   els.views.hidden = !other;
-  els.compareBar.hidden = other || compared.size < 2;
+  els.compareBar.hidden = true;
+  for (const [el, of] of [[els.openTracked, 'tracked'], [els.openBasket, 'basket'], [els.openSettings, 'settings']] as const) el.setAttribute('aria-pressed', String(next === of));
   if (next === 'tracked') {
-    renderTracked(els.views, tracked, trackedActions, trackedStatus);
+    renderTracked(els.views, tracked, trackedActions, trackedStatus, trackedSeen);
+    // The newest price drawn, not the clock: a check running now stores its points later, stamped with when it began.
+    const drawn = tracked.flatMap((t) => t.history.at(-1)?.at ?? []);
+    remember(TRACKED_SEEN_KEY, String(drawn.length ? Math.max(...drawn) : Date.now()));
   } else if (next === 'basket') {
     renderBasket(els.views, basket, basketActions);
   } else if (next === 'compare') {
     renderCompare(els.views, [...compared.values()], () => showView('search'));
-  }
-  window.scrollTo({ top: 0 });
+  } else if (next === 'settings') {
+    renderSettings(els.views, { settings, look, sources: SOURCES, verdicts: feedback.length, folder: CAPTURE_DIR }, settingsActions);
+  } else render();
+  if (moved) window.scrollTo({ top: 0 });
 }
+
+const settingsActions = {
+  onBack: () => showView('search'),
+  onChange: async (next: Settings) => {
+    settings = next;
+    rescore();
+    await saveSettings(settings);
+  },
+  onLook: (chosen: Partial<Appearance>) => {
+    dress({ ...look, ...chosen });
+    void saveAppearance(chosen);
+  },
+  onCapture: async () => {
+    const r = await saveCaptures(snapshot?.request.listing.title ?? null);
+    return `Kaydedildi: İndirilenler/${r.folder} (${r.files} dosya).`;
+  },
+  onExport: downloadFeedback,
+  onBench: () => void chrome.tabs.create({ url: chrome.runtime.getURL('bench.html') }),
+};
 
 const trackedActions: TrackedActions = {
   onBack: () => showView('search'),
   onSearch: (item: TrackedItem) => {
-    showView('search');
     void search({ listing: item.request.listing, imageUrl: item.request.imageUrl ?? null, pageUrl: item.request.pageUrl ?? null });
   },
   onRemove: (item: TrackedItem) => takeOut(updateTracked, item.id, 'Takipten çıkarıldı.', showTracked),
@@ -248,12 +282,14 @@ const trackedActions: TrackedActions = {
     tracked = await updateTracked((list) => list.map((t) => (t.id === id ? { ...t, ...choices } : t)));
   },
   onCheckNow: async () => {
-    trackedStatus = 'Kontrol ediliyor…';
+    trackedStatus = notice('Kontrol ediliyor…');
     showView('tracked');
     const message: Message = { type: 'check-tracked-now' };
     const r = (await chrome.runtime.sendMessage(message)) as CheckResult | undefined;
     tracked = await loadTracked();
-    trackedStatus = r ? `${r.checked} ürün kontrol edildi. ${r.notes.length ? r.notes.join(' · ') : 'Değişiklik yok.'}` : 'Kontrol yapılamadı.';
+    trackedStatus = r ? notice(`${r.checked} ürün kontrol edildi. ${r.notes.length ? r.notes.join(' · ') : 'Değişiklik yok.'}`) : notice('Kontrol yapılamadı.', 'error');
+    updateHeaderCounts();
+    if (view !== 'tracked') return;
     showView('tracked');
   },
 };
@@ -265,7 +301,6 @@ const basketActions = {
   },
   onRemove: (item: BasketItem) => takeOut(updateBasket, item.id, 'Sepetten çıkarıldı.', showBasket),
   onSearch: (item: BasketItem) => {
-    showView('search');
     void search({ listing: item.request.listing, imageUrl: item.request.imageUrl ?? null, pageUrl: item.request.pageUrl ?? null });
   },
 };
@@ -303,7 +338,7 @@ async function toggleTrack(): Promise<void> {
     };
     // Another window may have tracked it meanwhile: its item and choices stand.
     tracked = await updateTracked((list) => (list.some((t) => t.id === key) ? list : [...list, added]));
-    showMessage('Takibe alındı: fiyat düşünce ya da stoğa girince bildirim gelir. Hedef fiyatı "Takip" ekranında yazabilirsin.');
+    say(els.undos, 'Takibe alındı.');
   }
   updateHeaderCounts();
   render();
@@ -315,7 +350,7 @@ async function toggleBasket(): Promise<void> {
   if (basket.some((b) => b.id === key)) return takeOut(updateBasket, key, 'Sepetten çıkarıldı.', showBasket);
   const added: BasketItem = { id: key, title: snapshot.reference.title, quantity: 1, request: currentRequest(), offers: offersToKeep(snapshot.results) };
   showBasket(await updateBasket((list) => (list.some((b) => b.id === key) ? list : [...list, added])));
-  showMessage(`Sepete eklendi. Sepette ${basket.length} ürün var; en ucuz mağaza dağılımı "Sepet" ekranında.`);
+  say(els.undos, 'Sepete eklendi.');
 }
 
 /** Once per finished search: price history, source health, and fresh prices for tracked and basket items. */
@@ -345,10 +380,7 @@ async function recordFinished(s: SearchSnapshot): Promise<void> {
 
 function render(): void {
   if (!snapshot) return;
-  if (view !== 'search') {
-    els.compareBar.hidden = true;
-    return;
-  }
+  if (view !== 'search') return;
   showResultsArea(true);
   renderReference(els.reference, snapshot, keptModels && !snapshot.request.models ? backToModels : null);
   renderProgress(els.progress, snapshot, { broken, onCapture: () => void captureNow() });
@@ -363,7 +395,6 @@ function render(): void {
       void search({ listing: offer.listing, imageUrl: offer.imageUrl, pageUrl: offer.url }, settle(s));
     });
     els.compareBar.hidden = true;
-    if (s.phase === 'done') void recordFinished(s);
     return;
   }
   const visible = filterResults(snapshot.results, filters);
@@ -376,9 +407,14 @@ function render(): void {
     onTrack: () => void toggleTrack(),
     onBasket: () => void toggleBasket(),
   });
-  renderResults(els.results, visible, snapshot.phase === 'done', emptyText(snapshot.results, snapshot.sources), settings.memberships, render, cardActions);
+  renderResults(els.results, visible, snapshot.phase === 'done', {
+    empty: emptyText(snapshot.results, snapshot.sources),
+    filtered: snapshot.results.some(listed),
+    memberships: settings.memberships,
+    onMore: render,
+    actions: cardActions,
+  });
   renderCompareBar();
-  if (snapshot.phase === 'done') void recordFinished(snapshot);
 }
 
 const PARTIAL_EVERY_MS = 400;
@@ -430,14 +466,13 @@ function backToModels(): void {
 function renderCompareBar(): void {
   els.compareBar.hidden = compared.size < 2;
   if (compared.size < 2) return;
-  const open = h('button', { type: 'button', class: 'button primary' }, icon('columns', 14), `${compared.size} ürünü karşılaştır`);
-  open.addEventListener('click', () => showView('compare'));
-  const clear = h('button', { type: 'button', class: 'button ghost' }, 'Temizle');
-  clear.addEventListener('click', () => {
-    compared.clear();
-    render();
-  });
-  els.compareBar.replaceChildren(open, clear);
+  els.compareBar.replaceChildren(
+    button('k-button k-primary', `${compared.size} Ürünü Karşılaştır`, () => showView('compare'), 'columns'),
+    button('k-button', 'Temizle', () => {
+      compared.clear();
+      render();
+    }),
+  );
 }
 
 async function captureNow(): Promise<void> {
@@ -457,15 +492,17 @@ function persist(): void {
 async function search(request: SearchRequest, from: SearchSnapshot | null = null): Promise<void> {
   keptModels = from;
   controller?.abort();
-  controller = new AbortController();
+  const { signal } = (controller = new AbortController());
   snapshot = null;
   liveRows = null;
   compared.clear();
   showView('search');
+  window.scrollTo({ top: 0 });
   resetCards();
-  history = await loadHistory(feedbackKey(request.listing.title));
+  const prices = await loadHistory(feedbackKey(request.listing.title));
+  if (signal.aborted) return;
+  history = prices;
   showMessage('');
-  els.settings.hidden = true;
   els.input.value = request.listing.title;
   showResultsArea(true);
   els.hero.hidden = true;
@@ -478,8 +515,9 @@ async function search(request: SearchRequest, from: SearchSnapshot | null = null
         snapshot = s;
         render();
         persist();
+        if (s.phase === 'done') void recordFinished(s);
       },
-      controller.signal,
+      signal,
       scoreOptions,
     );
   } catch {
@@ -495,7 +533,7 @@ async function searchText(value: string): Promise<void> {
     return;
   }
   if (!namesAProduct(text)) {
-    showMessage('Daha belirgin yaz: ürünün türünü ("buharlı temizleyici") ya da markasını ve modelini ("Karcher SC 3").', 'info');
+    showMessage('Daha belirgin yaz: ürünün türünü ("buharlı temizleyici") ya da markasını ve modelini ("Karcher SC 3").');
     return;
   }
   await search({ listing: { title: text }, models: true });
@@ -524,12 +562,12 @@ async function searchActivePage(quiet: boolean): Promise<void> {
     await search({ listing: r.listing, imageUrl: r.imageUrl, pageUrl: r.pageUrl });
     return;
   }
-  const notice = 'Bu sayfada bir ürün bulamadım. Ürünün adını ya da linkini yazıp ara.';
+  const said = 'Bu sayfada bir ürün bulamadım. Ürünün adını ya da linkini yazıp ara.';
   if (quiet && !snapshot) {
     showResultsArea(false);
-    renderWelcome(els.welcome, notice);
+    renderWelcome(els.welcome, said);
   } else {
-    showMessage(notice, quiet ? 'info' : 'error');
+    showMessage(said, quiet ? null : 'error');
   }
   els.input.focus();
 }
@@ -568,7 +606,7 @@ async function restoreLast(): Promise<boolean> {
  * The owner's verdicts as a test file in the benchmark's pair format (npm run bench -- <file>): "aynı"
  * pairs are positives, "farklı" pairs negatives.
  */
-async function downloadFeedback(): Promise<void> {
+async function downloadFeedback(): Promise<string> {
   const pair = (f: FeedbackRecord) => ['sahip', f.refTitle, null, f.candTitle, f.candPrice, null];
   const data = {
     source: `gital uygun fiyat düzeltmeleri, ${new Date().toISOString().slice(0, 10)}`,
@@ -578,142 +616,13 @@ async function downloadFeedback(): Promise<void> {
   };
   const url = `data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(data, null, 1))}`;
   await chrome.downloads.download({ url, filename: `${CAPTURE_DIR}/duzeltmeler-${Date.now()}.json`, saveAs: false });
-  showMessage(`Düzeltmeler İndirilenler/${CAPTURE_DIR} klasörüne kaydedildi.`);
-}
-
-function numberField(label: string, value: number, min: number, max: number): [HTMLElement, () => number] {
-  const input = h('input', { type: 'number', min, max, value });
-  return [
-    h('label', { class: 'row' }, h('span', {}, label), input),
-    () => {
-      const v = Math.min(max, Math.max(min, Math.round(Number(input.value) || 0)));
-      input.value = String(v);
-      return v;
-    },
-  ];
-}
-
-let readSettings: (() => Settings) | null = null;
-
-/** Takes the Settings panel's controls as the settings: scores, saves and draws again. */
-async function applySettings(): Promise<void> {
-  if (!readSettings) return;
-  settings = readSettings();
-  rescore();
-  await saveSettings(settings);
-  render();
-}
-
-function renderSettings(): void {
-  const sourceBoxes = SOURCES.map((s) => {
-    const box = h('input', { type: 'checkbox', value: s.id });
-    box.checked = !settings.disabledSources.includes(s.id);
-    return { id: s.id, box, el: h('label', { class: 'check' }, box, s.name, s.experimental ? h('small', {}, ' deneysel') : null) };
-  });
-  const memberKeys: [keyof Memberships, string][] = [
-    ['trendyolPlus', 'Trendyol Plus'],
-    ['hepsiburadaPremium', 'Hepsiburada Premium'],
-    ['amazonPrime', 'Amazon Prime'],
-  ];
-  const memberBoxes = memberKeys.map(([key, label]) => {
-    const box = h('input', { type: 'checkbox' });
-    box.checked = settings.memberships[key];
-    return { key, box, el: h('label', { class: 'check' }, box, label) };
-  });
-  const cardBoxes = CARD_PROGRAMS.map((name) => {
-    const box = h('input', { type: 'checkbox' });
-    box.checked = settings.cards.includes(name);
-    return { name, box, el: h('label', { class: 'check' }, box, name) };
-  });
-  const acceptKeys: [keyof Settings['accept'], string][] = [
-    ['ignoreColor', 'Renk farkı önemli değil'],
-    ['ignoreSize', 'Beden, boy ve kesim farkı önemli değil'],
-    ['acceptImporter', 'İthalatçı garantili olabilir'],
-    ['acceptRefurbished', 'Yenilenmiş olabilir'],
-  ];
-  const acceptBoxes = acceptKeys.map(([key, label]) => {
-    const box = h('input', { type: 'checkbox' });
-    box.checked = Boolean(settings.accept[key]);
-    return { key, box, el: h('label', { class: 'check' }, box, label) };
-  });
-  const exportFeedback = h('button', { type: 'button', class: 'button' }, icon('download', 14), `Düzeltmelerimi dışa aktar (${feedback.length})`);
-  exportFeedback.addEventListener('click', () => void downloadFeedback());
-  const [queriesEl, queries] = numberField('Kaynak başına sorgu', settings.queriesPerSource, 1, 3);
-  const [verifyEl, verify] = numberField('Mağazada doğrulanacak teklif', settings.verifyTop, 0, 10);
-  const [expandEl, expand] = numberField('Satıcıları ayrıca okunacak sayfa', settings.expandAggregates, 0, 5);
-
-  // Every change is saved at once (the section's `change` listener, below): there is no save button.
-  readSettings = () => ({
-    disabledSources: sourceBoxes.filter((s) => !s.box.checked).map((s) => s.id),
-    memberships: Object.fromEntries(memberBoxes.map((m) => [m.key, m.box.checked])) as unknown as Memberships,
-    queriesPerSource: queries(),
-    verifyTop: verify(),
-    expandAggregates: expand(),
-    cards: cardBoxes.filter((c) => c.box.checked).map((c) => c.name),
-    accept: Object.fromEntries(acceptBoxes.map((a) => [a.key, a.box.checked])),
-  });
-
-  const diagOut = h('p', { class: 'diag-out' });
-  const capture = h('button', { type: 'button', class: 'button' }, icon('download', 14), 'Son aramanın sayfalarını kaydet');
-  capture.addEventListener('click', async () => {
-    diagOut.textContent = 'Kaydediliyor…';
-    const r = await saveCaptures(snapshot?.request.listing.title ?? null);
-    diagOut.textContent = `Kaydedildi: İndirilenler/${r.folder} (${r.files} dosya).`;
-  });
-  const bench = h('button', { type: 'button', class: 'button' }, 'Test modunu aç');
-  bench.addEventListener('click', () => void chrome.tabs.create({ url: chrome.runtime.getURL('bench.html') }));
-
-  els.settings.replaceChildren(
-    h('h2', {}, 'Ayarlar'),
-    h('fieldset', {}, h('legend', {}, 'Kaynaklar'), h('div', { class: 'grid' }, ...sourceBoxes.map((s) => s.el))),
-    h(
-      'fieldset',
-      {},
-      h('legend', {}, 'Üyelikler'),
-      ...memberBoxes.map((m) => m.el),
-      h('p', { class: 'note' }, '"Sana maliyeti" işaretli üyeliklerinin fiyatıyla hesaplanır; üyeliksiz fiyat kartta üstü çizili görünür.'),
-    ),
-    h(
-      'fieldset',
-      {},
-      h('legend', {}, 'Kart programlarım'),
-      h('div', { class: 'grid' }, ...cardBoxes.map((c) => c.el)),
-      h('p', { class: 'note' }, 'Yalnız program adı saklanır; kart numarası istenmez. Taksit üst sınırları BDDK kurallarına göre gösterilir.'),
-    ),
-    h(
-      'fieldset',
-      {},
-      h('legend', {}, 'Kabul ettiklerim'),
-      ...acceptBoxes.map((a) => a.el),
-      h('p', { class: 'note' }, 'İşaretlediğin farklar puan düşürmez; teklif yine "Neden?" listesinde not olarak görünür.'),
-    ),
-    h('fieldset', {}, h('legend', {}, 'Arama'), queriesEl, verifyEl, expandEl),
-    h(
-      'fieldset',
-      { style: 'margin-top:12px' },
-      h('legend', {}, 'Tanılama'),
-      h('p', { class: 'note' }, `Sayfalar yalnız bu bilgisayardaki İndirilenler/${CAPTURE_DIR} klasörüne kaydedilir; hiçbir yere gönderilmez.`),
-      capture,
-      bench,
-      exportFeedback,
-      diagOut,
-    ),
-  );
-}
-
-function mountFilters(): void {
-  renderFilters(els.filters, filters, (f) => {
-    filters = f;
-    mountFilters();
-    render();
-  });
+  return `Düzeltmeler İndirilenler/${CAPTURE_DIR} klasörüne kaydedildi.`;
 }
 
 els.form.addEventListener('submit', (e) => {
   e.preventDefault();
   void searchText(els.input.value);
 });
-els.settings.addEventListener('change', () => void applySettings());
 els.fromPage.addEventListener('click', () => void searchActivePage(false));
 els.openTracked.addEventListener('click', () => {
   void loadTracked().then((t) => {
@@ -727,21 +636,41 @@ els.openBasket.addEventListener('click', () => {
     showView(view === 'basket' ? 'search' : 'basket');
   });
 });
-els.toggleSettings.addEventListener('click', () => {
-  els.settings.hidden = !els.settings.hidden;
-  els.toggleSettings.setAttribute('aria-pressed', String(!els.settings.hidden));
-  if (!els.settings.hidden) renderSettings();
+els.openSettings.addEventListener('click', () => {
+  if (view === 'settings') return showView(beforeSettings);
+  // Another window may have changed them, and this form saves the whole object.
+  void loadSettings().then((stored) => {
+    settings = stored;
+    rescore();
+    showView('settings');
+  });
+});
+// The ground answers a pressed main button from where it was touched.
+document.addEventListener('pointerdown', (e) => {
+  const pressed = (e.target as Element).closest('.k-primary')?.getBoundingClientRect();
+  if (pressed) ground.press(e.clientX, e.clientY, Math.min(pressed.width, pressed.height) / 2);
 });
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'session' && changes[PENDING_SEARCH_KEY]?.newValue) void takePending();
+  if (area !== 'local' || !changes['appearance']) return;
+  // Another panel's choice: worn, never written back. This panel's own is on the page already.
+  const next = cleanAppearance(changes['appearance'].newValue);
+  if (JSON.stringify(next) === JSON.stringify(look)) return;
+  dress(next);
+  if (view === 'settings') showView('settings');
 });
 
 void (async () => {
+  updateHeaderCounts();
+  dress(await loadAppearance().catch(() => DEFAULT_APPEARANCE));
   settings = await loadSettings();
   [feedback, tracked, basket] = await Promise.all([loadFeedback(), loadTracked(), loadBasket()]);
   broken = brokenSources(await loadHealth());
   updateHeaderCounts();
-  mountFilters();
+  renderFilters(els.filters, filters, (f) => {
+    filters = f;
+    render();
+  });
   // Opening the panel never starts a search by itself: only the icon, the page button or the owner do.
   if (await takePending()) return;
   if (await restoreLast()) return;

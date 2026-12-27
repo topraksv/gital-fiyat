@@ -1,5 +1,7 @@
 import type { Message, ReadProductResponse, StartSearchResponse } from '../services/messages.ts';
 import { readProductFromDocument } from '../sources/product-reader.ts';
+import { h } from '../ui/dom.ts';
+import { icon } from '../ui/icons.ts';
 
 chrome.runtime.onMessage.addListener((message: Message, _sender, sendResponse) => {
   if (message.type !== 'read-product') return false;
@@ -7,6 +9,34 @@ chrome.runtime.onMessage.addListener((message: Message, _sender, sendResponse) =
   sendResponse({ listing: product?.listing ?? null, imageUrl: product?.image ?? null, pageUrl: location.href } satisfies ReadProductResponse);
   return false;
 });
+
+/**
+ * The family's Amber written out, light and dark by the system: a shop's page has no kit stylesheet, and the content
+ * script cannot read the look chosen in the panel. Solid, because glass over a shop's page would show the shop.
+ */
+const STYLE = `
+  :host { --surface:#FFFFFD; --text:#1B1F24; --quiet:#3D4550; --edge:#14223284; --line:#1422321C; --mark:#A55335; }
+  @media (prefers-color-scheme: dark) {
+    :host { --surface:#1B2127; --text:#F2F4F6; --quiet:#C2C9D1; --edge:#FFFFFF67; --line:#FFFFFF1A; --mark:#D88967; }
+  }
+  .wrap { display:flex; align-items:center; font:600 15px/20px system-ui,-apple-system,"Segoe UI",sans-serif; }
+  button { border:0; background:none; color:var(--text); font:inherit; cursor:pointer; }
+  button:focus-visible { outline:0; }
+  .go { display:flex; align-items:center; gap:8px; height:44px; padding:0 16px 0 9px; border-radius:22px; background:var(--surface); box-shadow:inset 0 0 0 1px var(--edge); }
+  .go img { width:26px; height:26px; }
+  .x { display:grid; place-items:center; width:44px; height:44px; padding:0; color:var(--quiet); }
+  .x svg { box-sizing:border-box; width:34px; height:34px; padding:9.5px; border-radius:17px; background:var(--surface); box-shadow:inset 0 0 0 1px var(--edge); }
+  .go:hover, .x:hover svg { background:linear-gradient(var(--line), var(--line)), var(--surface); }
+  .go:focus-visible, .x:focus-visible svg { outline:2px solid var(--mark); outline-offset:2px; }
+  .said { position:absolute; right:0; bottom:52px; box-sizing:border-box; width:270px; padding:12px; border-radius:16px; background:var(--surface); color:var(--text); box-shadow:inset 0 0 0 1px var(--edge); font:400 13px/18px system-ui,-apple-system,"Segoe UI",sans-serif; }
+  .said:empty { display:none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .wrap { animation:in .42s cubic-bezier(.22,1,.36,1); }
+    .said { animation:in .22s cubic-bezier(.22,1,.36,1); }
+    .go, .x svg { transition:transform .12s; }
+    .go:active, .x:active svg { transform:scale(.97); }
+  }
+  @keyframes in { from { opacity:0; transform:translateY(10px); } }`;
 
 let host: HTMLElement | null = null;
 let checkedUrl = '';
@@ -25,42 +55,17 @@ function show(): void {
   host.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:2147483646;';
   const root = host.attachShadow({ mode: 'closed' });
   const style = document.createElement('style');
-  style.textContent = `
-    .wrap { display:flex; align-items:center; gap:6px; font:600 13px/1 system-ui,-apple-system,"Segoe UI",sans-serif;
-      animation: in .42s cubic-bezier(.22,1,.36,1) both; }
-    @keyframes in { from { opacity:0; transform: translateY(10px) scale(.96); } to { opacity:1; transform:none; } }
-    button { border:0; cursor:pointer; border-radius:999px; box-shadow:0 6px 22px rgba(9,7,6,.45); }
-    .go { display:flex; align-items:center; gap:8px; background:#191512; color:#F2ECE6; padding:6px 14px 6px 6px;
-      border:1px solid #473D36; transition: transform .17s cubic-bezier(.22,1,.36,1), background .17s; }
-    .go:hover { background:#27211D; transform: translateY(-1px); }
-    .go img { width:26px; height:26px; border-radius:50%; background:#F0ECE6; padding:2px; }
-    .x { background:#191512; color:#BEB2A8; width:24px; height:24px; padding:0; font-size:14px; border:1px solid #473D36; }
-    .toast { position:absolute; right:0; bottom:48px; width:270px; background:#191512; color:#E5DDD6; padding:10px 12px;
-      border:1px solid #473D36; border-radius:10px; font:400 12px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;
-      box-shadow:0 6px 22px rgba(9,7,6,.45); animation: in .22s ease both; }
-    @media (prefers-reduced-motion: reduce) { .wrap, .toast { animation: none; } .go { transition: none; } }`;
-  const wrap = document.createElement('div');
-  wrap.className = 'wrap';
-  const go = document.createElement('button');
-  go.className = 'go';
-  go.title = 'Bu ürünü diğer mağazalarda ara';
-  const logo = document.createElement('img');
-  logo.src = chrome.runtime.getURL('icons/mark-48.png');
-  logo.alt = '';
-  const label = document.createElement('span');
-  label.textContent = 'Uygun fiyatı bul';
-  go.append(logo, label);
-  go.addEventListener('click', () => void startSearch(root));
-  const close = document.createElement('button');
-  close.className = 'x';
-  close.textContent = '×';
-  close.title = 'Bu sayfada gizle';
+  style.textContent = STYLE;
+  const said = h('div', { class: 'said', role: 'status' });
+  const logo = h('img', { src: chrome.runtime.getURL('icons/mark-48.png'), alt: '' });
+  const go = h('button', { type: 'button', class: 'go', title: 'Bu ürünü diğer mağazalarda ara' }, logo, h('span', {}, 'Uygun Fiyatı Bul'));
+  go.addEventListener('click', () => void startSearch(said));
+  const close = h('button', { type: 'button', class: 'x', 'aria-label': 'Bu sayfada gizle', title: 'Bu sayfada gizle' }, icon('x'));
   close.addEventListener('click', () => {
     dismissedUrl = location.href;
     hide();
   });
-  wrap.append(go, close);
-  root.append(style, wrap);
+  root.append(style, h('div', { class: 'wrap' }, go, close), said);
   document.documentElement.append(host);
 }
 
@@ -69,17 +74,14 @@ function hide(): void {
   host = null;
 }
 
-async function startSearch(root: ShadowRoot): Promise<void> {
+async function startSearch(said: HTMLElement): Promise<void> {
   const product = readProductFromDocument(document, location.href);
   if (!product) return;
   const message: Message = { type: 'start-search', listing: product.listing, imageUrl: product.image, pageUrl: location.href };
   const response = (await chrome.runtime.sendMessage(message)) as StartSearchResponse | undefined;
   if (response?.opened) return;
-  const toast = document.createElement('div');
-  toast.className = 'toast';
-  toast.textContent = 'Arama hazır. Sonuçlar için araç çubuğundaki gital uygun fiyat simgesine tıkla.';
-  root.append(toast);
-  setTimeout(() => toast.remove(), 6000);
+  said.textContent = 'Arama hazır. Sonuçlar için araç çubuğundaki gital uygun fiyat simgesine tıkla.';
+  setTimeout(() => said.replaceChildren(), 6000);
 }
 
 // Many stores change the URL without reloading the page; re-check shortly after each change.

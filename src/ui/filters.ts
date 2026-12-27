@@ -30,3 +30,9 @@ export function filterResults(results: readonly ScoredOffer[], f: Filters): Scor
     return true;
   });
 }
+
+/** Whether the last measured price is under the one that stood when its screen was last looked at (`seen`). */
+export function droppedSince(history: readonly { readonly at: number; readonly best: number }[], seen: number | null): boolean {
+  const before = seen === null ? undefined : history.filter((p) => p.at <= seen).at(-1);
+  return before !== undefined && history.at(-1)!.best < before.best;
+}

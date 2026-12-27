@@ -1,6 +1,6 @@
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-/** Stroke icons on a 24×24 grid (drawn in the style of the Lucide set), built with DOM calls, never innerHTML. */
+/** Stroke icons on a 24×24 grid (drawn in the style of the Lucide set), built with DOM calls, never innerHTML. The stylesheets size them. */
 const PATHS: Readonly<Record<string, readonly string[]>> = {
   search: ['M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14', 'M20 20l-4.2-4.2'],
   target: ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18', 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8', 'M12 11.5v1'],
@@ -30,18 +30,16 @@ const PATHS: Readonly<Record<string, readonly string[]>> = {
 
 export type IconName = keyof typeof PATHS;
 
-export function icon(name: IconName, size = 16, extraClass = ''): SVGSVGElement {
+export function icon(name: IconName): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('width', String(size));
-  svg.setAttribute('height', String(size));
   svg.setAttribute('fill', 'none');
   svg.setAttribute('stroke', 'currentColor');
   svg.setAttribute('stroke-width', '2');
   svg.setAttribute('stroke-linecap', 'round');
   svg.setAttribute('stroke-linejoin', 'round');
   svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('class', `icon ${extraClass}`.trim());
+  svg.setAttribute('class', 'icon');
   for (const d of PATHS[name] ?? []) {
     const path = document.createElementNS(SVG_NS, 'path');
     path.setAttribute('d', d);

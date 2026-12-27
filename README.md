@@ -22,9 +22,9 @@ Kod değiştikten sonra `npm run build` çalıştır ve `edge://extensions` sayf
 ## Kullanım
 
 - **Simge:** Bir ürün sayfasındayken araç çubuğundaki simgeye bas. Panel açılır ve ürünü kendiliğinden arar. Ürün sayfasında değilsen (ör. Google) bekler; ürünün adını, model kodunu ya da linkini yazarsın. Yazdığın aramada ("karcher buharlı temizleyici") bulunan modeller listelenir: her biri en ucuz fiyatı ve kaç mağazada satıldığıyla; birine dokununca o modelin bütün fiyatları aranır.
-- **Sayfadaki düğme:** Ürün sayfalarında sağ altta **Uygun fiyatı bul** düğmesi var.
+- **Sayfadaki düğme:** Ürün sayfalarında sağ altta **Uygun Fiyatı Bul** düğmesi var.
 - **Sağ tık:** Seçtiğin metne sağ tıklayıp **gital uygun fiyat ile ara**'yı seçebilirsin.
-- **Panel açıkken** sayfa değiştirmen aramayı değiştirmez. Yeni sayfadaki ürünü aramak için **Bu sayfadaki ürünü ara**'ya bas.
+- **Panel açıkken** sayfa değiştirmen aramayı değiştirmez. Yeni sayfadaki ürünü aramak için **Bu Sayfadaki Ürünü Ara**'ya bas.
 
 Sonuçlar tek listede, üç başlık altında:
 
@@ -41,7 +41,7 @@ Her teklifin "Neden?" açıklaması var.
 - **Aynı / Farklı:** Bir eşleşme yanlışsa karttaki düğmeye bas; "Farklı" dediğin ilan "Başka modeller"e iner. O çift bir daha hep senin dediğin gibi sayılır. Düzeltmelerini Ayarlar → Tanılama'dan dışa aktarabilirsin.
 - **Kabul ettiklerim (Ayarlar):** Renk, beden, ithalatçı garanti ya da yenilenmiş farkı senin için önemli değilse işaretle; puan düşürmez.
 - **Karşılaştır:** Kartlardan 2-4 teklif seç; özellikleri yan yana görürsün.
-- **Takip et:** Fiyat düşünce, hedef fiyata inince, stoğa girince ya da en ucuz mağaza değişince bildirim gelir. Kontrol 30 dakikada bir, tam arama 6 saatte bir yapılır. Edge kapalıyken çalışması için: `edge://settings/system` → "Microsoft Edge kapatıldığında arka plan uzantılarına ve uygulamalarına devam et".
+- **Takip Et:** Fiyat düşünce, hedef fiyata inince, stoğa girince ya da en ucuz mağaza değişince bildirim gelir. Kontrol 30 dakikada bir, tam arama 6 saatte bir yapılır. Edge kapalıyken çalışması için: `edge://settings/system` → "Microsoft Edge kapatıldığında arka plan uzantılarına ve uygulamalarına devam et".
 - **Sepet:** Birden çok ürünü ekle; aynı mağazadan alınanların kargosunu bir kez sayarak en ucuz dağılımı gösterir.
 
 ## Geliştirme
@@ -73,7 +73,6 @@ Node 22 (`.nvmrc`). Kararlar ve belgeler özel aynada (`docs/`).
 ## Lisanslar ve kaynaklar
 
 - **Yazılım:** tescilli, bkz. [LICENSE](LICENSE).
-- **Yazı tipleri:** Inter ve IBM Plex Serif, SIL Open Font License (`public/fonts/*-OFL.txt`).
 - **Kelime listesi:** FrequencyWords, Hermit Dave, MIT lisansı; kaynak OpenSubtitles 2018 (`scripts/lexicon/build-lexicon.mjs`).
 - **Marka listesi:** Akakçe kategori sayfalarındaki marka filtrelerinden (`scripts/lexicon/harvest-brands.mjs`).
 - **Logo:** gital'ın kendi varlıklarından.

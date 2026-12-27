@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ScoredOffer } from '../../src/domain/index.ts';
-import { DEFAULT_FILTERS, emptyText, filterResults } from '../../src/ui/filters.ts';
+import { DEFAULT_FILTERS, droppedSince, emptyText, filterResults } from '../../src/ui/filters.ts';
 
 type Identity = { sponsored?: boolean; condition?: string; warranty?: string };
 const offer = (band: string, identity: Identity = {}): ScoredOffer =>
@@ -24,5 +24,18 @@ describe('the panel filters', () => {
     expect(emptyText([], [{ state: 'error' }, { state: 'blocked' }, { state: 'disabled' }])).toMatch(/^Mağazalara ulaşılamadı/);
     expect(emptyText([], [{ state: 'error' }, { state: 'empty' }])).toBe('Bu ürün mağazalarda bulunamadı.');
     expect(emptyText([], [{ state: 'disabled' }]), 'no store tried').toBe('Bu ürün mağazalarda bulunamadı.');
+  });
+});
+
+describe('a tracked price', () => {
+  it('has dropped only when it is lower than what the last visit saw', () => {
+    const prices = (...best: number[]) => best.map((one, i) => ({ at: (i + 1) * 10, best: one }));
+    expect(droppedSince(prices(100, 90), 15)).toBe(true);
+    expect(droppedSince(prices(100, 90), 20), 'seen already').toBe(false);
+    expect(droppedSince(prices(100, 90, 90), 25), 'checked again, unchanged').toBe(false);
+    expect(droppedSince(prices(100, 110), 15), 'a rise').toBe(false);
+    expect(droppedSince(prices(100, 90), null), 'never visited').toBe(false);
+    expect(droppedSince(prices(100, 90), 5), 'tracked since that visit').toBe(false);
+    expect(droppedSince([], 5)).toBe(false);
   });
 });

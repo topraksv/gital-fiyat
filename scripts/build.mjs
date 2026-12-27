@@ -13,11 +13,16 @@ const options = {
   absWorkingDir: root,
   entryPoints: {
     background: 'src/app/background.ts',
+    paint: 'src/app/paint.ts',
     content: 'src/app/content.ts',
     sidepanel: 'src/app/sidepanel.ts',
     offscreen: 'src/app/offscreen.ts',
     bench: 'src/app/bench.ts',
+    // The kit's look, copied as it is: the pages link both before their own stylesheet.
+    tokens: 'src/kit/ui/tokens.css',
+    parts: 'src/kit/ui/parts.css',
   },
+  loader: { '.css': 'copy' },
   outdir,
   bundle: true,
   // Content scripts cannot be ES modules; IIFE works for every entry.

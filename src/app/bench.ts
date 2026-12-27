@@ -8,6 +8,7 @@ import { runSearch } from '../services/search.ts';
 import { scrubCapture } from '../services/scrub.ts';
 import { readProductFromDocument } from '../sources/product-reader.ts';
 import { sourceById } from '../sources/registry.ts';
+import { h } from '../ui/dom.ts';
 
 type BenchItem = { readonly id: string; readonly cat?: string } & (
   | { readonly url: string }
@@ -284,15 +285,14 @@ async function runItem(item: BenchItem, s: RunState, stop: AbortSignal): Promise
 }
 
 function logRow(row: Row): void {
-  const li = document.createElement('li');
-  const mark = document.createElement('span');
-  mark.className = row.ok ? 'ok' : 'fail';
-  mark.textContent = row.ok ? 'tamam' : 'olmadı';
-  const name = document.createElement('span');
-  name.className = 'name';
-  name.textContent = row.error ? `${row.title} · ${row.error}` : `${row.title} · ${row.results} sonuç`;
-  li.append(mark, name);
-  els.log.prepend(li);
+  const badge = h('span', { class: 'k-badge', 'data-tone': row.ok ? 'success' : 'error' }, row.ok ? 'tamam' : 'olmadı');
+  els.log.prepend(h('li', { class: 'k-row' }, badge, h('span', {}, `${row.title} · ${row.error ?? `${row.results} sonuç`}`)));
+  els.log.parentElement!.hidden = false;
+}
+
+function clearLog(): void {
+  els.log.replaceChildren();
+  els.log.parentElement!.hidden = true;
 }
 
 const persist = (): Promise<void> => (state ? chrome.storage.local.set({ [STATE_KEY]: state }) : Promise.resolve());
@@ -300,7 +300,7 @@ const persist = (): Promise<void> => (state ? chrome.storage.local.set({ [STATE_
 function refresh(): void {
   if (!benchSet) return;
   const resumable = state !== null && !state.finished && state.setId === benchSet.id && state.doneIds.length > 0;
-  els.start.textContent = resumable ? 'Devam et' : 'Testi başlat';
+  els.start.replaceChildren(h('span', {}, resumable ? 'Devam Et' : 'Testi Başlat'));
   els.start.disabled = running;
   els.stop.disabled = !running;
   els.restart.hidden = running || !resumable;
@@ -311,7 +311,7 @@ async function start(): Promise<void> {
   const set = benchSet;
   if (!state || state.finished || state.setId !== set.id) {
     state = { setId: set.id, runStamp: stamp(), startedAt: new Date().toISOString(), doneIds: [], rows: [], finished: false };
-    els.log.replaceChildren();
+    clearLog();
   }
   const s = state;
   running = true;
@@ -376,7 +376,7 @@ els.restart.addEventListener('click', (e) => {
   e.preventDefault();
   if (running) return;
   state = null;
-  els.log.replaceChildren();
+  clearLog();
   els.progress.textContent = '';
   void chrome.storage.local.remove(STATE_KEY);
   refresh();

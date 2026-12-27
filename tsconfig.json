@@ -15,6 +15,8 @@
     "erasableSyntaxOnly": true,
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
+    // The kit's living ground is JavaScript with JSDoc types.
+    "allowJs": true,
     "skipLibCheck": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     // The extension's code is checked without Node's types so that no Node API reaches the browser;
