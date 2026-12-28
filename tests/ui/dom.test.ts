@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseHTML } from 'linkedom';
 import { formatPrice, h, safeUrl, timeAgo } from '../../src/ui/dom.ts';
+import { say } from '../../src/ui/parts.ts';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -17,6 +18,18 @@ describe('h', () => {
     expect(el.childNodes).toHaveLength(3);
     expect(el.getAttributeNames().sort()).toEqual(['draggable', 'href', 'tabindex']);
     expect([el.getAttribute('draggable'), el.getAttribute('tabindex')]).toEqual(['', '0']);
+  });
+});
+
+describe('the undo bars', () => {
+  it('offer one undo for each removed item: a newer removal closes the older bar', () => {
+    const { document, HTMLElement } = parseHTML('<html><body></body></html>');
+    HTMLElement.prototype.getAnimations = () => [];
+    vi.stubGlobal('document', document);
+    vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => '0' }));
+    const pile = h('div');
+    for (const of of ['tracked x', 'basket x', 'tracked y', 'tracked x']) say(pile, of, () => Promise.resolve(), of);
+    expect(Array.from(pile.children, (bar) => bar.hasAttribute('data-leaving'))).toEqual([true, false, false, false]);
   });
 });
 

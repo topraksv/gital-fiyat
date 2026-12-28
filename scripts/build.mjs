@@ -3,6 +3,7 @@ import { build, context } from 'esbuild';
 import { access, cp, mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import manifest from '../public/manifest.json' with { type: 'json' };
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outdir = path.join(root, 'dist');
@@ -27,7 +28,7 @@ const options = {
   bundle: true,
   // Content scripts cannot be ES modules; IIFE works for every entry.
   format: 'iife',
-  target: 'chrome116',
+  target: `chrome${manifest.minimum_chrome_version}`,
   sourcemap: true,
   minify: !watch,
   logLevel: 'info',

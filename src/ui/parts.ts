@@ -5,7 +5,7 @@ import { icon, type IconName } from './icons.ts';
 
 type Attrs = Parameters<typeof h>[1];
 
-export const token = (name: string): string => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const token = (name: string): string => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 export const ms = (name: string): number => parseFloat(token(name));
 export const still = (): boolean => token('--k-still') === '1';
 
@@ -94,12 +94,15 @@ export function emptyState(ic: IconName, text: string): HTMLElement {
   return h('div', { class: 'k-empty' }, h('span', {}, icon(ic)), h('h2', {}, title), hint && h('p', {}, hint));
 }
 
+/** Closes the bar that puts a thing back. One for each: of two, the older would put it back over the newer. */
+const undoOf = new Map<string, () => void>();
+
 /**
  * Says over the foot what was just done, and leaves by itself; with `undo` it waits longer and takes it back. The
  * bar's own line keeps the time and stops under a pointer (`parts.css`); where motion is off there is no line, so the
- * seconds are counted here and shown.
+ * seconds are counted here and shown. `of` names what `undo` puts back.
  */
-export function say(pile: HTMLElement, text: string, undo: (() => Promise<void>) | null = null): void {
+export function say(pile: HTMLElement, text: string, undo: (() => Promise<void>) | null = null, of = ''): void {
   const hold = undo ? '--motion-undo-hold' : '--motion-notice-hold';
   const left = undo && still() ? h('small', { 'aria-hidden': 'true' }) : null;
   const leave = () => {
@@ -126,15 +129,31 @@ export function say(pile: HTMLElement, text: string, undo: (() => Promise<void>)
       }, 1000)
     : undefined;
   count();
+  if (undo) {
+    undoOf.get(of)?.();
+    undoOf.set(of, leave);
+  }
   pile.append(bar);
 }
 
-/** Draws `root` again and gives the keyboard back the control it stood on, which the drawing replaced. */
+const controls = (root: HTMLElement): HTMLElement[] => Array.from(root.querySelectorAll<HTMLElement>('h1, a, button, input, summary'));
+
+/**
+ * Draws `root` again and gives the keyboard back the control it stood on, which the drawing replaced. In a list that is
+ * the same row's; with that row gone the next one's, or the one's before it, and with no row left the heading.
+ */
 export function redraw(root: HTMLElement, draw: () => void): void {
-  const controls = () => Array.from(root.querySelectorAll<HTMLElement>('a, button, input, summary'));
-  const at = controls().indexOf(document.activeElement as HTMLElement);
+  const held = document.activeElement as HTMLElement;
+  const row = held?.closest<HTMLElement>('[data-id]');
+  const rows = Array.from(root.querySelectorAll<HTMLElement>('[data-id]'));
+  const near = row ? [...rows.slice(rows.indexOf(row)), ...rows.slice(0, rows.indexOf(row)).reverse()] : [];
+  const at = controls(row ?? root).indexOf(held);
+  // From the row's end: the store's link, which stands before the others, is not in every row.
+  const place = row ? at - controls(row).length : at;
   draw();
-  if (at >= 0 && !root.contains(document.activeElement)) controls()[at]?.focus({ preventScroll: true });
+  if (at < 0 || root.contains(document.activeElement)) return;
+  const now = near.map((one) => root.querySelector<HTMLElement>(`[data-id="${CSS.escape(one.dataset['id']!)}"]`)).find(Boolean);
+  (row && !now ? root.querySelector('h1') : controls(now ?? root).at(place))?.focus({ preventScroll: true });
 }
 
 /** Slides each node from the top it had to where it stands now. */
@@ -155,7 +174,8 @@ export function closeGap(root: HTMLElement, items: readonly { readonly id: strin
   const gone = [...places()].filter(([id]) => !items.some((x) => x.id === id));
   if (still() || !gone.length) return draw();
   for (const [, [row]] of gone) {
-    row.inert = true;
+    // The focus waits in its row for the drawing to take it on (`redraw`).
+    row.inert = !row.contains(document.activeElement);
     row.dataset['leaving'] = '';
   }
   setTimeout(() => {

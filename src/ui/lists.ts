@@ -19,7 +19,7 @@ const list = (rows: readonly HTMLElement[]): HTMLElement => h('div', { class: 'k
 /** The way back over the title, and at its far end what the whole screen can be asked. */
 export const pageHead = (title: string, onBack: () => void, extra: HTMLElement | null = null): HTMLElement[] => [
   h('div', { class: 'k-back' }, button('', 'Aramaya Dön', onBack), extra),
-  h('h1', { class: 'k-title' }, title),
+  h('h1', { class: 'k-title', tabindex: -1 }, title),
 ];
 
 export interface TrackedActions {
@@ -51,7 +51,7 @@ export function renderTracked(el: HTMLElement, items: readonly TrackedItem[], a:
     target.addEventListener('change', () => a.onChange(item.id, { target: parseTrPrice(target.value) }));
     const remind = (label: string, key: 'notifyDrop' | 'notifyStock' | 'notifyStore') => toggle(label, item[key], (on) => a.onChange(item.id, { [key]: on }));
     const best = topOffer(item.offers);
-    const from = item.best === null ? null : droppedSince(item.history, seen);
+    const from = droppedSince(item, seen);
     const drop = `${item.id} ${from} ${item.best}`;
     const fresh = from !== null && !played.has(drop);
     if (fresh) played.add(drop);

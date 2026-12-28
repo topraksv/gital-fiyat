@@ -1,4 +1,5 @@
 // Which offers the panel lists and what it says when it lists none: decisions, kept apart from the markup.
+import type { TrackedItem } from '../data/store.ts';
 import type { ScoredOffer, SourceStatus } from '../domain/index.ts';
 
 export interface Filters {
@@ -31,8 +32,13 @@ export function filterResults(results: readonly ScoredOffer[], f: Filters): Scor
   });
 }
 
-/** The price that stood when its screen was last looked at (`seen`), if the last measured one is under it. */
-export function droppedSince(history: readonly { readonly at: number; readonly best: number }[], seen: number | null): number | null {
-  const before = seen === null ? undefined : history.filter((p) => p.at <= seen).at(-1);
-  return before !== undefined && history.at(-1)!.best < before.best ? before.best : null;
+/**
+ * The price that stood when the list was last looked at (`seen`), if the item was in it then and is under that price
+ * now: both the last one measured, which a sold-out listing can hold, and the one the row shows (`best`).
+ */
+export function droppedSince({ history, best, createdAt }: Pick<TrackedItem, 'history' | 'best' | 'createdAt'>, seen: number | null): number | null {
+  // An item brings the history of its searches along; of that its row has shown only the last.
+  const first = history.filter((p) => p.at <= createdAt).at(-1) ?? history[0];
+  const before = seen === null ? undefined : history.filter((p) => p.at >= first!.at && p.at <= seen).at(-1);
+  return before !== undefined && best !== null && Math.max(best, history.at(-1)!.best) < before.best ? before.best : null;
 }

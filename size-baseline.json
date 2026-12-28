@@ -1,8 +1,8 @@
 {
-  "src": 396727,
-  "srcLines": 9576,
-  "tests": 188727,
-  "testsLines": 3497,
+  "src": 398797,
+  "srcLines": 9614,
+  "tests": 189805,
+  "testsLines": 3513,
   "raised": [
     {
       "on": "2026-12-11",
@@ -123,6 +123,14 @@
       "tests": 188727,
       "testsLines": 3497,
       "reason": "The redesign's motion: light on buttons, a saved tick, the theme circle from the kit, rows that slide, and the price-drop moment"
+    },
+    {
+      "on": "2026-12-28",
+      "src": 398797,
+      "srcLines": 9614,
+      "tests": 189805,
+      "testsLines": 3513,
+      "reason": "Review fixes: one undo for each item, the drop row counts only what its row has shown, the keyboard keeps its place after a removal and Ctrl+Z takes it back, and the two hints are back"
     }
   ]
 }

@@ -30,6 +30,4 @@ export function wear(look: Appearance): void {
   remember(MIRROR, JSON.stringify(look));
 }
 
-export function wearLast(): void {
-  wear(cleanAppearance(JSON.parse(recall(MIRROR) ?? 'null')));
-}
+export const lastLook = (): Appearance => cleanAppearance(JSON.parse(recall(MIRROR) ?? 'null'));

@@ -39,7 +39,7 @@ import { h } from '../ui/dom.ts';
 import { fetchHtml } from '../services/fetcher.ts';
 import { groundOnPage } from '../kit/ui/ground-dom.js';
 import { openFrom } from '../kit/ui/reveal-dom.js';
-import { recall, remember, wear } from '../ui/appearance.ts';
+import { lastLook, recall, remember, wear } from '../ui/appearance.ts';
 import { icon, type IconName } from '../ui/icons.ts';
 import { runSearch } from '../services/search.ts';
 import { DEFAULT_FILTERS, emptyText, filterResults, listed, type Filters } from '../ui/filters.ts';
@@ -103,7 +103,7 @@ let beforeSettings: View = 'search';
 /** When Takip was last looked at, before this visit to it. */
 let trackedSeen: number | null = null;
 const TRACKED_SEEN_KEY = 'tracked-seen';
-let look: Appearance = DEFAULT_APPEARANCE;
+let look: Appearance = lastLook();
 /** Searches already written to the price history and the source health log. */
 const recorded = new Set<number>();
 /** The models list a tapped row came from, so "Modellere Dön" shows it again without searching. */
@@ -128,8 +128,14 @@ function dress(next: Appearance, from?: Element): void {
 
 /** What the panel answers to a request it could not simply carry out. What was done is said over the foot (`say`). */
 function showMessage(text: string, tone: 'error' | null = null): void {
-  els.message.replaceChildren(...(text ? [notice(text, tone)] : []));
+  const said = notice(text, tone);
+  // `#message` is the live region, there before its words are; only an error speaks for itself, and at once.
+  if (!tone) said.firstElementChild!.removeAttribute('role');
+  els.message.replaceChildren(...(text ? [said] : []));
 }
+
+/** The key that took an item off may still be down, and the focus has gone on to the next one. */
+let spent = false;
 
 /** Takes an item off a stored list, and offers it back as it was stored, where it was. */
 async function takeOut<T extends { readonly id: string }>(
@@ -140,6 +146,7 @@ async function takeOut<T extends { readonly id: string }>(
 ): Promise<void> {
   let removed: T | undefined;
   let at = 0;
+  spent = true;
   shown(
     await update((list) => {
       at = list.findIndex((x) => x.id === id);
@@ -147,10 +154,8 @@ async function takeOut<T extends { readonly id: string }>(
       return list.filter((x) => x.id !== id);
     }),
   );
-  // The next item's controls slid into the removed one's place, and a second key press would take that one too.
-  (document.activeElement as HTMLElement | null)?.blur();
   const item = removed;
-  if (item) say(els.undos, text, async () => shown(await update((list) => putBack(list, item, at))));
+  if (item) say(els.undos, text, async () => shown(await update((list) => putBack(list, item, at))), `${text} ${id}`);
 }
 
 function showTracked(list: TrackedItem[]): void {
@@ -344,7 +349,7 @@ async function toggleTrack(): Promise<void> {
     };
     // Another window may have tracked it meanwhile: its item and choices stand.
     tracked = await updateTracked((list) => (list.some((t) => t.id === key) ? list : [...list, added]));
-    say(els.undos, 'Takibe alındı.');
+    say(els.undos, 'Takibe alındı. Hedef fiyatı "Takip ettiklerim" ekranında yazabilirsin.');
   }
   updateHeaderCounts();
   render();
@@ -356,7 +361,7 @@ async function toggleBasket(): Promise<void> {
   if (basket.some((b) => b.id === key)) return takeOut(updateBasket, key, 'Sepetten çıkarıldı.', showBasket);
   const added: BasketItem = { id: key, title: snapshot.reference.title, quantity: 1, request: currentRequest(), offers: offersToKeep(snapshot.results) };
   showBasket(await updateBasket((list) => (list.some((b) => b.id === key) ? list : [...list, added])));
-  say(els.undos, 'Sepete eklendi.');
+  say(els.undos, 'Sepete eklendi. En ucuz mağaza dağılımı "Sepetim" ekranında.');
 }
 
 /** Once per finished search: price history, source health, and fresh prices for tracked and basket items. */
@@ -659,6 +664,17 @@ document.addEventListener('pointerdown', (e) => {
     const { width, height } = pressed.getBoundingClientRect();
     ground.press(e.clientX, e.clientY, Math.min(width, height) / 2);
   } else if (!still()) light(pressed, e.clientX, e.clientY);
+});
+document.addEventListener('keydown', (e) => {
+  if (!e.repeat) spent = false;
+  else if (spent && e.key === 'Enter') e.preventDefault();
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'z') return;
+  // A text field takes back its own typing.
+  if ((e.target as Element).closest('input:not([type="checkbox"])')) return;
+  const newest = [...els.undos.querySelectorAll<HTMLElement>('.k-undo:not([data-leaving]) > button')].at(-1);
+  if (!newest) return;
+  e.preventDefault();
+  newest.click();
 });
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'session' && changes[PENDING_SEARCH_KEY]?.newValue) void takePending();

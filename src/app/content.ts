@@ -12,12 +12,13 @@ chrome.runtime.onMessage.addListener((message: Message, _sender, sendResponse) =
 
 /**
  * The family's Amber written out, light and dark by the system: a shop's page has no kit stylesheet, and the content
- * script cannot read the look chosen in the panel. Solid, because glass over a shop's page would show the shop.
+ * script cannot read the look chosen in the panel. Solid, because glass over a shop's page would show the shop. Set
+ * inside the root: on the host a shop's own rule for `*` that uses one of these names wins.
  */
 const STYLE = `
-  :host { --surface:#FFFFFD; --text:#1B1F24; --quiet:#3D4550; --edge:#14223284; --line:#1422321C; --mark:#A55335; }
+  .wrap, .said { --surface:#FFFFFD; --text:#1B1F24; --quiet:#3D4550; --edge:#1422328E; --line:#1422321C; --mark:#A55335; }
   @media (prefers-color-scheme: dark) {
-    :host { --surface:#1B2127; --text:#F2F4F6; --quiet:#C2C9D1; --edge:#FFFFFF67; --line:#FFFFFF1A; --mark:#D88967; }
+    .wrap, .said { --surface:#1B2127; --text:#F2F4F6; --quiet:#C2C9D1; --edge:#FFFFFF67; --line:#FFFFFF1A; --mark:#D88967; }
   }
   .wrap { display:flex; align-items:center; font:600 15px/20px system-ui,-apple-system,"Segoe UI",sans-serif; }
   button { border:0; background:none; color:var(--text); font:inherit; cursor:pointer; }

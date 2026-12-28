@@ -29,14 +29,18 @@ describe('the panel filters', () => {
 
 describe('a tracked price', () => {
   it('has dropped only when it is lower than what the last visit saw, and from that price', () => {
-    const prices = (...best: number[]) => best.map((one, i) => ({ at: (i + 1) * 10, best: one }));
-    expect(droppedSince(prices(100, 90), 15)).toBe(100);
-    expect(droppedSince(prices(120, 100, 95, 90), 25), 'measured twice since').toBe(100);
-    expect(droppedSince(prices(100, 90), 20), 'seen already').toBeNull();
-    expect(droppedSince(prices(100, 90, 90), 25), 'checked again, unchanged').toBeNull();
-    expect(droppedSince(prices(100, 110), 15), 'a rise').toBeNull();
-    expect(droppedSince(prices(100, 90), null), 'never visited').toBeNull();
-    expect(droppedSince(prices(100, 90), 5), 'tracked since that visit').toBeNull();
-    expect(droppedSince([], 5)).toBeNull();
+    const item = (...prices: number[]) => ({ history: prices.map((best, i) => ({ at: (i + 1) * 10, best, store: 'A' })), best: prices.at(-1) ?? null, createdAt: 0 });
+    expect(droppedSince(item(100, 90), 15)).toBe(100);
+    expect(droppedSince(item(120, 100, 95, 90), 25), 'measured twice since').toBe(100);
+    expect(droppedSince(item(100, 90), 20), 'seen already').toBeNull();
+    expect(droppedSince(item(100, 90, 90), 25), 'checked again, unchanged').toBeNull();
+    expect(droppedSince(item(100, 110), 15), 'a rise').toBeNull();
+    expect(droppedSince(item(100, 90), null), 'never visited').toBeNull();
+    expect(droppedSince(item(100, 90), 5), 'tracked since that visit').toBeNull();
+    expect(droppedSince(item(), 5)).toBeNull();
+    expect([103, 100, null].map((best) => droppedSince({ ...item(100, 97), best }, 15)), 'the lowest listing is sold out, the price shown is not lower').toEqual([null, null, null]);
+    expect(droppedSince({ ...item(100), best: 97 }, 15), 'shown lower, measured no lower').toBeNull();
+    expect(droppedSince({ ...item(100, 90), createdAt: 20 }, 15), "tracked since that visit, with its searches' history").toBeNull();
+    expect(droppedSince({ ...item(100, 90, 80), createdAt: 20 }, 25), 'seen since it was tracked').toBe(90);
   });
 });
