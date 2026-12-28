@@ -55,7 +55,7 @@ export function renderTracked(el: HTMLElement, items: readonly TrackedItem[], a:
     const drop = `${item.id} ${from} ${item.best}`;
     const fresh = from !== null && !played.has(drop);
     if (fresh) played.add(drop);
-    // What this note says stands in the price row: both prices, the words and the store.
+    // What this note says stands in the price row: both prices and the store.
     const note = from !== null && item.lastNote?.startsWith('Fiyat düştü:') ? null : item.lastNote;
     return h(
       'li',
@@ -66,14 +66,13 @@ export function renderTracked(el: HTMLElement, items: readonly TrackedItem[], a:
         { class: fresh ? 'wrap dropped' : 'wrap' },
         h('span', { class: 'price' }, ...(from === null ? [] : [h('s', { class: 'was' }, formatPrice(from)), ' ']), h('span', {}, formatPrice(item.best))),
         change(item, from),
-        from === null ? null : h('span', { class: 'k-badge', 'data-tone': 'success' }, 'Fiyat düştü'),
         best && link(best.url, best.store, 'small'),
       ),
       small([`${item.history.length} ölçüm`, `son kontrol ${item.lastLight ? timeAgo(new Date(item.lastLight).toISOString()) : '—'}`, note].filter(Boolean).join(' · ')),
+      h('span', { class: 'target k-field k-dense' }, target),
       h(
         'div',
         { class: 'wrap' },
-        h('span', { class: 'target k-field k-dense' }, target),
         h('span', { class: 'small' }, 'Bildir:'),
         remind('Düşünce', 'notifyDrop'),
         remind('Stok', 'notifyStock'),
@@ -86,8 +85,9 @@ export function renderTracked(el: HTMLElement, items: readonly TrackedItem[], a:
     el.replaceChildren(
       ...pageHead('Takip ettiklerim', a.onBack, a.checkNow),
       ...(status ? [status] : []),
-      rows.length ? list(rows) : emptyState('bell', 'Henüz takip ettiğin ürün yok. Bir aramada "Takip Et"e bas.'),
-      small('30 dakikada bir mağaza sayfalarındaki fiyat ve stok, 6 saatte bir tam arama. Edge kapalıyken de çalışması için: edge://settings/system → "Microsoft Edge kapatıldığında arka plan uzantılarına ve uygulamalarına devam et".'),
+      ...(rows.length
+        ? [list(rows), small('30 dakikada bir mağaza sayfalarındaki fiyat ve stok, 6 saatte bir tam arama. Edge kapalıyken de çalışması için: edge://settings/system → "Microsoft Edge kapatıldığında arka plan uzantılarına ve uygulamalarına devam et".')]
+        : [emptyState('bell', 'Henüz takip ettiğin ürün yok. Bir aramada "Takip Et"e bas.')]),
     ),
   );
 }
@@ -118,7 +118,7 @@ export function renderBasket(el: HTMLElement, items: readonly BasketItem[], a: B
         h('span', { class: 'price' }, item.quantity),
         step(`Artır: ${item.title}`, 'plus', () => a.onQuantity(item, item.quantity + 1)),
         small(`${item.offers.length} teklif`),
-        button('trailing k-button k-dense', 'Fiyatları Yenile', () => a.onSearch(item), 'refresh'),
+        button('trailing k-button k-dense', 'Yenile', () => a.onSearch(item), 'refresh', { 'aria-label': 'Fiyatları Yenile' }),
       ),
     ),
   );
@@ -153,24 +153,24 @@ export function renderBasket(el: HTMLElement, items: readonly BasketItem[], a: B
 export function renderCompare(el: HTMLElement, picked: readonly ScoredOffer[], onBack: () => void): void {
   const a = (s: ScoredOffer) => s.identity.attributes;
   const measure = (v: number | undefined, unit: string) => !!v && `${decimal(v)}${unit}`;
-  const rows: [string, (s: ScoredOffer) => string][] = [
-    ['Sana maliyeti', (s) => (s.netPrice === null ? '–' : formatPrice(s.netPrice))],
+  const rows: [string, (s: ScoredOffer) => string | null | undefined][] = [
+    ['Sana maliyeti', (s) => (s.netPrice === null ? null : formatPrice(s.netPrice))],
     ['Mağaza', (s) => s.offer.seller ?? s.offer.sourceName],
-    ['Marka', (s) => s.identity.brand?.display ?? '–'],
-    ['Tür', (s) => s.identity.productType?.label ?? '–'],
-    ['Renk', (s) => s.identity.color?.raw ?? '–'],
-    ['Hacim / kapasite', (s) => [measure(a(s).capacityLt, ' L'), measure(a(s).volumeMl, ' ml'), measure(a(s).capacityKg, ' kg'), measure(a(s).storageGb, ' GB')].filter(Boolean).join(', ') || '–'],
-    ['Ölçü', (s) => decimal([a(s).dimensions && `${a(s).dimensions} cm`, measure(a(s).lengthCm, ' cm'), measure(a(s).screenInch, '"'), a(s).size].filter(Boolean).join(', ')) || '–'],
-    ['Malzeme', (s) => a(s).materials?.map((m) => MATERIAL_LABEL[m] ?? m).join(', ') || '–'],
-    ['Özellik', (s) => Object.entries(a(s).specs ?? {}).map(([k, v]) => `${v} ${k}`).join(', ') || '–'],
-    ['Garanti', (s) => ({ official: 'resmi', importer: 'ithalatçı', foreign: 'yurt dışı', none: 'yok', unknown: '–' })[s.identity.warranty]],
-    ['Kargo', (s) => (s.offer.shipping === null ? '–' : s.offer.shipping === 0 ? 'bedava' : formatPrice(s.offer.shipping))],
+    ['Marka', (s) => s.identity.brand?.display],
+    ['Tür', (s) => s.identity.productType?.label],
+    ['Renk', (s) => s.identity.color?.raw],
+    ['Hacim / kapasite', (s) => [measure(a(s).capacityLt, ' L'), measure(a(s).volumeMl, ' ml'), measure(a(s).capacityKg, ' kg'), measure(a(s).storageGb, ' GB')].filter(Boolean).join(', ')],
+    ['Ölçü', (s) => decimal([a(s).dimensions && `${a(s).dimensions} cm`, measure(a(s).lengthCm, ' cm'), measure(a(s).screenInch, '"'), a(s).size].filter(Boolean).join(', '))],
+    ['Malzeme', (s) => a(s).materials?.map((m) => MATERIAL_LABEL[m] ?? m).join(', ')],
+    ['Özellik', (s) => Object.entries(a(s).specs ?? {}).map(([k, v]) => `${v} ${k}`).join(', ')],
+    ['Garanti', (s) => ({ official: 'resmi', importer: 'ithalatçı', foreign: 'yurt dışı', none: 'yok', unknown: null })[s.identity.warranty]],
+    ['Kargo', (s) => (s.offer.shipping === null ? null : s.offer.shipping === 0 ? 'bedava' : formatPrice(s.offer.shipping))],
   ];
   const table = h(
     'table',
     { class: 'compare-table' },
     h('thead', {}, h('tr', {}, h('td'), ...picked.map((s) => h('th', { scope: 'col' }, link(s.offer.url, s.offer.title))))),
-    h('tbody', {}, ...rows.map(([label, value]) => h('tr', {}, h('th', { scope: 'row' }, label), ...picked.map((s) => h('td', {}, value(s)))))),
+    h('tbody', {}, ...rows.filter(([, value]) => picked.some(value)).map(([label, value]) => h('tr', {}, h('th', { scope: 'row' }, label), ...picked.map((s) => h('td', {}, value(s) || '–'))))),
   );
   el.replaceChildren(...pageHead('Karşılaştırma', onBack), h('div', { class: 'table-wrap k-pane', role: 'region', 'aria-label': 'Karşılaştırma tablosu', tabindex: 0 }, table));
 }

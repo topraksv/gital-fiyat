@@ -18,7 +18,7 @@ chrome.runtime.onMessage.addListener((message: Message, _sender, sendResponse) =
 const STYLE = `
   .wrap, .said { --surface:#FFFFFD; --text:#1B1F24; --quiet:#3D4550; --edge:#1422328E; --line:#1422321C; --mark:#A55335; }
   @media (prefers-color-scheme: dark) {
-    .wrap, .said { --surface:#1B2127; --text:#F2F4F6; --quiet:#C2C9D1; --edge:#FFFFFF67; --line:#FFFFFF1A; --mark:#D88967; }
+    .wrap, .said { --surface:#1B2127; --text:#F2F4F6; --quiet:#C2C9D1; --edge:#FFFFFF70; --line:#FFFFFF1A; --mark:#D88967; }
   }
   .wrap { display:flex; align-items:center; font:600 15px/20px system-ui,-apple-system,"Segoe UI",sans-serif; }
   button { border:0; background:none; color:var(--text); font:inherit; cursor:pointer; }

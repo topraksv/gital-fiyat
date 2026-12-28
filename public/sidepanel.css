@@ -52,6 +52,8 @@ h1:focus-visible, summary:focus-visible, a:focus-visible, .table-wrap:focus-visi
 
 .page > .k-title { margin: 0; }
 .page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-md); padding: var(--spacing-md) var(--spacing-md) calc(var(--control-size-regular) + var(--spacing-xxl)); }
+/* Two or three bars, opened, stand higher than the room one needs. */
+body:has(#undos > :nth-child(2)) .page { padding-block-end: calc(3 * var(--control-size-regular) + var(--spacing-xxl) + var(--spacing-xl)); }
 
 /* Over the foot: what was just done, and under it the comparison being gathered. */
 .foot { position: fixed; z-index: 6; inset: auto var(--spacing-md) var(--spacing-md); display: grid; gap: var(--spacing-sm); pointer-events: none; }
@@ -99,21 +101,24 @@ h1:focus-visible, summary:focus-visible, a:focus-visible, .table-wrap:focus-visi
 .line > .icon { margin: var(--offset-hair) 0 0; }
 
 .filters { display: grid; gap: var(--spacing-sm); }
+/* Nothing found: the answer comes first, and what was asked and how goes under it. */
+#content:has(> #results > .k-empty) > :is(#progress, #filters) { order: 1; }
 
 /* Results */
 .results { display: grid; gap: var(--spacing-md); }
 .group-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--spacing-sm); margin: var(--spacing-sm) 0; }
 .group-head h2 { font-size: var(--type-heading-font-size); line-height: var(--type-heading-line-height); }
-.group-head p { flex-basis: 100%; font-weight: var(--weight-semibold); }
+.group-head p { flex-basis: 100%; }
 .offer { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--spacing-sm) var(--spacing-md); padding: var(--density-list-card-padding); }
 .offer-body { display: grid; align-content: start; gap: var(--spacing-xs); }
 .offer .link { text-decoration-color: var(--border); }
-.offer-foot { grid-column: 2; justify-content: space-between; row-gap: 0; }
+.offer-foot { grid-column: 1 / -1; justify-content: space-between; row-gap: 0; }
 .why[open] { flex-basis: 100%; }
 .why > summary { display: inline-flex; align-items: center; gap: var(--spacing-xs); min-height: var(--control-size-minimum-target); padding-inline-end: var(--spacing-sm); font-size: var(--type-label-font-size); font-weight: var(--weight-semibold); cursor: pointer; list-style: none; }
 .why[open] > summary > .icon { transform: rotate(180deg); }
 .why > ul { display: grid; gap: var(--spacing-xs); padding-block-end: var(--spacing-xs); }
 .why li > :last-child { color: var(--text-secondary); }
+.model > span { font-size: var(--type-button-font-size); line-height: var(--type-button-line-height); }
 .model > b { text-align: end; }
 .model > b > small { display: block; font-weight: var(--type-small-font-weight); color: var(--text-secondary); }
 
@@ -129,6 +134,8 @@ h1:focus-visible, summary:focus-visible, a:focus-visible, .table-wrap:focus-visi
 
 /* Tracked, basket, comparison */
 .entry { display: grid; gap: var(--spacing-sm); padding: var(--density-list-card-padding); }
+/* With nothing tracked there is nothing to check. The button stays in the page: a removal taken back finds the focus by its place. */
+.k-back:has(~ .k-empty) > .k-button { display: none; }
 .price > .was { position: relative; margin-inline: 0 var(--spacing-xs); text-decoration: none; }
 .was::after { content: ""; position: absolute; inset: 50% calc(-1 * var(--offset-hair)) auto; border-block-start: calc(1.5 * var(--border-width-outline)) solid; transform-origin: left; }
 .was + span { display: inline-block; }
@@ -143,7 +150,7 @@ h1:focus-visible, summary:focus-visible, a:focus-visible, .table-wrap:focus-visi
 .plan-line > span:last-child { flex: none; font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
 .table-wrap { padding: 0; overflow-x: auto; }
 .compare-table { width: 100%; border-collapse: collapse; font-size: var(--type-label-font-size); line-height: var(--type-label-line-height); }
-.compare-table :is(th, td) { min-width: calc(5 * var(--spacing-xl)); padding: var(--spacing-sm) var(--spacing-md); border-block-start: var(--k-hairline) solid var(--border); text-align: start; vertical-align: top; font-weight: inherit; font-variant-numeric: tabular-nums; }
+.compare-table :is(th, td) { min-width: calc(4 * var(--spacing-xl)); padding: var(--spacing-sm) var(--spacing-md); border-block-start: var(--k-hairline) solid var(--border); text-align: start; vertical-align: top; font-weight: inherit; font-variant-numeric: tabular-nums; }
 .compare-table thead th { border: 0; font-weight: var(--weight-semibold); }
 .compare-table tr > :first-child { position: sticky; inset-inline-start: 0; min-width: 0; font-weight: var(--weight-semibold); white-space: nowrap; color: var(--text-secondary); background: var(--glass-solid); }
 
@@ -154,6 +161,10 @@ h1:focus-visible, summary:focus-visible, a:focus-visible, .table-wrap:focus-visi
 @keyframes rise { from { opacity: 0; transform: translateY(var(--motion-travel-rise)); } }
 @keyframes pop { from { transform: scale(var(--k-pop)); } }
 @keyframes spin { to { transform: rotate(1turn); } }
+@keyframes columns {
+  from { mask: linear-gradient(to left, transparent, black var(--spacing-xl)) 0 / 100% no-repeat; }
+  to { mask: linear-gradient(to left, transparent, black var(--spacing-xl)) 0 / calc(100% + var(--spacing-xl)) no-repeat; }
+}
 @container style(--k-still: 0) {
   .welcome, .hero { animation: rise var(--motion-settle) var(--motion-web-ease); }
   .reference, .why > ul { animation: rise var(--motion-standard) var(--motion-web-ease); }
@@ -163,9 +174,12 @@ h1:focus-visible, summary:focus-visible, a:focus-visible, .table-wrap:focus-visi
   /* A tracked price that fell: a line crosses the old one, the new one comes up, and the badge lands and glows twice. */
   .dropped .was::after { animation: k-drain var(--motion-standard) ease-in-out reverse backwards; }
   .dropped .was + span { animation: k-enter var(--motion-spring-window-entrance) var(--motion-spring-entrance) var(--motion-standard) backwards; --k-rise: var(--motion-travel-rise); --k-grow: 1; }
-  .dropped > :is(.price, [data-tone="error"]) + [data-tone="success"] { position: relative; animation: k-enter var(--motion-spring-window-entrance) var(--motion-spring-entrance) var(--motion-settle) backwards; --k-rise: 0; --k-grow: var(--k-pop); }
-  .dropped > :is(.price, [data-tone="error"]) + [data-tone="success"]::after { content: ""; position: absolute; inset: calc(-1 * var(--offset-hair)); border-radius: inherit; box-shadow: 0 0 0 var(--code-box-halo) color-mix(in srgb, var(--k-tone) 40%, transparent); opacity: 0; animation: k-glow var(--motion-standard) ease-in-out var(--motion-spring-window-entrance) 4 alternate; }
+  .dropped > .price + [data-tone="success"] { position: relative; animation: k-enter var(--motion-spring-window-entrance) var(--motion-spring-entrance) var(--motion-settle) backwards; --k-rise: 0; --k-grow: var(--k-pop); }
+  .dropped > .price + [data-tone="success"]::after { content: ""; position: absolute; inset: calc(-1 * var(--offset-hair)); border-radius: inherit; box-shadow: 0 0 0 var(--code-box-halo) color-mix(in srgb, var(--k-tone) 40%, transparent); opacity: 0; animation: k-glow var(--motion-standard) ease-in-out var(--motion-spring-window-entrance) 4 alternate; }
   /* The kit's way out, which its own rule gives to a `.k-row` alone. */
   .entry[data-leaving] { animation: k-leave var(--motion-standard) var(--motion-web-ease) forwards; --k-rise: 0; --k-grow: var(--hold-button-leave-scale); }
+  /* The table fades out at its end while more of it waits there: with nothing to scroll the timeline is idle and no mask is
+     worn. The mask would cut the focus ring, so the keyboard's table wears none. */
+  .table-wrap:not(:focus-visible) { animation: columns linear both; animation-timeline: scroll(self inline); animation-range: calc(100% - var(--spacing-xl)) 100%; }
   .why > summary > .icon { transition: transform var(--motion-standard) var(--motion-web-ease); }
 }

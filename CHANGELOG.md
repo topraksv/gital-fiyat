@@ -15,6 +15,8 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 - Ctrl+Z en son çıkarılan ürünü geri getiriyor.
 - "Takip ettiklerim"de son bakışından beri ucuzlayan ürünün eski fiyatı üstü çizili, yanında yeni fiyatı ve düşüş yüzdesi yazıyor.
 - Mağaza sayfalarındaki "Uygun Fiyatı Bul" düğmesi sistemin temasına göre açık ya da koyu görünüyor.
+- Aramada en uygun fiyat kartı mağaza ilerlemesinin üstünde, ilk ekranda duruyor. Hiçbir şey bulunamadıysa bunu söyleyen yazı da orada çıkıyor.
+- Karşılaştırmada iki teklif kaydırmadan sığıyor. Daha çok teklifte tablonun kenarı solarak devamı olduğunu gösteriyor.
 - Klavyeyle bir ürün çıkarınca odak listede kalıyor, sıradaki ürüne geçiyor.
 - Başka bir ekran açıkken biten arama da fiyat geçmişine ve takipteki ürünün fiyatına yazılıyor. Önceden yazılmıyordu.
 - Uzantı Edge 123 ve sonrasında çalışıyor. Önceden 116 yetiyordu.
