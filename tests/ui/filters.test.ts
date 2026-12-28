@@ -28,14 +28,15 @@ describe('the panel filters', () => {
 });
 
 describe('a tracked price', () => {
-  it('has dropped only when it is lower than what the last visit saw', () => {
+  it('has dropped only when it is lower than what the last visit saw, and from that price', () => {
     const prices = (...best: number[]) => best.map((one, i) => ({ at: (i + 1) * 10, best: one }));
-    expect(droppedSince(prices(100, 90), 15)).toBe(true);
-    expect(droppedSince(prices(100, 90), 20), 'seen already').toBe(false);
-    expect(droppedSince(prices(100, 90, 90), 25), 'checked again, unchanged').toBe(false);
-    expect(droppedSince(prices(100, 110), 15), 'a rise').toBe(false);
-    expect(droppedSince(prices(100, 90), null), 'never visited').toBe(false);
-    expect(droppedSince(prices(100, 90), 5), 'tracked since that visit').toBe(false);
-    expect(droppedSince([], 5)).toBe(false);
+    expect(droppedSince(prices(100, 90), 15)).toBe(100);
+    expect(droppedSince(prices(120, 100, 95, 90), 25), 'measured twice since').toBe(100);
+    expect(droppedSince(prices(100, 90), 20), 'seen already').toBeNull();
+    expect(droppedSince(prices(100, 90, 90), 25), 'checked again, unchanged').toBeNull();
+    expect(droppedSince(prices(100, 110), 15), 'a rise').toBeNull();
+    expect(droppedSince(prices(100, 90), null), 'never visited').toBeNull();
+    expect(droppedSince(prices(100, 90), 5), 'tracked since that visit').toBeNull();
+    expect(droppedSince([], 5)).toBeNull();
   });
 });

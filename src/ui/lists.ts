@@ -28,17 +28,22 @@ export interface TrackedActions {
   readonly onRemove: (item: TrackedItem) => void;
   /** The owner's own choices on an item, only those changed: the item drawn may be older than the one stored. */
   readonly onChange: (id: string, choices: Partial<Pick<TrackedItem, 'target' | 'notifyDrop' | 'notifyStock' | 'notifyStore'>>) => void;
-  readonly onCheckNow: () => void;
+  /** One button for every drawing: the check draws the screen again while it runs. */
+  readonly checkNow: HTMLElement;
 }
 
-function change(item: TrackedItem): HTMLElement | null {
-  const first = item.history[0]?.best;
-  if (first === undefined || item.best === null || first === item.best) return null;
-  const diff = (item.best - first) / first;
+/** How far the price stands from the one struck out beside it, or else from the first one measured. */
+function change(item: TrackedItem, from: number | null): HTMLElement | null {
+  const since = from ?? item.history[0]?.best;
+  if (since === undefined || item.best === null || since === item.best) return null;
+  const diff = (item.best - since) / since;
   return h('span', { class: 'k-badge', 'data-tone': diff < 0 ? 'success' : 'error' }, `${diff < 0 ? '↓' : '↑'} %${Math.abs(Math.round(diff * 100))}`);
 }
 
-/** `seen` is when this screen was last looked at: a price that fell since then says so. */
+/** The drops this panel has played: every check draws the screen again, and a drop is news once. */
+const played = new Set<string>();
+
+/** `seen` is when this screen was last looked at: a price that fell since then says so, beside the one it fell from. */
 export function renderTracked(el: HTMLElement, items: readonly TrackedItem[], a: TrackedActions, status: HTMLElement | null, seen: number | null): void {
   const rows = items.map((item) => {
     const target = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'Hedef TL', 'aria-label': 'Hedef fiyat' });
@@ -46,19 +51,25 @@ export function renderTracked(el: HTMLElement, items: readonly TrackedItem[], a:
     target.addEventListener('change', () => a.onChange(item.id, { target: parseTrPrice(target.value) }));
     const remind = (label: string, key: 'notifyDrop' | 'notifyStock' | 'notifyStore') => toggle(label, item[key], (on) => a.onChange(item.id, { [key]: on }));
     const best = topOffer(item.offers);
+    const from = item.best === null ? null : droppedSince(item.history, seen);
+    const drop = `${item.id} ${from} ${item.best}`;
+    const fresh = from !== null && !played.has(drop);
+    if (fresh) played.add(drop);
+    // What this note says stands in the price row: both prices, the words and the store.
+    const note = from !== null && item.lastNote?.startsWith('Fiyat düştü:') ? null : item.lastNote;
     return h(
       'li',
-      { class: 'entry' },
+      { class: 'entry', 'data-id': item.id },
       h('h2', { class: 'name' }, item.title),
       h(
         'div',
-        { class: 'wrap' },
-        h('span', { class: 'price' }, formatPrice(item.best)),
-        change(item),
-        item.best !== null && droppedSince(item.history, seen) ? h('span', { class: 'k-badge', 'data-tone': 'success' }, 'Fiyat düştü') : null,
+        { class: fresh ? 'wrap dropped' : 'wrap' },
+        h('span', { class: 'price' }, ...(from === null ? [] : [h('s', { class: 'was' }, formatPrice(from)), ' ']), h('span', {}, formatPrice(item.best))),
+        change(item, from),
+        from === null ? null : h('span', { class: 'k-badge', 'data-tone': 'success' }, 'Fiyat düştü'),
         best && link(best.url, best.store, 'small'),
       ),
-      small([`${item.history.length} ölçüm`, `son kontrol ${item.lastLight ? timeAgo(new Date(item.lastLight).toISOString()) : '—'}`, item.lastNote].filter(Boolean).join(' · ')),
+      small([`${item.history.length} ölçüm`, `son kontrol ${item.lastLight ? timeAgo(new Date(item.lastLight).toISOString()) : '—'}`, note].filter(Boolean).join(' · ')),
       h(
         'div',
         { class: 'wrap' },
@@ -73,7 +84,7 @@ export function renderTracked(el: HTMLElement, items: readonly TrackedItem[], a:
   });
   redraw(el, () =>
     el.replaceChildren(
-      ...pageHead('Takip ettiklerim', a.onBack, button('k-button k-dense', 'Şimdi Kontrol Et', a.onCheckNow, 'refresh')),
+      ...pageHead('Takip ettiklerim', a.onBack, a.checkNow),
       ...(status ? [status] : []),
       rows.length ? list(rows) : emptyState('bell', 'Henüz takip ettiğin ürün yok. Bir aramada "Takip Et"e bas.'),
       small('30 dakikada bir mağaza sayfalarındaki fiyat ve stok, 6 saatte bir tam arama. Edge kapalıyken de çalışması için: edge://settings/system → "Microsoft Edge kapatıldığında arka plan uzantılarına ve uygulamalarına devam et".'),
@@ -98,25 +109,25 @@ export function renderBasket(el: HTMLElement, items: readonly BasketItem[], a: B
   const itemRows = items.map((item) =>
     h(
       'li',
-      { class: 'entry' },
+      { class: 'entry', 'data-id': item.id },
       h('h2', { class: 'name' }, item.title),
-      small(`${item.offers.length} teklif`),
       h(
         'div',
         { class: 'wrap' },
         step(`Azalt: ${item.title}`, 'minus', () => (item.quantity > 1 ? a.onQuantity(item, item.quantity - 1) : a.onRemove(item))),
         h('span', { class: 'price' }, item.quantity),
         step(`Artır: ${item.title}`, 'plus', () => a.onQuantity(item, item.quantity + 1)),
+        small(`${item.offers.length} teklif`),
         button('trailing k-button k-dense', 'Fiyatları Yenile', () => a.onSearch(item), 'refresh'),
       ),
     ),
   );
-  const line = (cls: string, what: HTMLElement | string, amount: string) => h('li', { class: `plan-line ${cls}` }, what, h('span', {}, amount));
+  const line = (what: HTMLElement | string, amount: string) => h('li', { class: 'plan-line' }, what, h('span', {}, amount));
   const storeCards = plan.stores.map((store) =>
     list([
-      h('li', { class: 'plan-line name' }, h('h2', { class: 'name line' }, icon('store'), store.store)),
-      ...store.lines.map((l) => line('', link(l.choice.url, `${l.quantity > 1 ? `${l.quantity} × ` : ''}${l.title}`), formatPrice(l.choice.price * l.quantity))),
-      line('small', 'Kargo', store.shipping === 0 ? 'bedava ya da bilinmiyor' : formatPrice(store.shipping)),
+      h('li', { class: 'plan-line' }, h('h2', { class: 'line' }, icon('store'), store.store)),
+      ...store.lines.map((l) => line(link(l.choice.url, `${l.quantity > 1 ? `${l.quantity} × ` : ''}${l.title}`), formatPrice(l.choice.price * l.quantity))),
+      line('Kargo', store.shipping === 0 ? 'bedava ya da bilinmiyor' : formatPrice(store.shipping)),
     ]),
   );
   const saving = plan.oneByOne - plan.total;

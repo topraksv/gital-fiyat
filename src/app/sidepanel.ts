@@ -38,11 +38,12 @@ import { CAPTURE_DIR, saveCaptures } from '../services/diagnostics.ts';
 import { h } from '../ui/dom.ts';
 import { fetchHtml } from '../services/fetcher.ts';
 import { groundOnPage } from '../kit/ui/ground-dom.js';
+import { openFrom } from '../kit/ui/reveal-dom.js';
 import { recall, remember, wear } from '../ui/appearance.ts';
 import { icon, type IconName } from '../ui/icons.ts';
 import { runSearch } from '../services/search.ts';
 import { DEFAULT_FILTERS, emptyText, filterResults, listed, type Filters } from '../ui/filters.ts';
-import { button, notice, say } from '../ui/parts.ts';
+import { button, closeGap, light, notice, say, still, worker } from '../ui/parts.ts';
 import { renderSettings } from '../ui/settings.ts';
 import {
   renderFilters,
@@ -114,10 +115,15 @@ els.fromPage.append(icon('target'), h('span', {}, 'Bu Sayfadaki Ürünü Ara'));
 
 const ground = groundOnPage(byId<HTMLCanvasElement>('ground'), look.ground);
 
-function dress(next: Appearance): void {
+/** `from` is the control in this panel that asked; without one, or with motion off, the look changes at once. */
+function dress(next: Appearance, from?: Element): void {
   look = next;
-  wear(look);
-  ground.update(look.ground);
+  const change = () => {
+    wear(look);
+    ground.update(look.ground);
+  };
+  if (from && !still() && 'startViewTransition' in document) openFrom(from, change);
+  else change();
 }
 
 /** What the panel answers to a request it could not simply carry out. What was done is said over the foot (`say`). */
@@ -150,14 +156,14 @@ async function takeOut<T extends { readonly id: string }>(
 function showTracked(list: TrackedItem[]): void {
   tracked = list;
   updateHeaderCounts();
-  if (view === 'tracked') showView('tracked');
+  if (view === 'tracked') closeGap(els.views, list, () => view === 'tracked' && showView('tracked'));
   render();
 }
 
 function showBasket(list: BasketItem[]): void {
   basket = list;
   updateHeaderCounts();
-  if (view === 'basket') showView('basket');
+  if (view === 'basket') closeGap(els.views, list, () => view === 'basket' && showView('basket'));
   render();
 }
 
@@ -260,8 +266,8 @@ const settingsActions = {
     rescore();
     await saveSettings(settings);
   },
-  onLook: (chosen: Partial<Appearance>) => {
-    dress({ ...look, ...chosen });
+  onLook: (chosen: Partial<Appearance>, from?: Element) => {
+    dress({ ...look, ...chosen }, from);
     void saveAppearance(chosen);
   },
   onCapture: async () => {
@@ -281,7 +287,7 @@ const trackedActions: TrackedActions = {
   onChange: async (id, choices) => {
     tracked = await updateTracked((list) => list.map((t) => (t.id === id ? { ...t, ...choices } : t)));
   },
-  onCheckNow: async () => {
+  checkNow: worker('k-button k-dense', 'Şimdi Kontrol Et', async () => {
     trackedStatus = notice('Kontrol ediliyor…');
     showView('tracked');
     const message: Message = { type: 'check-tracked-now' };
@@ -289,9 +295,9 @@ const trackedActions: TrackedActions = {
     tracked = await loadTracked();
     trackedStatus = r ? notice(`${r.checked} ürün kontrol edildi. ${r.notes.length ? r.notes.join(' · ') : 'Değişiklik yok.'}`) : notice('Kontrol yapılamadı.', 'error');
     updateHeaderCounts();
-    if (view !== 'tracked') return;
-    showView('tracked');
-  },
+    if (view === 'tracked') showView('tracked');
+    return Boolean(r);
+  }, 'refresh'),
 };
 
 const basketActions = {
@@ -645,10 +651,14 @@ els.openSettings.addEventListener('click', () => {
     showView('settings');
   });
 });
-// The ground answers a pressed main button from where it was touched.
+// A pressed button answers from where it was touched: the ground for a main one, a light in the button for any other.
 document.addEventListener('pointerdown', (e) => {
-  const pressed = (e.target as Element).closest('.k-primary')?.getBoundingClientRect();
-  if (pressed) ground.press(e.clientX, e.clientY, Math.min(pressed.width, pressed.height) / 2);
+  const pressed = (e.target as Element).closest<HTMLElement>('.k-button');
+  if (!pressed) return;
+  if (pressed.matches('.k-primary')) {
+    const { width, height } = pressed.getBoundingClientRect();
+    ground.press(e.clientX, e.clientY, Math.min(width, height) / 2);
+  } else if (!still()) light(pressed, e.clientX, e.clientY);
 });
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'session' && changes[PENDING_SEARCH_KEY]?.newValue) void takePending();

@@ -2,7 +2,7 @@ import { PALETTE_IDS, THEMES, type Appearance, type PaletteId, type Theme } from
 import { CARD_PROGRAMS, type Memberships, type Settings } from '../data/settings.ts';
 import { h } from './dom.ts';
 import { pageHead } from './lists.ts';
-import { button, notice, radios } from './parts.ts';
+import { button, notice, radios, worker } from './parts.ts';
 
 /** The Settings screen: what makes a price the owner's first, the look after it, and what is rarely touched last. */
 
@@ -32,7 +32,8 @@ interface SettingsShown {
 interface SettingsActions {
   readonly onBack: () => void;
   readonly onChange: (settings: Settings) => void;
-  readonly onLook: (chosen: Partial<Appearance>) => void;
+  /** `from` is the control a new theme or palette opens from. */
+  readonly onLook: (chosen: Partial<Appearance>, from?: Element) => void;
   /** Each writes its files and answers where they are. */
   readonly onCapture: () => Promise<string>;
   readonly onExport: () => Promise<string>;
@@ -85,9 +86,9 @@ function lookSection(look: Appearance, onLook: SettingsActions['onLook']): HTMLE
       'div',
       { class: 'k-pane' },
       small('Tema'),
-      radios('tiles', 'k-tile', 'Tema', themes, look.theme, (theme) => onLook({ theme })),
+      radios('tiles', 'k-tile', 'Tema', themes, look.theme, (theme, el) => onLook({ theme }, el)),
       small('Renk Paleti'),
-      radios('tiles', 'k-tile', 'Renk Paleti', palettes, look.palette, (palette) => onLook({ palette })),
+      radios('tiles', 'k-tile', 'Renk Paleti', palettes, look.palette, (palette, el) => onLook({ palette }, el)),
       h('div', { class: 'k-rows' }, groundRow, solid ? null : flatRow),
     ),
   );
@@ -121,9 +122,11 @@ export function renderSettings(el: HTMLElement, { settings, look, sources: all, 
 
   const answer = h('div');
   const work = (label: string, run: () => Promise<string>) =>
-    button('k-button', label, () => {
+    worker('k-button', label, async () => {
       answer.replaceChildren(notice('Kaydediliyor…'));
-      void run().then((text) => answer.replaceChildren(notice(text)), () => answer.replaceChildren(notice('Kaydedilemedi.', 'error')));
+      const text = await run().catch(() => null);
+      answer.replaceChildren(text === null ? notice('Kaydedilemedi.', 'error') : notice(text));
+      return text !== null;
     }, 'download');
 
   el.replaceChildren(

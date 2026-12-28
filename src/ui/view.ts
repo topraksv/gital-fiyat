@@ -15,7 +15,7 @@ import type { PricePoint } from '../data/store.ts';
 import { formatPrice, h, safeUrl, timeAgo } from './dom.ts';
 import { listed, type Filters } from './filters.ts';
 import { icon, type IconName } from './icons.ts';
-import { button, emptyState, ms, notice, radios, redraw, still, toggle, token } from './parts.ts';
+import { button, emptyState, ms, notice, radios, redraw, slide, still, toggle } from './parts.ts';
 
 export type Verdict = 'same' | 'different';
 
@@ -187,7 +187,7 @@ export function renderProgress(el: HTMLElement, s: SearchSnapshot, extras: Progr
   }
   const [head, bar, sources, warned] = Array.from(el.children) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement?];
   setText(head.firstElementChild!, `${PHASE_LABEL[s.phase]}${running ? '…' : ''}`);
-  setText(head.lastElementChild!, running ? `${finished} / ${active.length} kaynak` : '');
+  head.lastElementChild!.replaceChildren(...(running ? [h('b', {}, finished), ` / ${active.length} kaynak`] : []));
   bar.style.setProperty('--k-value', String(share));
   bar.setAttribute('aria-valuenow', String(Math.round(share * 100)));
 
@@ -315,7 +315,7 @@ export function renderHero(el: HTMLElement, results: readonly ScoredOffer[], don
     h(
       'div',
       { class: 'badges' },
-      saving > 0 ? badge(`En pahalıdan ${formatPrice(saving)} ucuz`, 'success') : null,
+      saving > 0 ? small(`En pahalıdan ${formatPrice(saving)} ucuz`, 'good') : null,
       badge(`${pool.length} teklif`),
       extras.installment ? badge(extras.installment) : null,
     ),
@@ -381,7 +381,7 @@ export function renderModels(el: HTMLElement, s: SearchSnapshot, rows: readonly 
       'button',
       { type: 'button', class: 'k-row model' },
       thumb(r.representative.offer.imageUrl ?? r.cheapest.offer.imageUrl),
-      h('span', {}, r.title, h('small', {}, `${r.stores} mağazada · ${r.offers} ilan`)),
+      h('span', {}, r.title, h('small', {}, icon('store'), `${r.stores} mağazada · ${r.offers} ilan`)),
       h('b', {}, h('small', {}, 'en ucuz'), formatPrice(r.cheapest.netPrice)),
     );
     pick.addEventListener('click', () => onPick(r));
@@ -521,11 +521,7 @@ function placeCards(
   const note = done && hidden && !more ? small(`Başka ürün, parça ya da aksesuar olan ${hidden} ilan gösterilmiyor.`) : null;
   reconcile(el, [...nodes, ...(more ? [more] : []), ...(note ? [note] : [])]);
 
-  const move = { duration: ms('--motion-standard'), easing: token('--motion-web-ease') };
-  for (const [node, top] of before) {
-    const delta = node.isConnected ? top - node.getBoundingClientRect().top : 0;
-    if (Math.abs(delta) >= 2) node.animate([{ transform: `translateY(${delta}px)` }, { transform: 'none' }], move);
-  }
+  slide(before);
 }
 
 /** Refreshes a card's content, keeping its image and an open "Neden?". */

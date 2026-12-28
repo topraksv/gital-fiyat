@@ -1,8 +1,8 @@
 {
-  "src": 391703,
-  "srcLines": 9472,
-  "tests": 188639,
-  "testsLines": 3496,
+  "src": 396727,
+  "srcLines": 9576,
+  "tests": 188727,
+  "testsLines": 3497,
   "raised": [
     {
       "on": "2026-12-11",
@@ -115,6 +115,14 @@
       "tests": 188639,
       "testsLines": 3496,
       "reason": "the shared design: settings as a screen of its own, theme, palette and ground controls, undo and notice parts, the shop page's button, the price-dropped badge"
+    },
+    {
+      "on": "2026-12-28",
+      "src": 396727,
+      "srcLines": 9576,
+      "tests": 188727,
+      "testsLines": 3497,
+      "reason": "The redesign's motion: light on buttons, a saved tick, the theme circle from the kit, rows that slide, and the price-drop moment"
     }
   ]
 }

@@ -31,8 +31,8 @@ export function filterResults(results: readonly ScoredOffer[], f: Filters): Scor
   });
 }
 
-/** Whether the last measured price is under the one that stood when its screen was last looked at (`seen`). */
-export function droppedSince(history: readonly { readonly at: number; readonly best: number }[], seen: number | null): boolean {
+/** The price that stood when its screen was last looked at (`seen`), if the last measured one is under it. */
+export function droppedSince(history: readonly { readonly at: number; readonly best: number }[], seen: number | null): number | null {
   const before = seen === null ? undefined : history.filter((p) => p.at <= seen).at(-1);
-  return before !== undefined && history.at(-1)!.best < before.best;
+  return before !== undefined && history.at(-1)!.best < before.best ? before.best : null;
 }
