@@ -5,6 +5,20 @@ numarayı sahip verir, verilmediyse değişiklik mevcut sürüme eklenir.
 
 Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 
+## 0.6.0
+
+- Ayarlar'a "Görünüm" bölümü geliyor. Tema (Sistem, Açık, Koyu) ve renk paleti (Amber, Petrol, Adaçayı) oradan seçiliyor. Önceden yalnızca koyu görünüm vardı.
+- Panelin arkasında yavaşça hareket eden bir zemin var, kartlar cam gibi görünüyor. "Canlı zemin" hareketi durduruyor, "Saydamlığı azalt" kartları düz renkle çiziyor.
+- Yazılar bilgisayarın kendi yazı tipiyle gösteriliyor.
+- Ayarlar arama sonuçlarının üstünde değil, kendi ekranında açılıyor.
+- Takipten ya da sepetten çıkarılan ürün için "Geri Al" artık 10 değil 6 saniye bekliyor. Art arda çıkarılan ürünlerin her biri ayrı ayrı geri alınıyor.
+- Ctrl+Z en son çıkarılan ürünü geri getiriyor.
+- "Takip ettiklerim"de son bakışından beri ucuzlayan ürünün eski fiyatı üstü çizili, yanında yeni fiyatı ve düşüş yüzdesi yazıyor.
+- Mağaza sayfalarındaki "Uygun Fiyatı Bul" düğmesi sistemin temasına göre açık ya da koyu görünüyor.
+- Klavyeyle bir ürün çıkarınca odak listede kalıyor, sıradaki ürüne geçiyor.
+- Başka bir ekran açıkken biten arama da fiyat geçmişine ve takipteki ürünün fiyatına yazılıyor. Önceden yazılmıyordu.
+- Uzantı Edge 123 ve sonrasında çalışıyor. Önceden 116 yetiyordu.
+
 ## 0.5.0
 
 - Takipteki bir ürünün fiyatı ve stoğu aynı anda değişince tek bildirim geliyor. İkincisi birincisini silmiyor.
