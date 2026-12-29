@@ -6,8 +6,6 @@ import { droppedSince } from './filters.ts';
 import { icon, type IconName } from './icons.ts';
 import { button, emptyState, redraw, toggle } from './parts.ts';
 
-/** Tracked products, the basket and the comparison table: the panel's other screens. */
-
 const link = (url: string, text: string, cls = ''): HTMLElement => {
   const href = safeUrl(url);
   return href ? h('a', { href, target: '_blank', rel: 'noopener noreferrer', class: `link ${cls}` }, text) : h('span', { class: cls }, text);
@@ -37,7 +35,9 @@ function change(item: TrackedItem, from: number | null): HTMLElement | null {
   const since = from ?? item.history[0]?.best;
   if (since === undefined || item.best === null || since === item.best) return null;
   const diff = (item.best - since) / since;
-  return h('span', { class: 'k-badge', 'data-tone': diff < 0 ? 'success' : 'error' }, `${diff < 0 ? '↓' : '↑'} %${Math.abs(Math.round(diff * 100))}`);
+  const percent = Math.abs(Math.round(diff * 100));
+  const [tone, arrow, went] = diff < 0 ? ['success', '↓', 'düştü'] : ['error', '↑', 'arttı'];
+  return h('span', { class: 'k-badge', 'data-tone': tone, role: 'img', 'aria-label': `yüzde ${percent || "1'den az"} ${went}` }, `${arrow} ${percent ? '' : '<'}%${percent || 1}`);
 }
 
 /** The drops this panel has played: every check draws the screen again, and a drop is news once. */
@@ -139,8 +139,8 @@ export function renderBasket(el: HTMLElement, items: readonly BasketItem[], a: B
           { class: 'entry k-pane' },
           small('En uygun dağılım', 'strong'),
           h('p', { class: 'amount' }, formatPrice(plan.total)),
-          saving > 0.5 ? small(`Tek tek en ucuzdan almaya göre ${formatPrice(saving)} daha az (aynı mağazadan alınanlar birlikte kargolanır)`, 'good') : null,
-          plan.missing.length ? small(`Teklifi olmayan: ${plan.missing.join(', ')}`) : null,
+          saving > 0.5 && small(`Tek tek en ucuzdan almaya göre ${formatPrice(saving)} daha az (aynı mağazadan alınanlar birlikte kargolanır)`, 'good'),
+          plan.missing[0] && small(`Teklifi olmayan: ${plan.missing.join(', ')}`),
         ),
         ...storeCards,
         small('Fiyatlar son aramadan ya da son kontrolden; kargo eşikleri mağazadan mağazaya değişir. Satın almadan önce mağaza sayfasında kontrol et.'),
@@ -149,7 +149,6 @@ export function renderBasket(el: HTMLElement, items: readonly BasketItem[], a: B
   redraw(el, () => el.replaceChildren(...pageHead('Sepetim', a.onBack), ...body));
 }
 
-/** Side-by-side table of the offers the owner picked with "Karşılaştır". */
 export function renderCompare(el: HTMLElement, picked: readonly ScoredOffer[], onBack: () => void): void {
   const a = (s: ScoredOffer) => s.identity.attributes;
   const measure = (v: number | undefined, unit: string) => !!v && `${decimal(v)}${unit}`;

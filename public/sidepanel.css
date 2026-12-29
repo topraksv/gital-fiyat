@@ -162,8 +162,8 @@ body:has(#undos > :nth-child(2)) .page { padding-block-end: calc(3 * var(--contr
 @keyframes pop { from { transform: scale(var(--k-pop)); } }
 @keyframes spin { to { transform: rotate(1turn); } }
 @keyframes columns {
-  from { mask: linear-gradient(to left, transparent, black var(--spacing-xl)) 0 / 100% no-repeat; }
-  to { mask: linear-gradient(to left, transparent, black var(--spacing-xl)) 0 / calc(100% + var(--spacing-xl)) no-repeat; }
+  from { mask: linear-gradient(to left, transparent, black var(--spacing-xl)) 100% / calc(100% + 4 * var(--spacing-xl)) repeat-y no-clip; }
+  to { mask: linear-gradient(to left, transparent, black var(--spacing-xl)) calc(100% + 2 * var(--spacing-xl)) / calc(100% + 4 * var(--spacing-xl)) repeat-y no-clip; }
 }
 @container style(--k-still: 0) {
   .welcome, .hero { animation: rise var(--motion-settle) var(--motion-web-ease); }
@@ -179,7 +179,10 @@ body:has(#undos > :nth-child(2)) .page { padding-block-end: calc(3 * var(--contr
   /* The kit's way out, which its own rule gives to a `.k-row` alone. */
   .entry[data-leaving] { animation: k-leave var(--motion-standard) var(--motion-web-ease) forwards; --k-rise: 0; --k-grow: var(--hold-button-leave-scale); }
   /* The table fades out at its end while more of it waits there: with nothing to scroll the timeline is idle and no mask is
-     worn. The mask would cut the focus ring, so the keyboard's table wears none. */
-  .table-wrap:not(:focus-visible) { animation: columns linear both; animation-timeline: scroll(self inline); animation-range: calc(100% - var(--spacing-xl)) 100%; }
+     worn. It reaches past the pane (`no-clip`), or it would cut the hairline and the shadow on every side. It would still cut a
+     focus ring, so a table the keyboard is in wears none; nor does a solid pane, solid to its edge. */
+  @container style(--k-flat: 0) {
+    .table-wrap:not(:focus-visible, :has(:focus-visible)) { animation: columns linear both; animation-timeline: scroll(self inline); animation-range: calc(100% - var(--spacing-xl)) 100%; }
+  }
   .why > summary > .icon { transition: transform var(--motion-standard) var(--motion-web-ease); }
 }
