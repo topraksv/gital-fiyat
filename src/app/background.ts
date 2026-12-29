@@ -82,7 +82,7 @@ chrome.runtime.onMessage.addListener((message: Message, sender, sendResponse) =>
       void fetchViaTab(message.url, message.waitMs).then(sendResponse);
       return true;
     case 'check-tracked-now':
-      void checkTracked().then(sendResponse, (e: unknown) => sendResponse({ checked: 0, notes: [`Kontrol hata verdi: ${String(e)}`] } satisfies CheckResult));
+      void checkTracked().then(sendResponse, (e: unknown) => sendResponse({ checked: 0, notes: [`Kontrol hata verdi: ${String(e)}`], failed: true } satisfies CheckResult));
       return true;
     default:
       // Messages for other contexts (offscreen document) are not answered here.

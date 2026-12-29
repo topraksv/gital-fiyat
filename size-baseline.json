@@ -1,8 +1,8 @@
 {
-  "src": 398764,
-  "srcLines": 9614,
-  "tests": 189805,
-  "testsLines": 3513,
+  "src": 398988,
+  "srcLines": 9616,
+  "tests": 189820,
+  "testsLines": 3514,
   "raised": [
     {
       "on": "2026-12-11",
@@ -131,6 +131,14 @@
       "tests": 189805,
       "testsLines": 3513,
       "reason": "Review fixes: one undo for each item, the drop row counts only what its row has shown, the keyboard keeps its place after a removal and Ctrl+Z takes it back, and the two hints are back"
+    },
+    {
+      "on": "2026-12-29",
+      "src": 398988,
+      "srcLines": 9616,
+      "tests": 189820,
+      "testsLines": 3514,
+      "reason": "Redesign review: a store line hangs beside its icon, the target shows its thousands dot, a thrown check reads as an error, and the test page hides buttons that cannot act"
     }
   ]
 }

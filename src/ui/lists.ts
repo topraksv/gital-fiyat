@@ -47,7 +47,7 @@ const played = new Set<string>();
 export function renderTracked(el: HTMLElement, items: readonly TrackedItem[], a: TrackedActions, status: HTMLElement | null, seen: number | null): void {
   const rows = items.map((item) => {
     const target = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'Hedef TL', 'aria-label': 'Hedef fiyat' });
-    if (item.target !== null) target.value = String(item.target);
+    if (item.target !== null) target.value = formatPrice(item.target).replace(' TL', '');
     target.addEventListener('change', () => a.onChange(item.id, { target: parseTrPrice(target.value) }));
     const remind = (label: string, key: 'notifyDrop' | 'notifyStock' | 'notifyStore') => toggle(label, item[key], (on) => a.onChange(item.id, { [key]: on }));
     const best = topOffer(item.offers);

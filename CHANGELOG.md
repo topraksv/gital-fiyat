@@ -17,6 +17,7 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 - Mağaza sayfalarındaki "Uygun Fiyatı Bul" düğmesi sistemin temasına göre açık ya da koyu görünüyor.
 - Aramada en uygun fiyat kartı mağaza ilerlemesinin üstünde, ilk ekranda duruyor. Hiçbir şey bulunamadıysa bunu söyleyen yazı da orada çıkıyor.
 - Karşılaştırmada iki teklif kaydırmadan sığıyor, hiçbir teklifte bilgisi olmayan satır gösterilmiyor. Daha çok teklifte tablonun kenarı solarak devamı olduğunu gösteriyor; hareket azaltılmışken ya da "Saydamlığı azalt" açıkken solmuyor.
+- Hedef fiyat binlik noktasıyla görünüyor (5.000), hata veren takip kontrolü kırmızı yazıyla bildiriliyor.
 - Klavyeyle bir ürün çıkarınca odak listede kalıyor, sıradaki ürüne geçiyor.
 - Başka bir ekran açıkken biten arama da fiyat geçmişine ve takipteki ürünün fiyatına yazılıyor. Önceden yazılmıyordu.
 - Uzantı Edge 123 ve sonrasında çalışıyor. Önceden 116 yetiyordu.

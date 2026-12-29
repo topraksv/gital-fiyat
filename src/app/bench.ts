@@ -286,7 +286,7 @@ async function runItem(item: BenchItem, s: RunState, stop: AbortSignal): Promise
 
 function logRow(row: Row): void {
   const badge = h('span', { class: 'k-badge', 'data-tone': row.ok ? 'success' : 'error' }, row.ok ? 'tamam' : 'olmadı');
-  els.log.prepend(h('li', { class: 'k-row' }, badge, h('span', {}, `${row.title} · ${row.error ?? `${row.results} sonuç`}`)));
+  els.log.prepend(h('li', { class: 'k-row' }, badge, h('span', { class: 'small' }, `${row.title} · ${row.error ?? `${row.results} sonuç`}`)));
   els.log.parentElement!.hidden = false;
 }
 
@@ -357,7 +357,7 @@ async function init(): Promise<void> {
     benchSet = (await res.json()) as BenchSet;
   } catch (e) {
     els.set.textContent = `Test listesi okunamadı (bench-set.json): ${errorText(e)}`;
-    els.start.disabled = true;
+    els.start.parentElement!.hidden = true;
     return;
   }
   els.set.textContent = `${benchSet.id} · ${benchSet.items.length} ürün`;

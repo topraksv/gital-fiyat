@@ -56,6 +56,8 @@ export interface FullSearchResult {
 export interface CheckResult {
   readonly checked: number;
   readonly notes: readonly string[];
+  /** The check threw: its one note is the error, and nothing was checked. */
+  readonly failed?: true;
 }
 
 /**

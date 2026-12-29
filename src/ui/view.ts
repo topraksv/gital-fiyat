@@ -99,7 +99,7 @@ const STATE_LABEL: Readonly<Record<SourceStatus['state'], string>> = {
 };
 
 const badge = (text: string, tone: Tone = null, ic: IconName | null = null): HTMLElement => h('span', { class: 'k-badge', 'data-tone': tone }, ic && icon(ic), text);
-const small = (text: string, tone = '', ic: IconName | null = null): HTMLElement => h('p', { class: `small ${tone}` }, ic && icon(ic), text);
+const small = (text: string, tone = '', ic: IconName | null = null): HTMLElement => h('p', { class: `small ${ic ? 'line' : ''} ${tone}` }, ic && icon(ic), text);
 
 function thumb(url: string | null | undefined): HTMLElement {
   const src = url ? safeUrl(url) : null;
@@ -381,7 +381,7 @@ export function renderModels(el: HTMLElement, s: SearchSnapshot, rows: readonly 
       'button',
       { type: 'button', class: 'k-row model' },
       thumb(r.representative.offer.imageUrl ?? r.cheapest.offer.imageUrl),
-      h('span', {}, r.title, h('small', {}, icon('store'), `${r.stores} mağazada · ${r.offers} ilan`)),
+      h('span', {}, r.title, h('small', { class: 'line' }, icon('store'), `${r.stores} mağazada · ${r.offers} ilan`)),
       h('b', {}, h('small', {}, 'en ucuz'), formatPrice(r.cheapest.netPrice)),
     );
     pick.addEventListener('click', () => onPick(r));

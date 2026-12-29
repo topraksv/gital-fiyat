@@ -298,10 +298,10 @@ const trackedActions: TrackedActions = {
     const message: Message = { type: 'check-tracked-now' };
     const r = (await chrome.runtime.sendMessage(message)) as CheckResult | undefined;
     tracked = await loadTracked();
-    trackedStatus = r ? notice(`${r.checked} ürün kontrol edildi. ${r.notes.length ? r.notes.join(' · ') : 'Değişiklik yok.'}`) : notice('Kontrol yapılamadı.', 'error');
+    trackedStatus = !r ? notice('Kontrol yapılamadı.', 'error') : r.failed ? notice(r.notes.join(' · '), 'error') : notice(`${r.checked} ürün kontrol edildi. ${r.notes.length ? r.notes.join(' · ') : 'Değişiklik yok.'}`);
     updateHeaderCounts();
     if (view === 'tracked') showView('tracked');
-    return Boolean(r);
+    return Boolean(r && !r.failed);
   }, 'refresh'),
 };
 

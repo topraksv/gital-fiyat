@@ -101,8 +101,10 @@ body:has(#undos > :nth-child(2)) .page { padding-block-end: calc(3 * var(--contr
 .line > .icon { margin: var(--offset-hair) 0 0; }
 
 .filters { display: grid; gap: var(--spacing-sm); }
-/* Nothing found: the answer comes first, and what was asked and how goes under it. */
-#content:has(> #results > .k-empty) > :is(#progress, #filters) { order: 1; }
+/* Nothing found: the answer comes first, and how it was looked for goes under it. A list a filter emptied says so in a plain
+   sentence instead, so no filter that hid something goes with them. */
+#content:has(> #results > .k-empty) > #progress { order: 1; }
+#content:has(> #results > .k-empty) > #filters { display: none; }
 
 /* Results */
 .results { display: grid; gap: var(--spacing-md); }
@@ -119,6 +121,8 @@ body:has(#undos > :nth-child(2)) .page { padding-block-end: calc(3 * var(--contr
 .why > ul { display: grid; gap: var(--spacing-xs); padding-block-end: var(--spacing-xs); }
 .why li > :last-child { color: var(--text-secondary); }
 .model > span { font-size: var(--type-button-font-size); line-height: var(--type-button-line-height); }
+/* Over the kit's block for a row's small line. */
+.model > span > .line { display: flex; }
 .model > b { text-align: end; }
 .model > b > small { display: block; font-weight: var(--type-small-font-weight); color: var(--text-secondary); }
 
