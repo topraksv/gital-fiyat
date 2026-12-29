@@ -46,7 +46,7 @@ const played = new Set<string>();
 /** `seen` is when this screen was last looked at: a price that fell since then says so, beside the one it fell from. */
 export function renderTracked(el: HTMLElement, items: readonly TrackedItem[], a: TrackedActions, status: HTMLElement | null, seen: number | null): void {
   const rows = items.map((item) => {
-    const target = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'Hedef TL', 'aria-label': 'Hedef fiyat' });
+    const target = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'TL', 'aria-label': 'Hedef fiyat' });
     if (item.target !== null) target.value = formatPrice(item.target).replace(' TL', '');
     target.addEventListener('change', () => a.onChange(item.id, { target: parseTrPrice(target.value) }));
     const remind = (label: string, key: 'notifyDrop' | 'notifyStock' | 'notifyStore') => toggle(label, item[key], (on) => a.onChange(item.id, { [key]: on }));
@@ -69,7 +69,7 @@ export function renderTracked(el: HTMLElement, items: readonly TrackedItem[], a:
         best && link(best.url, best.store, 'small'),
       ),
       small([`${item.history.length} ölçüm`, `son kontrol ${item.lastLight ? timeAgo(new Date(item.lastLight).toISOString()) : '—'}`, note].filter(Boolean).join(' · ')),
-      h('span', { class: 'target k-field k-dense' }, target),
+      h('div', { class: 'wrap' }, h('span', { class: 'small' }, 'Hedef:'), h('span', { class: 'target k-field k-dense' }, target)),
       h(
         'div',
         { class: 'wrap' },

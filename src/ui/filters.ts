@@ -1,6 +1,6 @@
 // Which offers the panel lists and what it says when it lists none: decisions, kept apart from the markup.
 import type { TrackedItem } from '../data/store.ts';
-import type { ScoredOffer, SourceStatus } from '../domain/index.ts';
+import { quotable, type ScoredOffer, type SourceStatus } from '../domain/index.ts';
 
 export interface Filters {
   readonly warranty: 'all' | 'official' | 'no-importer';
@@ -30,6 +30,14 @@ export function filterResults(results: readonly ScoredOffer[], f: Filters): Scor
     if (f.warranty === 'no-importer' && s.identity.warranty === 'importer') return false;
     return true;
   });
+}
+
+/** The cheaper "Aynı" offers `quotable` passes over: the list opens with them, so the best price says why it is not the lowest. */
+export function passedOver(results: readonly ScoredOffer[]): string | null {
+  const best = quotable(results)[0]?.netPrice ?? 0;
+  const cheaper = results.filter((s) => s.match.band === 'same' && s.netPrice !== null && s.netPrice < best);
+  const missing = new Set(cheaper.flatMap((s) => s.match.reasons.map((r) => r.code).filter((code) => code.endsWith('-unstated'))));
+  return cheaper.length ? `${cheaper.length} ilan daha ucuz, ${[...missing].join() === 'warranty-unstated' ? 'garantisi yazmıyor' : 'bilgisi eksik'}` : null;
 }
 
 /**

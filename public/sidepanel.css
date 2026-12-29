@@ -80,7 +80,7 @@ body:has(#undos > :nth-child(2)) .page { padding-block-end: calc(3 * var(--contr
 .reference { display: flex; align-items: start; gap: var(--spacing-md); }
 .reference > .thumb { flex: none; width: calc(2 * var(--spacing-xxl)); }
 .reference > div:last-child { display: grid; gap: var(--spacing-xs); justify-items: start; min-width: 0; }
-.reference h1 { font-size: var(--type-heading-font-size); line-height: var(--type-heading-line-height); font-weight: var(--type-heading-font-weight); }
+.reference h1 { font-size: var(--type-button-font-size); line-height: var(--type-button-line-height); font-weight: var(--weight-semibold); }
 
 /* Progress */
 .progress { display: grid; gap: var(--spacing-sm); }
@@ -144,6 +144,8 @@ body:has(#undos > :nth-child(2)) .page { padding-block-end: calc(3 * var(--contr
 .was::after { content: ""; position: absolute; inset: 50% calc(-1 * var(--offset-hair)) auto; border-block-start: calc(1.5 * var(--border-width-outline)) solid; transform-origin: left; }
 .was + span { display: inline-block; }
 .target { width: calc(3.5 * var(--spacing-xxl)); }
+/* Red words on the neutral fill: tinted, it read as one more chosen chip beside them. */
+.entry .k-danger { --k-fill: var(--surface-alt); }
 .wrap > .trailing { margin-inline-start: auto; }
 .name { font-size: inherit; line-height: inherit; font-weight: var(--weight-semibold); }
 .plan-line { display: flex; justify-content: space-between; align-items: center; gap: var(--spacing-md); min-height: var(--control-size-minimum-target); padding-inline: var(--density-list-card-padding); }

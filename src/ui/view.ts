@@ -13,7 +13,7 @@ import {
 import type { Memberships } from '../data/settings.ts';
 import type { PricePoint } from '../data/store.ts';
 import { formatPrice, h, safeUrl, timeAgo } from './dom.ts';
-import { listed, type Filters } from './filters.ts';
+import { listed, passedOver, type Filters } from './filters.ts';
 import { icon, type IconName } from './icons.ts';
 import { button, emptyState, ms, notice, radios, redraw, slide, still, toggle } from './parts.ts';
 
@@ -254,14 +254,15 @@ function priceVerdict(best: ScoredOffer, history: readonly PricePoint[]): HTMLEl
   if (price === null || !earlier.length) return storeBadge ? line('good', 'check', storeBadge) : null;
   const lowest = earlier.reduce((a, b) => (b.best < a.best ? b : a), earlier[0] as PricePoint);
   const average = earlier.reduce((s, p) => s + p.best, 0) / earlier.length;
-  const diff = (price - lowest.best) / lowest.best;
+  const percent = Math.round(((price - lowest.best) / lowest.best) * 100);
+  const above = `en düşüğü ${formatPrice(lowest.best)} (${shortDate(lowest.at)}), ${percent ? '' : '<'}%${percent || 1} yukarıda`;
   if (price <= lowest.best) {
     return line('good', 'check', `Takip ettiğin en düşük fiyat (önceki en düşük ${formatPrice(lowest.best)}, ${shortDate(lowest.at)})`);
   }
   if (price < average) {
-    return line('', 'info', `Ortalamanın altında; en düşüğü ${formatPrice(lowest.best)} (${shortDate(lowest.at)}), %${Math.round(diff * 100)} yukarıda`);
+    return line('', 'info', `Ortalamanın altında; ${above}`);
   }
-  return line('warn', 'alert', `Önceki aramalardan pahalı: en düşüğü ${formatPrice(lowest.best)} (${shortDate(lowest.at)}), %${Math.round(diff * 100)} yukarıda. Takibe alıp bekleyebilirsin.`);
+  return line('warn', 'alert', `Önceki aramalardan pahalı: ${above}. Takibe alıp bekleyebilirsin.`);
 }
 
 function sparkline(points: readonly PricePoint[], current: number): SVGSVGElement | null {
@@ -299,7 +300,8 @@ export function renderHero(el: HTMLElement, results: readonly ScoredOffer[], don
   }
   const price = best.netPrice;
   const same = pool.some((s) => s.match.band === 'same');
-  const signature = JSON.stringify([best.offer.id, price, pool.length, same, extras.history.length, extras.tracked, extras.inBasket, done]);
+  const cheaper = passedOver(results);
+  const signature = JSON.stringify([best.offer.id, price, pool.length, same, cheaper, extras.history.length, extras.tracked, extras.inBasket, done]);
   if (el.dataset['signature'] === signature && !el.hidden) return;
   el.dataset['signature'] = signature;
   const saving = Math.max(...pool.map((s) => s.netPrice as number)) - price;
@@ -312,6 +314,7 @@ export function renderHero(el: HTMLElement, results: readonly ScoredOffer[], don
     h('p', {}, [best.offer.seller, best.offer.sellerCount === null ? best.offer.sourceName : null].filter(Boolean).join(' · ')),
     best.cost?.notes.length ? small(best.cost.notes.join(' · ')) : null,
     priceVerdict(best, extras.history),
+    cheaper ? small(cheaper) : null,
     h(
       'div',
       { class: 'badges' },

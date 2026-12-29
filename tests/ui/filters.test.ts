@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ScoredOffer } from '../../src/domain/index.ts';
-import { DEFAULT_FILTERS, droppedSince, emptyText, filterResults } from '../../src/ui/filters.ts';
+import { DEFAULT_FILTERS, droppedSince, emptyText, filterResults, passedOver } from '../../src/ui/filters.ts';
 
 type Identity = { sponsored?: boolean; condition?: string; warranty?: string };
 const offer = (band: string, identity: Identity = {}): ScoredOffer =>
@@ -24,6 +24,21 @@ describe('the panel filters', () => {
     expect(emptyText([], [{ state: 'error' }, { state: 'blocked' }, { state: 'disabled' }])).toMatch(/^Mağazalara ulaşılamadı/);
     expect(emptyText([], [{ state: 'error' }, { state: 'empty' }])).toBe('Bu ürün mağazalarda bulunamadı.');
     expect(emptyText([], [{ state: 'disabled' }]), 'no store tried').toBe('Bu ürün mağazalarda bulunamadı.');
+  });
+});
+
+describe('the best price', () => {
+  it('says how many "Aynı" offers are cheaper, and names the warranty only when nothing else is missing', () => {
+    const priced = (netPrice: number | null, band: string, ...unstated: string[]) =>
+      ({ netPrice, match: { band, confidence: unstated.length ? 'medium' : 'high', reasons: ['family', ...unstated.map((axis) => `${axis}-unstated`)].map((code) => ({ code })) } }) as unknown as ScoredOffer;
+    const best = priced(100, 'same');
+    const beside = [best, priced(100, 'same', 'warranty'), priced(120, 'same', 'colour'), priced(null, 'same', 'colour'), priced(70, 'near', 'colour')];
+    expect(passedOver([priced(80, 'same', 'warranty'), priced(90, 'same', 'warranty'), ...beside])).toBe('2 ilan daha ucuz, garantisi yazmıyor');
+    expect(passedOver([priced(80, 'same', 'warranty'), priced(90, 'same', 'colour'), best])).toBe('2 ilan daha ucuz, bilgisi eksik');
+    expect(passedOver([priced(80, 'same', 'colour', 'warranty'), best])).toBe('1 ilan daha ucuz, bilgisi eksik');
+    expect(passedOver(beside), 'none is cheaper').toBeNull();
+    expect(passedOver([priced(80, 'same', 'warranty'), priced(90, 'same', 'warranty')]), 'the cheapest is the one quoted').toBeNull();
+    expect(passedOver([])).toBeNull();
   });
 });
 

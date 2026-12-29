@@ -1,8 +1,8 @@
 {
-  "src": 398988,
-  "srcLines": 9616,
-  "tests": 189820,
-  "testsLines": 3514,
+  "src": 399669,
+  "srcLines": 9626,
+  "tests": 190920,
+  "testsLines": 3528,
   "raised": [
     {
       "on": "2026-12-11",
@@ -139,6 +139,14 @@
       "tests": 189820,
       "testsLines": 3514,
       "reason": "Redesign review: a store line hangs beside its icon, the target shows its thousands dot, a thrown check reads as an error, and the test page hides buttons that cannot act"
+    },
+    {
+      "on": "2026-12-29",
+      "src": 399669,
+      "srcLines": 9626,
+      "tests": 190920,
+      "testsLines": 3528,
+      "reason": "Closing layout review: the cheaper offers a best price passes over, and the target field's name"
     }
   ]
 }
