@@ -7,6 +7,8 @@ Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 
 ## 0.6.0
 
+- Sayfada seçtiğin yazıyı sağ tıkla arayınca önce o yazıya uyan modeller listeleniyor, arama kutusuna yazmışsın gibi. Önceden yazının tamamı tek bir ürün sayılıyordu.
+- Uzantının işareti yeniden çizildi: örgü sepetin üstünde artık bir fiyat etiketi var, Gital'in simgesinden ayrılıyor.
 - Ayarlar'a "Görünüm" bölümü geliyor. Tema (Sistem, Açık, Koyu) ve renk paleti (Amber, Petrol, Adaçayı) oradan seçiliyor. Önceden yalnızca koyu görünüm vardı.
 - Panelin arkasında yavaşça hareket eden bir zemin var, kartlar cam gibi görünüyor. "Canlı zemin" hareketi durduruyor, "Saydamlığı azalt" kartları düz renkle çiziyor.
 - Yazılar bilgisayarın kendi yazı tipiyle gösteriliyor.

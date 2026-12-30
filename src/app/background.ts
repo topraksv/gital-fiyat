@@ -55,7 +55,8 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
     kind: 'listing',
     listing: { title: info.selectionText.trim().slice(0, 300) },
     imageUrl: null,
-    pageUrl: tab?.url ?? null,
+    // Chosen words are typed words: the models that carry them are listed first, as from the search box.
+    pageUrl: null,
     createdAt: Date.now(),
   });
 });

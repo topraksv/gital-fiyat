@@ -1,4 +1,31 @@
+<div align="center">
+
+<img src="public/icons/icon-128.png" alt="gital uygun fiyat: fiyat etiketli hasır sepet" width="96">
+
 # gital uygun fiyat
+
+### Baktığın ürünü başka mağazalarda bulan Edge eklentisi.
+
+*A personal Edge extension that finds the same product across Turkish stores
+and ranks it by what you would really pay.*
+
+[![ci](https://github.com/topraksv/gital-fiyat/actions/workflows/ci.yml/badge.svg)](https://github.com/topraksv/gital-fiyat/actions/workflows/ci.yml)
+[![sürüm](https://img.shields.io/github/package-json/v/topraksv/gital-fiyat?label=s%C3%BCr%C3%BCm&color=A55335)](CHANGELOG.md)
+[![Edge 123+](https://img.shields.io/badge/Edge-123%2B-0F0F0D)](#edgee-yükleme)
+[![Proprietary](https://img.shields.io/badge/license-proprietary-A55335)](LICENSE)
+
+<br>
+
+<p>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/sonuclar-dark.png"><img src="assets/screenshots/sonuclar-light.png" alt="Panel: aranan ürün, senin ödeyeceğin en uygun fiyat ve bakılan mağazalar" width="300"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/teklifler-dark.png"><img src="assets/screenshots/teklifler-light.png" alt="Aynı ürünün teklifleri, en ucuzu üstte, üyelik fiyatı ve kargosuyla" width="300"></picture>
+</p>
+
+<sub>Görüntüler eklentinin kendisinden alındı. Ürün, satıcılar ve fiyatlar uydurmadır.</sub>
+
+</div>
+
+---
 
 Kişisel kullanım için bir Microsoft Edge eklentisi. Beğendiğin ürünü Türkiye'deki karşılaştırma sitelerinde ve mağazalarda arar, aynı ürünü bulur, senin ödeyeceğin tutara göre sıralar; benzerlerini benzerlik yüzdesiyle ayırır, uzak sonuçları gizler. Arama motoru [gital](https://github.com/topraksv/gital) ile ortaktır. Analitik, reklam ve affiliate yok.
 
@@ -23,7 +50,7 @@ Kod değiştikten sonra `npm run build` çalıştır ve `edge://extensions` sayf
 
 - **Simge:** Bir ürün sayfasındayken araç çubuğundaki simgeye bas. Panel açılır ve ürünü kendiliğinden arar. Ürün sayfasında değilsen (ör. Google) bekler; ürünün adını, model kodunu ya da linkini yazarsın. Yazdığın aramada ("karcher buharlı temizleyici") bulunan modeller listelenir: her biri en ucuz fiyatı ve kaç mağazada satıldığıyla; birine dokununca o modelin bütün fiyatları aranır.
 - **Sayfadaki düğme:** Ürün sayfalarında sağ altta **Uygun Fiyatı Bul** düğmesi var.
-- **Sağ tık:** Seçtiğin metne sağ tıklayıp **gital uygun fiyat ile ara**'yı seçebilirsin.
+- **Sağ tık:** Seçtiğin metne sağ tıklayıp **gital uygun fiyat ile ara**'yı seçebilirsin. Arama kutusuna yazmışsın gibi önce o metne uyan modeller listelenir.
 - **Panel açıkken** sayfa değiştirmen aramayı değiştirmez. Yeni sayfadaki ürünü aramak için **Bu Sayfadaki Ürünü Ara**'ya bas.
 
 Sonuçlar tek listede, üç başlık altında:
@@ -43,6 +70,10 @@ Her teklifin "Neden?" açıklaması var.
 - **Karşılaştır:** Kartlardan 2-4 teklif seç; özellikleri yan yana görürsün.
 - **Takip Et:** Fiyat düşünce, hedef fiyata inince, stoğa girince ya da en ucuz mağaza değişince bildirim gelir. Kontrol 30 dakikada bir, tam arama 6 saatte bir yapılır. Edge kapalıyken çalışması için: `edge://settings/system` → "Microsoft Edge kapatıldığında arka plan uzantılarına ve uygulamalarına devam et".
 - **Sepet:** Birden çok ürünü ekle; aynı mağazadan alınanların kargosunu bir kez sayarak en ucuz dağılımı gösterir.
+
+## Görünüm
+
+Gital, Helix, Fiala ve Notal ile aynı tasarım dilini taşır. Tema (Sistem, Açık, Koyu) ve palet (Amber, Petrol, Adaçayı) Ayarlar'dan seçilir. Panelin arkasında yavaşça hareket eden bir zemin var, hareketi ve kartların saydamlığı kapatılabilir.
 
 ## Geliştirme
 

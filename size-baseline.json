@@ -1,6 +1,6 @@
 {
-  "src": 399669,
-  "srcLines": 9626,
+  "src": 399742,
+  "srcLines": 9627,
   "tests": 190920,
   "testsLines": 3528,
   "raised": [
@@ -147,6 +147,14 @@
       "tests": 190920,
       "testsLines": 3528,
       "reason": "Closing layout review: the cheaper offers a best price passes over, and the target field's name"
+    },
+    {
+      "on": "2026-12-30",
+      "src": 399742,
+      "srcLines": 9627,
+      "tests": 190920,
+      "testsLines": 3528,
+      "reason": "Text searched from the context menu lists its models first"
     }
   ]
 }
