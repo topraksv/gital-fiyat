@@ -76,7 +76,7 @@ export function renderTracked(el: HTMLElement, items: readonly TrackedItem[], a:
         h('span', { class: 'small' }, 'Bildir:'),
         remind('Düşünce', 'notifyDrop'),
         remind('Stok', 'notifyStock'),
-        remind('Mağaza değişince', 'notifyStore'),
+        remind('Mağaza Değişince', 'notifyStore'),
       ),
       h('div', { class: 'wrap' }, button('k-button k-dense', 'Yeniden Ara', () => a.onSearch(item), 'search'), button('k-button k-dense k-danger', 'Bırak', () => a.onRemove(item), 'trash')),
     );

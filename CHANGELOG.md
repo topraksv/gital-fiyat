@@ -5,6 +5,11 @@ numarayı sahip verir, verilmediyse değişiklik mevcut sürüme eklenir.
 
 Notlar kısa tutulur: ne değişti, tek cümle. Sebebi ve ölçümü commit'te.
 
+## 0.7.0
+
+- Seçim göstergesi giderken uzuyor, varınca yerine oturuyor.
+- Biten işin onayı düğmede çizilerek geliyor.
+
 ## 0.6.0
 
 - Sayfada seçtiğin yazıyı sağ tıkla arayınca önce o yazıya uyan modeller listeleniyor, arama kutusuna yazmışsın gibi. Önceden yazının tamamı tek bir ürün sayılıyordu.
